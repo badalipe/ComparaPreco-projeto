@@ -498,16 +498,15 @@ class MainActivity : AppCompatActivity() {
         val descA = resA?.getOrNull()?.product?.description
         val descB = resB?.getOrNull()?.product?.description
         // Só tenta quando exatamente um falhou por "não encontrado" e o outro tem nome
-        val alvo: String? = when {
+        val alvo: String = when {
             naoA && !naoB && !descB.isNullOrBlank() -> descB
             naoB && !naoA && !descA.isNullOrBlank() -> descA
-            else -> null
-        } ?: return
-        val alvoFinal = alvo
+            else -> return
+        }
         val cliente = if (naoA) clientA else clientB
         if (cliente == null) return
         pool.execute {
-            val r = runCatching { cliente.lookupPricePorNome(alvoFinal) }.getOrNull()
+            val r = runCatching { cliente.lookupPricePorNome(alvo) }.getOrNull()
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 if (r != null) {
