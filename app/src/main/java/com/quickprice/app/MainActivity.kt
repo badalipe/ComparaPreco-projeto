@@ -550,8 +550,6 @@ class MainActivity : AppCompatActivity() {
         if (okA != null) alertas += alertaQueda(codigo, ma.nome, precoValA!!)
         if (okB != null) alertas += alertaQueda(codigo, mb.nome, precoValB!!)
         alertas.filter { it.isNotEmpty() }.forEach { txtDiff.append("\n" + it) }
-        // Só mostra a pílula de diferença quando há algo a dizer
-        txtDiff.visibility = if (txtDiff.text.isNullOrBlank()) View.GONE else View.VISIBLE
 
         // Grava o preço atual no histórico (para comparações futuras)
         val descHist = okA?.product?.description ?: okB?.product?.description ?: ""
@@ -631,22 +629,7 @@ class MainActivity : AppCompatActivity() {
         btnSalvar.visibility = if (ultimoItem != null) View.VISIBLE else View.GONE
 
         txtStatus.text = "Conectado nos dois mercados. Escaneie um produto."
-        if (okA != null || okB != null) {
-            enquadrarResultado()
-            animarEntrada()
-        }
-    }
-
-    /** Animação de entrada leve (custo ~0): foto e cards surgem suavemente.
-     *  Usa property animators curtos, sem blur nem bibliotecas extras. */
-    private fun animarEntrada() {
-        val dur = 260L
-        productImageFrame.animate().alpha(0f).translationY(dp(12).toFloat())
-            .setDuration(dur).withEndAction { productImageFrame.animate().alpha(1f).translationY(0f).setDuration(dur).start() }.start()
-        cardA.animate().alpha(0f).translationY(dp(10).toFloat())
-            .setDuration(dur).withEndAction { cardA.animate().alpha(1f).translationY(0f).setDuration(dur).start() }.start()
-        cardB.animate().alpha(0f).translationY(dp(10).toFloat())
-            .setDuration(dur).withEndAction { cardB.animate().alpha(1f).translationY(0f).setDuration(dur).start() }.start()
+        if (okA != null || okB != null) enquadrarResultado()
     }
 
     private fun enquadrarResultado() {
@@ -891,12 +874,8 @@ class MainActivity : AppCompatActivity() {
             imgBackdrop.setImageDrawable(null)
             imgProdutoGlow.setImageDrawable(null)
             imgProduto.setImageResource(R.drawable.ic_placeholder_box)
-            pulsarPlaceholder()
             return
         }
-        // imagem real chegou: para a pulsação e garante opacidade total
-        imgProduto.animate().cancel()
-        imgProduto.alpha = 1f
 
         // Versão baixa resolução da mesma foto: preenche o painel lateral como névoa,
         // enquanto a imagem principal usa fitCenter para mostrar a embalagem inteira.
@@ -928,16 +907,6 @@ class MainActivity : AppCompatActivity() {
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
         }
-    }
-
-    /** Pulsação suave do placeholder enquanto a foto não chega (custo ~0). */
-    private fun pulsarPlaceholder() {
-        imgProduto.animate().cancel()
-        imgProduto.alpha = 1f
-        imgProduto.animate().alpha(0.35f).setDuration(650L)
-            .withEndAction {
-                imgProduto.animate().alpha(1f).setDuration(650L).start()
-            }.start()
     }
 
     private fun erroCurto(r: Result<PriceLookupResult>?): String = when {

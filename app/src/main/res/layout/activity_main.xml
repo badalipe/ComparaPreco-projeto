@@ -91,11 +91,11 @@
             <FrameLayout
                 android:id="@+id/productImageFrame"
                 android:layout_width="match_parent"
-                android:layout_height="280dp"
+                android:layout_height="320dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_product_photo_panel"
                 android:clipToOutline="true"
-                android:elevation="6dp">
+                android:elevation="8dp">
 
                 <ImageView
                     android:id="@+id/imgProdutoGlow"
@@ -149,10 +149,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/bg_card_vencedor"
-                android:elevation="8dp"
+                android:elevation="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:padding="18dp">
 
                 <ImageView
                     android:id="@+id/logoA"
@@ -217,12 +217,12 @@
                 android:id="@+id/cardB"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card_normal"
-                android:elevation="4dp"
+                android:elevation="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="16dp">
+                android:padding="18dp">
 
                 <ImageView
                     android:id="@+id/logoB"
