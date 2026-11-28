@@ -503,10 +503,11 @@ class MainActivity : AppCompatActivity() {
             naoB && !naoA && !descA.isNullOrBlank() -> descA
             else -> null
         } ?: return
+        val alvoFinal = alvo
         val cliente = if (naoA) clientA else clientB
         if (cliente == null) return
         pool.execute {
-            val r = runCatching { cliente.lookupPricePorNome(alvo) }.getOrNull()
+            val r = runCatching { cliente.lookupPricePorNome(alvoFinal) }.getOrNull()
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 if (r != null) {
