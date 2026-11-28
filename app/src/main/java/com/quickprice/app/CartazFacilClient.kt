@@ -97,15 +97,39 @@ internal class CartazFacilClient(
         val cleanBarcode = barcode.trim()
         if (cleanBarcode.isEmpty()) throw CartazFacilException("O leitor não retornou um código de barras.")
 
-        // A opção Todas Sessões usa uma sessão vazia na requisição que retorna os produtos.
-        val searchPath = "/inc/buscaProduto.php?buscaProd=${encode(cleanBarcode)}&sessao="
+        // Tenta o código exato e, se não achar, variações (EAN-13/12/11, sem zeros à
+        // esquerda). O Cartaz Fácil às vezes não tem o EAN completo cadastrado, mas
+        // indexa uma versão reduzida — isso recupera vários produtos que antes falhavam.
+        val tentativas = codigoVariacoes(cleanBarcode)
+        for (codigo in tentativas) {
+            val r = buscarPorCodigo(codigo)
+            if (r != null) return r
+        }
+        throw ProductNotFoundException()
+    }
+
+    /** Gera variações do código para tentar na busca (exato + reduzidos). */
+    private fun codigoVariacoes(codigo: String): List<String> {
+        val lista = LinkedHashSet<String>()
+        lista.add(codigo)
+        if (codigo.length in 9..14) {
+            lista.add(codigo.take(codigo.length - 1))
+            lista.add(codigo.take(codigo.length - 2))
+        }
+        lista.add(codigo.trimStart('0').ifEmpty { codigo })
+        return lista.filter { it.isNotBlank() }
+    }
+
+    /** Busca o produto por um código e retorna o primeiro com preço, ou null. */
+    private fun buscarPorCodigo(codigo: String): PriceLookupResult? {
+        val searchPath = "/inc/buscaProduto.php?buscaProd=${encode(codigo)}&sessao="
         val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true)
         requireAuthenticatedResponse(search)
         val products = CartazFacilHtmlParser.parseProducts(search.body)
-        if (products.isEmpty()) throw ProductNotFoundException()
+        if (products.isEmpty()) return null
         // O Cartaz Fácil pode devolver duplicatas/variações do EAN. Uma delas pode não ter
         // preço; tenta as correspondências seguintes em vez de parar na primeira.
-        val candidates = orderPriceCandidates(products, cleanBarcode).take(MAX_PRICE_CANDIDATES)
+        val candidates = orderPriceCandidates(products, codigo).take(MAX_PRICE_CANDIDATES)
         for (product in candidates) {
             val valuesPath = "/inc/filtro_select.php?ref=valorProd&id_produto=${encode(product.id)}"
             val values = request(valuesPath, "GET", referer = "$baseUrl/unitario.php", ajax = true)
@@ -113,9 +137,9 @@ internal class CartazFacilClient(
             if (values.statusCode == 404) continue
             requireAuthenticatedResponse(values)
             val price = CartazFacilHtmlParser.parsePrices(values.body).firstOrNull()
-            if (price != null) return PriceLookupResult(cleanBarcode, product, price)
+            if (price != null) return PriceLookupResult(codigo, product, price)
         }
-        throw PriceNotFoundException()
+        return null
     }
 
     /**
