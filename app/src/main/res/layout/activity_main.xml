@@ -94,7 +94,8 @@
                 android:layout_height="280dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_product_photo_panel"
-                android:clipToOutline="true">
+                android:clipToOutline="true"
+                android:elevation="6dp">
 
                 <ImageView
                     android:id="@+id/imgProdutoGlow"
@@ -148,6 +149,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/bg_card_vencedor"
+                android:elevation="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="16dp">
@@ -201,10 +203,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
                         android:text="R$ -"
                         android:textColor="#FFFFFF"
                         android:textSize="30sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:fontFeatureSettings="tnum" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -215,6 +219,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_card_normal"
+                android:elevation="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:padding="16dp">
@@ -268,10 +273,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="sans-serif"
                         android:text="R$ -"
                         android:textColor="#D7DBEA"
                         android:textSize="24sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:fontFeatureSettings="tnum" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -280,11 +287,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:background="@drawable/bg_diff_pill"
                 android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="8dp"
                 android:text=""
                 android:textColor="#4ADE80"
                 android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="match_parent"

@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#CC171D36" />
-    <corners android:radius="18dp" />
-    <stroke android:width="1dp" android:color="#2E3A66" />
-</shape>
+<!-- Campo de texto: gradiente sutil + ripple. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1AFFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#E01B2340"
+                android:endColor="#CC141A30" />
+            <corners android:radius="18dp" />
+            <stroke android:width="1dp" android:color="#2E3A66" />
+        </shape>
+    </item>
+</ripple>
