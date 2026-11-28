@@ -33,7 +33,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    private val pool = Executors.newFixedThreadPool(3)
+    // 4 threads: 2 consultas de preço + 1 pré-busca de imagem + folga para não
+    // atrasar nenhuma das tarefas quando as três rodam juntas.
+    private val pool = Executors.newFixedThreadPool(4)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -268,6 +270,15 @@ class MainActivity : AppCompatActivity() {
 
         val configA = store.mercadoA()
         val configB = store.mercadoB()
+
+        // Pré-carrega a foto JÁ, em paralelo com a consulta de preços. Antes a imagem
+        // só começava a ser buscada depois que os dois preços voltavam (tudo em série),
+        // o que atrasava a entrega da foto. Agora o I/O da imagem corre junto com o dos
+        // preços e, na maioria dos casos, a foto já está pronta quando o resultado chega.
+        val imagemPre = CompletableFuture.supplyAsync({
+            runCatching { carregarImagem(codigo) }.getOrNull()
+        }, pool)
+
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
         )
@@ -279,15 +290,26 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                     btnScan.isEnabled = true
+                    // getNow(null): se a pré-busca da imagem já terminou, reaproveita a
+                    // URL e evita uma segunda busca idêntica na rede dentro de mostrarResultado.
+                    val imgPre = imagemPre.getNow(null)
                     if (erro != null || resultados == null) {
                         val causa = erro?.cause ?: erro ?: IllegalStateException("Falha ao consultar preços")
                         val falha = Result.failure<PriceLookupResult>(causa)
-                        mostrarResultado(limpo, falha, falha)
+                        mostrarResultado(limpo, falha, falha, imgPre)
                     } else {
-                        mostrarResultado(limpo, resultados.first, resultados.second)
+                        mostrarResultado(limpo, resultados.first, resultados.second, imgPre)
                     }
                 }
             }
+        // Quando a pré-busca da imagem terminar, mostra a foto na hora (desde que
+        // a consulta de preço ainda não tenha escolhido outra fonte de imagem).
+        imagemPre.whenComplete { url, _ ->
+            runOnUiThread {
+                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+                if (ultimaImagem.isNullOrEmpty() && !url.isNullOrEmpty()) mostrarImagem(url)
+            }
+        }
     }
 
     private fun encerrarEntrada() {
@@ -463,7 +485,12 @@ class MainActivity : AppCompatActivity() {
         }, 2, 4, TimeUnit.MINUTES)
     }
 
-    private fun mostrarResultado(codigo: String, resA: Result<PriceLookupResult>?, resB: Result<PriceLookupResult>?) {
+    private fun mostrarResultado(
+        codigo: String,
+        resA: Result<PriceLookupResult>?,
+        resB: Result<PriceLookupResult>?,
+        imagemPreCarregada: String? = null
+    ) {
         val ma = store.mercadoA()
         val mb = store.mercadoB()
 
@@ -570,6 +597,9 @@ class MainActivity : AppCompatActivity() {
                     mostrarImagem(imagemCartaz)
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
+                // Reaproveita a foto pré-carregada em paralelo (evita 2ª busca na rede).
+                // Se ela ainda não terminou, cai no fluxo normal.
+                !imagemPreCarregada.isNullOrBlank() -> mostrarImagem(imagemPreCarregada)
                 else -> buscarImagemProduto(eanImagem, descHist)
             }
         }
@@ -763,62 +793,68 @@ class MainActivity : AppCompatActivity() {
      * tenta Open Food Facts por nome com filtro de similaridade. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
+        pool.execute {
+            val url = carregarImagem(codigoBarras, descricao)
+            runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
+        }
+    }
+
+    /**
+     * Resolve a URL da foto do produto de forma SÍNCRONA (para ser chamada de dentro
+     * de uma thread do pool). Retorna a URL ou null. É a versão "pura" da antiga
+     * buscarImagemProduto, reaproveitada pela pré-busca em paralelo.
+     */
+    private fun carregarImagem(codigoBarras: String, descricao: String = ""): String? {
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
         if (!eanValido) {
-            pool.execute {
-                val url = buscarImagemPorNome(descricao)
-                runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
-            }
-            return
+            return buscarImagemPorNome(descricao)
         }
-        pool.execute {
-            // 1) Open Food Facts (API oficial, foto frontal do produto)
-            var imageUrl: String? = null
-            try {
-                val resp = org.jsoup.Jsoup
-                    .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
-                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(8000)
-                    .ignoreContentType(true)
-                    .execute()
-                val json = org.json.JSONObject(resp.body())
-                if (json.optInt("status") == 1) {
-                    val img = json.optJSONObject("product")?.optString("image_front_url")
-                    if (!img.isNullOrEmpty()) imageUrl = img
-                }
-            } catch (e: Exception) { }
-            // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
-            if (imageUrl == null) {
-                imageUrl = try {
-                    val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
-                        .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                        .timeout(8000)
-                        .get()
-                    document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                        ?.takeIf { it.startsWith("http") }
-                        ?: document.select("img[src]")
-                            .map { it.attr("abs:src") }
-                            .firstOrNull {
-                                it.startsWith("http") &&
-                                    !it.endsWith(".svg", ignoreCase = true) &&
-                                    !it.contains("logo", ignoreCase = true)
-                            }
-                } catch (e: Exception) {
-                    Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
-                    null
-                }
+        // 1) Open Food Facts (API oficial, foto frontal do produto)
+        var imageUrl: String? = null
+        try {
+            val resp = org.jsoup.Jsoup
+                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                .timeout(4500)
+                .ignoreContentType(true)
+                .execute()
+            val json = org.json.JSONObject(resp.body())
+            if (json.optInt("status") == 1) {
+                val img = json.optJSONObject("product")?.optString("image_front_url")
+                if (!img.isNullOrEmpty()) imageUrl = img
             }
-            // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
-            if (imageUrl != null && eanValido(codigoBarras)) {
-                val norm = normDesc(descricao)
-                if (norm.isNotEmpty()) {
-                    eanCache["N:$norm"] = codigoBarras
-                    eanCache["I:$norm"] = imageUrl
-                    salvarEanCache()
-                }
+        } catch (e: Exception) { }
+        // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
+        if (imageUrl == null) {
+            imageUrl = try {
+                val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
+                    .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                    .timeout(4500)
+                    .get()
+                document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                    ?.takeIf { it.startsWith("http") }
+                    ?: document.select("img[src]")
+                        .map { it.attr("abs:src") }
+                        .firstOrNull {
+                            it.startsWith("http") &&
+                                !it.endsWith(".svg", ignoreCase = true) &&
+                                !it.contains("logo", ignoreCase = true)
+                        }
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
+                null
             }
-            runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
         }
+        // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
+        if (imageUrl != null && eanValido && descricao.isNotEmpty()) {
+            val norm = normDesc(descricao)
+            if (norm.isNotEmpty()) {
+                eanCache["N:$norm"] = codigoBarras
+                eanCache["I:$norm"] = imageUrl
+                salvarEanCache()
+            }
+        }
+        return imageUrl
     }
 
     /** Foto com degradê estilo Netflix + fundo desfocado atrás. */
@@ -843,9 +879,14 @@ class MainActivity : AppCompatActivity() {
 
         // Versão baixa resolução da mesma foto: preenche o painel lateral como névoa,
         // enquanto a imagem principal usa fitCenter para mostrar a embalagem inteira.
+        // Glow e backdrop são decoração minúscula: baixa resolução + INEXACT + sem
+        // bitmap de hardware => decodificam muito mais rápido e não competem com a
+        // foto principal pelo download/cache.
         imgProdutoGlow.load(model) {
             size(96, 96)
             scale(Scale.FILL)
+            precision(coil.size.Precision.INEXACT)
+            allowHardware(false)
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
         }
@@ -861,6 +902,8 @@ class MainActivity : AppCompatActivity() {
         imgBackdrop.load(model) {
             size(24, 48)
             scale(Scale.FILL)
+            precision(coil.size.Precision.INEXACT)
+            allowHardware(false)
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
         }
