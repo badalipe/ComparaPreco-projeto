@@ -299,6 +299,13 @@ class MainActivity : AppCompatActivity() {
                         mostrarResultado(limpo, falha, falha, imgPre)
                     } else {
                         mostrarResultado(limpo, resultados.first, resultados.second, imgPre)
+                        // Fallback: se um mercado não achou pelo código e o outro tem
+                        // descrição, tenta buscar pelo NOME no mercado que falhou (em
+                        // background, sem travar a UI). Só atualiza o card que falhou.
+                        tentarFallbackPorNome(
+                            requestId, limpo, resultados.first, resultados.second,
+                            ca, cb, imgPre
+                        )
                     }
                 }
             }
@@ -470,6 +477,46 @@ class MainActivity : AppCompatActivity() {
             return r1
         }
         return runCatching { client.lookupPrice(codigo) }
+    }
+
+    /**
+     * Fallback por nome: se um mercado retornou "não encontrado" pelo código e o
+     * outro encontrou (tem descrição), busca o produto pelo nome no mercado que
+     * falhou. Roda em background e, se achar, atualiza o card correspondente.
+     */
+    private fun tentarFallbackPorNome(
+        requestId: Int,
+        codigo: String,
+        resA: Result<PriceLookupResult>?,
+        resB: Result<PriceLookupResult>?,
+        clientA: CartazFacilClient?,
+        clientB: CartazFacilClient?,
+        imgPre: String?
+    ) {
+        val naoA = resA?.exceptionOrNull() is ProductNotFoundException
+        val naoB = resB?.exceptionOrNull() is ProductNotFoundException
+        val descA = resA?.getOrNull()?.product?.description
+        val descB = resB?.getOrNull()?.product?.description
+        // Só tenta quando exatamente um falhou por "não encontrado" e o outro tem nome
+        val alvo: String? = when {
+            naoA && !naoB && !descB.isNullOrBlank() -> descB
+            naoB && !naoA && !descA.isNullOrBlank() -> descA
+            else -> null
+        } ?: return
+        val cliente = if (naoA) clientA else clientB
+        if (cliente == null) return
+        pool.execute {
+            val r = runCatching { cliente.lookupPricePorNome(alvo) }.getOrNull()
+            runOnUiThread {
+                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+                if (r != null) {
+                    // substitui o resultado que falhou pelo encontrado por nome e re-renderiza
+                    val novoA = if (naoA) Result.success(r) else resA
+                    val novoB = if (naoB) Result.success(r) else resB
+                    mostrarResultado(codigo, novoA, novoB, imgPre)
+                }
+            }
+        }
     }
 
     /** Mantém a sessão ativa: a cada poucos minutos refaz o login nos dois mercados,

@@ -118,6 +118,50 @@ internal class CartazFacilClient(
         throw PriceNotFoundException()
     }
 
+    /**
+     * Fallback: busca o produto pelo NOME (usado quando o código de barras não é
+     * encontrado em um dos mercados, mas o produto existe lá com outro código).
+     * Retorna o primeiro produto cujo nome tenha boa similaridade com a descrição.
+     */
+    fun lookupPricePorNome(descricao: String): PriceLookupResult? {
+        if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
+        val termo = descricao.trim()
+        if (termo.length < 4) return null
+        val searchPath = "/inc/buscaProduto.php?buscaProd=${encode(termo)}&sessao="
+        val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true)
+        requireAuthenticatedResponse(search)
+        val products = CartazFacilHtmlParser.parseProducts(search.body)
+        if (products.isEmpty()) return null
+        // escolhe o produto com nome mais parecido ( IGNORANDO acentos/caixa )
+        val alvo = semAcentos(termo).lowercase()
+        val melhor = products.minByOrNull { p ->
+            val nome = semAcentos(p.description).lowercase()
+            -tokensComuns(nome, alvo).toDouble() / maxOf(1, tokensAlvo(alvo).size)
+        } ?: return null
+        // só aceita se tiver similaridade razoável (evita foto/preço errado)
+        val score = tokensComuns(semAcentos(melhor.description).lowercase(), alvo).toDouble() /
+            maxOf(1, tokensAlvo(alvo).size)
+        if (score < 0.5) return null
+        val valuesPath = "/inc/filtro_select.php?ref=valorProd&id_produto=${encode(melhor.id)}"
+        val values = request(valuesPath, "GET", referer = "$baseUrl/unitario.php", ajax = true)
+        if (values.statusCode == 404) return null
+        requireAuthenticatedResponse(values)
+        val price = CartazFacilHtmlParser.parsePrices(values.body).firstOrNull() ?: return null
+        return PriceLookupResult(melhor.code.ifBlank { termo }, melhor, price)
+    }
+
+    private fun semAcentos(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+
+    private fun tokensAlvo(s: String): List<String> =
+        s.split(Regex("[^a-z0-9]+")).filter { it.length >= 3 }
+
+    private fun tokensComuns(nome: String, alvo: String): Int {
+        val alvoTokens = tokensAlvo(alvo).toSet()
+        return tokensAlvo(nome).count { it in alvoTokens }
+    }
+
     private fun requireAuthenticatedResponse(response: HttpResponse) {
         val path = URL(response.finalUrl).path.lowercase(Locale.ROOT)
         val containsLoginForm = Jsoup.parse(response.body)
