@@ -89,6 +89,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var imagemToken = 0
     // true enquanto a pré-busca da foto está em andamento (para não disparar 2ª busca)
     @Volatile private var imagemPreEmAndamento = false
+    // true se a pré-busca da foto foi disparada nesta consulta (para não disparar fallback)
+    @Volatile private var imagemPreTentada = false
     private var soundPool: SoundPool? = null
     private var bipId = 0
     private var alertaId = 0
@@ -285,6 +287,7 @@ class MainActivity : AppCompatActivity() {
             runCatching { carregarImagem(codigo) }.getOrNull()
         }, imagePool)
         imagemPreEmAndamento = true
+        imagemPreTentada = true
 
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
@@ -654,9 +657,9 @@ class MainActivity : AppCompatActivity() {
                 imgAprendida != null -> mostrarImagem(imgAprendida)
                 // Reaproveita a foto pré-carregada em paralelo (evita 2ª busca na rede).
                 !imagemPreCarregada.isNullOrBlank() -> mostrarImagem(imagemPreCarregada)
-                // A pré-busca ainda está rodando: NÃO dispara 2ª busca (que competiria e
-                // atrasaria). O imagemPre.whenComplete mostra a foto assim que terminar.
-                imagemPreEmAndamento -> { /* aguarda a pré-busca */ }
+                // Houve pré-busca (mesmo que retornou null): NÃO dispara fallback.
+                // O imagemPre.whenComplete mostra a foto (ou mantém placeholder) sem busca extra.
+                imagemPreTentada -> { /* aguarda whenComplete, não busca de novo */ }
                 else -> buscarImagemProduto(eanImagem, descHist)
             }
         }
