@@ -36,9 +36,12 @@ class MainActivity : AppCompatActivity() {
     // 8 threads: 2 preços (cada um faz até 3 tentativas de código) + 2 imagens + fallback + folga.
     // Pool maior evita saturação quando lookupPrice faz múltiplas requests por mercado.
     private val pool = Executors.newFixedThreadPool(8)
-    // Executor dedicado SÓ para a imagem: a pré-busca da foto nunca compete com as
-    // consultas de preço. 2 threads para paralelizar OFF + BeepScan.
-    private val imagePool = Executors.newFixedThreadPool(2)
+    // Executor dedicado SÓ para a pré-busca da foto (1 thread).
+    private val imagePool = Executors.newFixedThreadPool(1)
+    // Pools dedicados para OFF e Beep (evita deadlock: pré-busca ocupa imagePool,
+    // OFF/Beep precisam de threads próprias para rodar em paralelo).
+    private val offPool = Executors.newFixedThreadPool(2)
+    private val beepPool = Executors.newFixedThreadPool(2)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -887,7 +890,7 @@ class MainActivity : AppCompatActivity() {
                     json.optJSONObject("product")?.optString("image_front_url")
                 else null
             }.getOrNull()?.takeIf { it.isNotBlank() }
-        }, imagePool)
+        }, offPool)
         val beepFuture = CompletableFuture.supplyAsync({
             runCatching {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
@@ -904,7 +907,7 @@ class MainActivity : AppCompatActivity() {
                                 !it.contains("logo", ignoreCase = true)
                         }
             }.getOrNull()
-        }, imagePool)
+        }, beepPool)
         // aguarda a primeira que completar (máx 1.5s). Se tiver foto, pronto.
         try {
             val first = CompletableFuture.anyOf(offFuture, beepFuture)
