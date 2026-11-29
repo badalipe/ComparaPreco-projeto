@@ -36,6 +36,10 @@ class MainActivity : AppCompatActivity() {
     // 4 threads: 2 consultas de preço + 1 pré-busca de imagem + folga para não
     // atrasar nenhuma das tarefas quando as três rodam juntas.
     private val pool = Executors.newFixedThreadPool(4)
+    // Executor dedicado SÓ para a imagem: a pré-busca da foto nunca compete com as
+    // consultas de preço (que agora fazem várias tentativas de código e podem saturar
+    // o pool). Assim a imagem é entregue o mais rápido possível, independente do preço.
+    private val imagePool = Executors.newFixedThreadPool(2)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -277,7 +281,7 @@ class MainActivity : AppCompatActivity() {
         // preços e, na maioria dos casos, a foto já está pronta quando o resultado chega.
         val imagemPre = CompletableFuture.supplyAsync({
             runCatching { carregarImagem(codigo) }.getOrNull()
-        }, pool)
+        }, imagePool)
 
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
@@ -840,7 +844,7 @@ class MainActivity : AppCompatActivity() {
      * tenta Open Food Facts por nome com filtro de similaridade. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
-        pool.execute {
+        imagePool.execute {
             val url = carregarImagem(codigoBarras, descricao)
             runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
         }
