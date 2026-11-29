@@ -866,24 +866,27 @@ class MainActivity : AppCompatActivity() {
         if (!eanValido) {
             return buscarImagemPorNome(descricao)
         }
-        // 1) Open Food Facts (API oficial, foto frontal do produto)
+        // 0) Cache por EAN: se já vimos a foto deste código, entrega na hora (0ms).
+        eanCache["F:$codigoBarras"]?.let { return it }
+        // 1) Open Food Facts e BeepScan em PARALELO: retorna a primeira fonte que
+        // responder com foto, sem esperar a outra (antes era em série, ~0,5s a mais).
         var imageUrl: String? = null
-        try {
-            val resp = org.jsoup.Jsoup
-                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
-                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(2500)
-                .ignoreContentType(true)
-                .execute()
-            val json = org.json.JSONObject(resp.body())
-            if (json.optInt("status") == 1) {
-                val img = json.optJSONObject("product")?.optString("image_front_url")
-                if (!img.isNullOrEmpty()) imageUrl = img
-            }
-        } catch (e: Exception) { }
-        // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
-        if (imageUrl == null) {
-            imageUrl = try {
+        val offFuture = CompletableFuture.supplyAsync({
+            runCatching {
+                val resp = org.jsoup.Jsoup
+                    .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                    .timeout(2500)
+                    .ignoreContentType(true)
+                    .execute()
+                val json = org.json.JSONObject(resp.body())
+                if (json.optInt("status") == 1)
+                    json.optJSONObject("product")?.optString("image_front_url")
+                else null
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+        }, imagePool)
+        val beepFuture = CompletableFuture.supplyAsync({
+            runCatching {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
                     .timeout(2500)
@@ -897,19 +900,34 @@ class MainActivity : AppCompatActivity() {
                                 !it.endsWith(".svg", ignoreCase = true) &&
                                 !it.contains("logo", ignoreCase = true)
                         }
-            } catch (e: Exception) {
-                Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
-                null
+            }.getOrNull()
+        }, imagePool)
+        // pega a primeira que terminar COM foto (ignora respostas vazias sem esperar)
+        try {
+            val first = CompletableFuture.anyOf(offFuture, beepFuture).get() as? String
+            if (!first.isNullOrBlank()) {
+                imageUrl = first
+            } else {
+                // a que terminou não tinha foto: espera a outra (que pode ter)
+                imageUrl = offFuture.getNow(null)?.takeIf { it.isNotBlank() }
+                    ?: beepFuture.getNow(null)?.takeIf { it.isNotBlank() }
+                if (imageUrl == null) {
+                    // ainda não terminou: aguarda a OFF (mais provável de ter foto)
+                    imageUrl = offFuture.get() as? String
+                }
             }
-        }
-        // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
-        if (imageUrl != null && eanValido && descricao.isNotEmpty()) {
-            val norm = normDesc(descricao)
-            if (norm.isNotEmpty()) {
-                eanCache["N:$norm"] = codigoBarras
-                eanCache["I:$norm"] = imageUrl
-                salvarEanCache()
+        } catch (e: Exception) { }
+        // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
+        if (imageUrl != null) {
+            eanCache["F:$codigoBarras"] = imageUrl
+            if (descricao.isNotEmpty()) {
+                val norm = normDesc(descricao)
+                if (norm.isNotEmpty()) {
+                    eanCache["N:$norm"] = codigoBarras
+                    eanCache["I:$norm"] = imageUrl
+                }
             }
+            salvarEanCache()
         }
         return imageUrl
     }
