@@ -87,6 +87,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var clientB: CartazFacilClient? = null
     @Volatile private var busyLogin = false
     @Volatile private var imagemToken = 0
+    // true enquanto a pré-busca da foto está em andamento (para não disparar 2ª busca)
+    @Volatile private var imagemPreEmAndamento = false
     private var soundPool: SoundPool? = null
     private var bipId = 0
     private var alertaId = 0
@@ -282,6 +284,7 @@ class MainActivity : AppCompatActivity() {
         val imagemPre = CompletableFuture.supplyAsync({
             runCatching { carregarImagem(codigo) }.getOrNull()
         }, imagePool)
+        imagemPreEmAndamento = true
 
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
@@ -316,6 +319,7 @@ class MainActivity : AppCompatActivity() {
         // Quando a pré-busca da imagem terminar, mostra a foto na hora (desde que
         // a consulta de preço ainda não tenha escolhido outra fonte de imagem).
         imagemPre.whenComplete { url, _ ->
+            imagemPreEmAndamento = false
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 if (ultimaImagem.isNullOrEmpty() && !url.isNullOrEmpty()) mostrarImagem(url)
@@ -649,8 +653,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
                 // Reaproveita a foto pré-carregada em paralelo (evita 2ª busca na rede).
-                // Se ela ainda não terminou, cai no fluxo normal.
                 !imagemPreCarregada.isNullOrBlank() -> mostrarImagem(imagemPreCarregada)
+                // A pré-busca ainda está rodando: NÃO dispara 2ª busca (que competiria e
+                // atrasaria). O imagemPre.whenComplete mostra a foto assim que terminar.
+                imagemPreEmAndamento -> { /* aguarda a pré-busca */ }
                 else -> buscarImagemProduto(eanImagem, descHist)
             }
         }
@@ -809,7 +815,7 @@ class MainActivity : AppCompatActivity() {
                 "&search_simple=1&action=process&json=1&page_size=5"
             val resp = org.jsoup.Jsoup.connect(url)
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(9000)
+                .timeout(4000)
                 .ignoreContentType(true)
                 .execute()
             val arr = org.json.JSONObject(resp.body()).optJSONArray("products") ?: return null
@@ -866,7 +872,7 @@ class MainActivity : AppCompatActivity() {
             val resp = org.jsoup.Jsoup
                 .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(4500)
+                .timeout(2500)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
@@ -880,7 +886,7 @@ class MainActivity : AppCompatActivity() {
             imageUrl = try {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                    .timeout(4500)
+                    .timeout(2500)
                     .get()
                 document.selectFirst("meta[property=og:image]")?.attr("abs:content")
                     ?.takeIf { it.startsWith("http") }
