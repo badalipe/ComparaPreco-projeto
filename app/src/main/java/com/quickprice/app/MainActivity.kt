@@ -869,14 +869,15 @@ class MainActivity : AppCompatActivity() {
         // 0) Cache por EAN: se já vimos a foto deste código, entrega na hora (0ms).
         eanCache["F:$codigoBarras"]?.let { return it }
         // 1) Open Food Facts e BeepScan em PARALELO: dispara as duas, aguarda a
-        // primeira que retornar COM FOTO (ignora respostas vazias sem bloquear).
+        // primeira que completar (anyOf) com timeout curto. Se a primeira não
+        // tiver foto, espera a outra por tempo residual. Timeouts: OFF=1.5s, Beep=1s.
         var imageUrl: String? = null
         val offFuture = CompletableFuture.supplyAsync({
             runCatching {
                 val resp = org.jsoup.Jsoup
                     .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
                     .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(2500)
+                    .timeout(1500)
                     .ignoreContentType(true)
                     .execute()
                 val json = org.json.JSONObject(resp.body())
@@ -889,7 +890,7 @@ class MainActivity : AppCompatActivity() {
             runCatching {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                    .timeout(2500)
+                    .timeout(1000)
                     .get()
                 document.selectFirst("meta[property=og:image]")?.attr("abs:content")
                     ?.takeIf { it.startsWith("http") }
@@ -902,27 +903,26 @@ class MainActivity : AppCompatActivity() {
                         }
             }.getOrNull()
         }, imagePool)
-        // aguarda a primeira que tiver foto (sem bloquear em resposta vazia)
+        // aguarda a primeira que completar (máx 1.5s). Se tiver foto, pronto.
         try {
-            // verifica rapidamente se alguma já tem resultado
-            val offNow = offFuture.getNow(null)
-            val beepNow = beepFuture.getNow(null)
-            if (!offNow.isNullOrBlank()) imageUrl = offNow
-            else if (!beepNow.isNullOrBlank()) imageUrl = beepNow
-            else {
-                // nenhuma pronta: aguarda OFF (mais provável de ter foto) com timeout
+            val first = CompletableFuture.anyOf(offFuture, beepFuture)
+                .get(1500, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
+            if (!first.isNullOrBlank()) {
+                imageUrl = first
+            } else {
+                // primeira completou sem foto: espera a outra com timeout residual (500ms)
+                val remaining = if (offFuture.isDone) beepFuture else offFuture
                 try {
-                    imageUrl = offFuture.get(3000, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
+                    imageUrl = remaining.get(500, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
                 } catch (_: java.util.concurrent.TimeoutException) {
-                    // OFF demorou: tenta BeepScan se já tiver pronto
-                    imageUrl = beepFuture.getNow(null)
-                }
-                if (imageUrl == null || imageUrl.isBlank()) {
-                    // última tentativa: aguarda BeepScan
-                    imageUrl = beepFuture.get(2000, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
+                    imageUrl = remaining.getNow(null)
                 }
             }
-        } catch (e: Exception) { }
+        } catch (e: Exception) {
+            // anyOf timeout: nenhuma completou a tempo -> pega o que tiver pronto
+            imageUrl = offFuture.getNow(null)?.takeIf { it.isNotBlank() }
+                ?: beepFuture.getNow(null)
+        }
         // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
         if (imageUrl != null && imageUrl.isNotBlank()) {
             eanCache["F:$codigoBarras"] = imageUrl
