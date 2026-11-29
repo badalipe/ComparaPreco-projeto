@@ -937,20 +937,6 @@ class MainActivity : AppCompatActivity() {
         }
         return imageUrl
     }
-        // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
-        if (imageUrl != null) {
-            eanCache["F:$codigoBarras"] = imageUrl
-            if (descricao.isNotEmpty()) {
-                val norm = normDesc(descricao)
-                if (norm.isNotEmpty()) {
-                    eanCache["N:$norm"] = codigoBarras
-                    eanCache["I:$norm"] = imageUrl
-                }
-            }
-            salvarEanCache()
-        }
-        return imageUrl
-    }
 
     /** Foto com degradê estilo Netflix + fundo desfocado atrás. */
     private fun mostrarImagem(model: String?) {
