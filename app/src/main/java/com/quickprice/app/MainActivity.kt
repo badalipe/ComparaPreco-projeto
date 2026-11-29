@@ -327,7 +327,7 @@ class MainActivity : AppCompatActivity() {
             imagemPreEmAndamento = false
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                if (ultimaImagem.isNullOrEmpty() && !url.isNullOrEmpty()) mostrarImagem(url)
+                if (!url.isNullOrEmpty()) mostrarImagem(url)
             }
         }
     }
