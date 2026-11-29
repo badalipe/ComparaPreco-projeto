@@ -868,8 +868,8 @@ class MainActivity : AppCompatActivity() {
         }
         // 0) Cache por EAN: se já vimos a foto deste código, entrega na hora (0ms).
         eanCache["F:$codigoBarras"]?.let { return it }
-        // 1) Open Food Facts e BeepScan em PARALELO: retorna a primeira fonte que
-        // responder com foto, sem esperar a outra (antes era em série, ~0,5s a mais).
+        // 1) Open Food Facts e BeepScan em PARALELO: dispara as duas, aguarda a
+        // primeira que retornar COM FOTO (ignora respostas vazias sem bloquear).
         var imageUrl: String? = null
         val offFuture = CompletableFuture.supplyAsync({
             runCatching {
@@ -902,21 +902,41 @@ class MainActivity : AppCompatActivity() {
                         }
             }.getOrNull()
         }, imagePool)
-        // pega a primeira que terminar COM foto (ignora respostas vazias sem esperar)
+        // aguarda a primeira que tiver foto (sem bloquear em resposta vazia)
         try {
-            val first = CompletableFuture.anyOf(offFuture, beepFuture).get() as? String
-            if (!first.isNullOrBlank()) {
-                imageUrl = first
-            } else {
-                // a que terminou não tinha foto: espera a outra (que pode ter)
-                imageUrl = offFuture.getNow(null)?.takeIf { it.isNotBlank() }
-                    ?: beepFuture.getNow(null)?.takeIf { it.isNotBlank() }
-                if (imageUrl == null) {
-                    // ainda não terminou: aguarda a OFF (mais provável de ter foto)
-                    imageUrl = offFuture.get() as? String
+            // verifica rapidamente se alguma já tem resultado
+            val offNow = offFuture.getNow(null)
+            val beepNow = beepFuture.getNow(null)
+            if (!offNow.isNullOrBlank()) imageUrl = offNow
+            else if (!beepNow.isNullOrBlank()) imageUrl = beepNow
+            else {
+                // nenhuma pronta: aguarda OFF (mais provável de ter foto) com timeout
+                try {
+                    imageUrl = offFuture.get(3000, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
+                } catch (_: java.util.concurrent.TimeoutException) {
+                    // OFF demorou: tenta BeepScan se já tiver pronto
+                    imageUrl = beepFuture.getNow(null)
+                }
+                if (imageUrl == null || imageUrl.isBlank()) {
+                    // última tentativa: aguarda BeepScan
+                    imageUrl = beepFuture.get(2000, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
                 }
             }
         } catch (e: Exception) { }
+        // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
+        if (imageUrl != null && imageUrl.isNotBlank()) {
+            eanCache["F:$codigoBarras"] = imageUrl
+            if (descricao.isNotEmpty()) {
+                val norm = normDesc(descricao)
+                if (norm.isNotEmpty()) {
+                    eanCache["N:$norm"] = codigoBarras
+                    eanCache["I:$norm"] = imageUrl
+                }
+            }
+            salvarEanCache()
+        }
+        return imageUrl
+    }
         // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
         if (imageUrl != null) {
             eanCache["F:$codigoBarras"] = imageUrl
