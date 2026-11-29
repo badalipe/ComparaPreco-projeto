@@ -33,12 +33,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    // 4 threads: 2 consultas de preço + 1 pré-busca de imagem + folga para não
-    // atrasar nenhuma das tarefas quando as três rodam juntas.
-    private val pool = Executors.newFixedThreadPool(4)
+    // 8 threads: 2 preços (cada um faz até 3 tentativas de código) + 2 imagens + fallback + folga.
+    // Pool maior evita saturação quando lookupPrice faz múltiplas requests por mercado.
+    private val pool = Executors.newFixedThreadPool(8)
     // Executor dedicado SÓ para a imagem: a pré-busca da foto nunca compete com as
-    // consultas de preço (que agora fazem várias tentativas de código e podem saturar
-    // o pool). Assim a imagem é entregue o mais rápido possível, independente do preço.
+    // consultas de preço. 2 threads para paralelizar OFF + BeepScan.
     private val imagePool = Executors.newFixedThreadPool(2)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
