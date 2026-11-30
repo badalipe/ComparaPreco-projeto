@@ -908,34 +908,34 @@ class MainActivity : AppCompatActivity() {
                         }
             }.getOrNull()
         }, beepPool)
-        // aguarda a primeira que completar (máx 1.5s). Se tiver foto, pronto.
+        // aguarda a primeira que completar com FOTO (ignora null). Se nenhuma
+        // tiver foto em 1.5s, retorna null (placeholder). Isso evita que o BeepScan
+        // (que retorna null rápido) "vença" e esconda a foto do OFF que chega depois.
         try {
-            val first = CompletableFuture.anyOf(offFuture, beepFuture)
-                .get(1500, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
-            if (!first.isNullOrBlank()) {
-                imageUrl = first
-            } else {
-                // primeira completou sem foto: espera a outra com timeout residual (500ms)
-                val remaining = if (offFuture.isDone) beepFuture else offFuture
-                try {
-                    imageUrl = remaining.get(500, java.util.concurrent.TimeUnit.MILLISECONDS) as? String
-                } catch (_: java.util.concurrent.TimeoutException) {
-                    imageUrl = remaining.getNow(null)
+            while (imageUrl == null) {
+                val done = if (offFuture.isDone && beepFuture.isDone) {
+                    break
+                } else {
+                    CompletableFuture.anyOf(offFuture, beepFuture)
+                        .get(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }
+                val candidate = (done as? String)?.takeIf { it.isNotBlank() }
+                if (candidate != null) {
+                    imageUrl = candidate
+                    break
                 }
             }
-        } catch (e: Exception) {
-            // anyOf timeout: nenhuma completou a tempo -> pega o que tiver pronto
-            imageUrl = offFuture.getNow(null)?.takeIf { it.isNotBlank() }
-                ?: beepFuture.getNow(null)
+        } catch (_: Exception) {
+            imageUrl = null
         }
         // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
-        if (imageUrl != null && imageUrl.isNotBlank()) {
-            eanCache["F:$codigoBarras"] = imageUrl
+        if (!imageUrl.isNullOrBlank()) {
+            eanCache["F:$codigoBarras"] = imageUrl!!
             if (descricao.isNotEmpty()) {
                 val norm = normDesc(descricao)
                 if (norm.isNotEmpty()) {
                     eanCache["N:$norm"] = codigoBarras
-                    eanCache["I:$norm"] = imageUrl
+                    eanCache["I:$norm"] = imageUrl!!
                 }
             }
             salvarEanCache()
