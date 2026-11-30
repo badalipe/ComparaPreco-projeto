@@ -33,15 +33,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    // 8 threads: 2 preços (cada um faz até 3 tentativas de código) + 2 imagens + fallback + folga.
-    // Pool maior evita saturação quando lookupPrice faz múltiplas requests por mercado.
-    private val pool = Executors.newFixedThreadPool(8)
-    // Executor dedicado SÓ para a pré-busca da foto (1 thread).
-    private val imagePool = Executors.newFixedThreadPool(1)
-    // Pools dedicados para OFF e Beep (evita deadlock: pré-busca ocupa imagePool,
-    // OFF/Beep precisam de threads próprias para rodar em paralelo).
-    private val offPool = Executors.newFixedThreadPool(2)
-    private val beepPool = Executors.newFixedThreadPool(2)
+    // 4 threads: 2 consultas de preço + 1 pré-busca de imagem + folga para não
+    // atrasar nenhuma das tarefas quando as três rodam juntas.
+    private val pool = Executors.newFixedThreadPool(4)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -89,10 +83,6 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var clientB: CartazFacilClient? = null
     @Volatile private var busyLogin = false
     @Volatile private var imagemToken = 0
-    // true enquanto a pré-busca da foto está em andamento (para não disparar 2ª busca)
-    @Volatile private var imagemPreEmAndamento = false
-    // true se a pré-busca da foto foi disparada nesta consulta (para não disparar fallback)
-    @Volatile private var imagemPreTentada = false
     private var soundPool: SoundPool? = null
     private var bipId = 0
     private var alertaId = 0
@@ -287,9 +277,7 @@ class MainActivity : AppCompatActivity() {
         // preços e, na maioria dos casos, a foto já está pronta quando o resultado chega.
         val imagemPre = CompletableFuture.supplyAsync({
             runCatching { carregarImagem(codigo) }.getOrNull()
-        }, imagePool)
-        imagemPreEmAndamento = true
-        imagemPreTentada = true
+        }, pool)
 
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
@@ -311,23 +299,15 @@ class MainActivity : AppCompatActivity() {
                         mostrarResultado(limpo, falha, falha, imgPre)
                     } else {
                         mostrarResultado(limpo, resultados.first, resultados.second, imgPre)
-                        // Fallback: se um mercado não achou pelo código e o outro tem
-                        // descrição, tenta buscar pelo NOME no mercado que falhou (em
-                        // background, sem travar a UI). Só atualiza o card que falhou.
-                        tentarFallbackPorNome(
-                            requestId, limpo, resultados.first, resultados.second,
-                            ca, cb, imgPre
-                        )
                     }
                 }
             }
         // Quando a pré-busca da imagem terminar, mostra a foto na hora (desde que
         // a consulta de preço ainda não tenha escolhido outra fonte de imagem).
         imagemPre.whenComplete { url, _ ->
-            imagemPreEmAndamento = false
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                if (!url.isNullOrEmpty()) mostrarImagem(url)
+                if (ultimaImagem.isNullOrEmpty() && !url.isNullOrEmpty()) mostrarImagem(url)
             }
         }
     }
@@ -492,46 +472,6 @@ class MainActivity : AppCompatActivity() {
         return runCatching { client.lookupPrice(codigo) }
     }
 
-    /**
-     * Fallback por nome: se um mercado retornou "não encontrado" pelo código e o
-     * outro encontrou (tem descrição), busca o produto pelo nome no mercado que
-     * falhou. Roda em background e, se achar, atualiza o card correspondente.
-     */
-    private fun tentarFallbackPorNome(
-        requestId: Int,
-        codigo: String,
-        resA: Result<PriceLookupResult>?,
-        resB: Result<PriceLookupResult>?,
-        clientA: CartazFacilClient?,
-        clientB: CartazFacilClient?,
-        imgPre: String?
-    ) {
-        val naoA = resA?.exceptionOrNull() is ProductNotFoundException
-        val naoB = resB?.exceptionOrNull() is ProductNotFoundException
-        val descA = resA?.getOrNull()?.product?.description
-        val descB = resB?.getOrNull()?.product?.description
-        // Só tenta quando exatamente um falhou por "não encontrado" e o outro tem nome
-        val alvo: String = when {
-            naoA && !naoB && !descB.isNullOrBlank() -> descB
-            naoB && !naoA && !descA.isNullOrBlank() -> descA
-            else -> return
-        }
-        val cliente = if (naoA) clientA else clientB
-        if (cliente == null) return
-        pool.execute {
-            val r = runCatching { cliente.lookupPricePorNome(alvo) }.getOrNull()
-            runOnUiThread {
-                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                if (r != null) {
-                    // substitui o resultado que falhou pelo encontrado por nome e re-renderiza
-                    val novoA = if (naoA) Result.success(r) else resA
-                    val novoB = if (naoB) Result.success(r) else resB
-                    mostrarResultado(codigo, novoA, novoB, imgPre)
-                }
-            }
-        }
-    }
-
     /** Mantém a sessão ativa: a cada poucos minutos refaz o login nos dois mercados,
      *  garantindo que o app "ganhe" a disputa do duplo login. */
     private fun iniciarKeepAlive() {
@@ -658,10 +598,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
                 // Reaproveita a foto pré-carregada em paralelo (evita 2ª busca na rede).
+                // Se ela ainda não terminou, cai no fluxo normal.
                 !imagemPreCarregada.isNullOrBlank() -> mostrarImagem(imagemPreCarregada)
-                // Houve pré-busca (mesmo que retornou null): NÃO dispara fallback.
-                // O imagemPre.whenComplete mostra a foto (ou mantém placeholder) sem busca extra.
-                imagemPreTentada -> { /* aguarda whenComplete, não busca de novo */ }
                 else -> buscarImagemProduto(eanImagem, descHist)
             }
         }
@@ -820,7 +758,7 @@ class MainActivity : AppCompatActivity() {
                 "&search_simple=1&action=process&json=1&page_size=5"
             val resp = org.jsoup.Jsoup.connect(url)
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(4000)
+                .timeout(9000)
                 .ignoreContentType(true)
                 .execute()
             val arr = org.json.JSONObject(resp.body()).optJSONArray("products") ?: return null
@@ -855,7 +793,7 @@ class MainActivity : AppCompatActivity() {
      * tenta Open Food Facts por nome com filtro de similaridade. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
-        imagePool.execute {
+        pool.execute {
             val url = carregarImagem(codigoBarras, descricao)
             runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
         }
@@ -871,31 +809,27 @@ class MainActivity : AppCompatActivity() {
         if (!eanValido) {
             return buscarImagemPorNome(descricao)
         }
-        // 0) Cache por EAN: se já vimos a foto deste código, entrega na hora (0ms).
-        eanCache["F:$codigoBarras"]?.let { return it }
-        // 1) Open Food Facts e BeepScan em PARALELO: dispara as duas, aguarda a
-        // primeira que completar (anyOf) com timeout curto. Se a primeira não
-        // tiver foto, espera a outra por tempo residual. Timeouts: OFF=1.5s, Beep=1s.
+        // 1) Open Food Facts (API oficial, foto frontal do produto)
         var imageUrl: String? = null
-        val offFuture = CompletableFuture.supplyAsync({
-            runCatching {
-                val resp = org.jsoup.Jsoup
-                    .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
-                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(1500)
-                    .ignoreContentType(true)
-                    .execute()
-                val json = org.json.JSONObject(resp.body())
-                if (json.optInt("status") == 1)
-                    json.optJSONObject("product")?.optString("image_front_url")
-                else null
-            }.getOrNull()?.takeIf { it.isNotBlank() }
-        }, offPool)
-        val beepFuture = CompletableFuture.supplyAsync({
-            runCatching {
+        try {
+            val resp = org.jsoup.Jsoup
+                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                .timeout(4500)
+                .ignoreContentType(true)
+                .execute()
+            val json = org.json.JSONObject(resp.body())
+            if (json.optInt("status") == 1) {
+                val img = json.optJSONObject("product")?.optString("image_front_url")
+                if (!img.isNullOrEmpty()) imageUrl = img
+            }
+        } catch (e: Exception) { }
+        // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
+        if (imageUrl == null) {
+            imageUrl = try {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                    .timeout(1000)
+                    .timeout(4500)
                     .get()
                 document.selectFirst("meta[property=og:image]")?.attr("abs:content")
                     ?.takeIf { it.startsWith("http") }
@@ -906,39 +840,19 @@ class MainActivity : AppCompatActivity() {
                                 !it.endsWith(".svg", ignoreCase = true) &&
                                 !it.contains("logo", ignoreCase = true)
                         }
-            }.getOrNull()
-        }, beepPool)
-        // aguarda a primeira que completar com FOTO (ignora null). Se nenhuma
-        // tiver foto em 1.5s, retorna null (placeholder). Isso evita que o BeepScan
-        // (que retorna null rápido) "vença" e esconda a foto do OFF que chega depois.
-        try {
-            while (imageUrl == null) {
-                val done = if (offFuture.isDone && beepFuture.isDone) {
-                    break
-                } else {
-                    CompletableFuture.anyOf(offFuture, beepFuture)
-                        .get(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
-                }
-                val candidate = (done as? String)?.takeIf { it.isNotBlank() }
-                if (candidate != null) {
-                    imageUrl = candidate
-                    break
-                }
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
+                null
             }
-        } catch (_: Exception) {
-            imageUrl = null
         }
-        // Aprende: cache por EAN + por descrição (vale p/ código interno e nome)
-        if (!imageUrl.isNullOrBlank()) {
-            eanCache["F:$codigoBarras"] = imageUrl!!
-            if (descricao.isNotEmpty()) {
-                val norm = normDesc(descricao)
-                if (norm.isNotEmpty()) {
-                    eanCache["N:$norm"] = codigoBarras
-                    eanCache["I:$norm"] = imageUrl!!
-                }
+        // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
+        if (imageUrl != null && eanValido && descricao.isNotEmpty()) {
+            val norm = normDesc(descricao)
+            if (norm.isNotEmpty()) {
+                eanCache["N:$norm"] = codigoBarras
+                eanCache["I:$norm"] = imageUrl
+                salvarEanCache()
             }
-            salvarEanCache()
         }
         return imageUrl
     }
