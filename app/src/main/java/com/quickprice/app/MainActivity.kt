@@ -889,39 +889,25 @@ class MainActivity : AppCompatActivity() {
 
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
-        val offFuture = CompletableFuture.supplyAsync<String?> {
-            buscarImagemOFF(codigoBarras)
-        }, offPool)
+        val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
 
-        val beepFuture = CompletableFuture.supplyAsync<String?> {
-            buscarImagemBeep(codigoBarras)
-        }, beepPool)
+        val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
+        // Espera até ~1.5s pela primeira FOTO real (ignora null)
         val deadline = SystemClock.elapsedRealtime() + 1500
         while (SystemClock.elapsedRealtime() < deadline) {
-            // Verifica OFF primeiro (mais confiável)
-            if (!offFuture.isDone) {
-                try { Thread.sleep(100) } catch (_: InterruptedException) {}
-                continue
-            }
-            val offResult = offFuture.join()
-            if (offResult != null && !offResult.isNullOrEmpty()) {
+            val offResult = if (offFuture.isDone) offFuture.join() else null
+            if (!offResult.isNullOrEmpty()) {
                 finalizarImagem(token, offResult, codigoBarras, descricao)
                 return
             }
-            // Se OFF não tem foto, verifica Beep
-            if (!beepFuture.isDone) {
-                try { Thread.sleep(100) } catch (_: InterruptedException) {}
-                continue
-            }
-            val beepResult = beepFuture.join()
-            if (beepResult != null && !beepResult.isNullOrEmpty()) {
+            val beepResult = if (beepFuture.isDone) beepFuture.join() else null
+            if (!beepResult.isNullOrEmpty()) {
                 finalizarImagem(token, beepResult, codigoBarras, descricao)
                 return
             }
-            // Nenhum tem foto
-            break
+            if (offFuture.isDone && beepFuture.isDone) break
+            try { Thread.sleep(80) } catch (_: InterruptedException) {}
         }
 
         // Timeout esgotado sem foto
