@@ -5,6 +5,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="true" />
 
     <application
+        android:name=".ComparaPrecoApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -27,6 +28,9 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".ScannerActivity" android:exported="false" />
-        <activity android:name=".ListaActivity" android:exported="false" />
+        <activity
+            android:name=".ListaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

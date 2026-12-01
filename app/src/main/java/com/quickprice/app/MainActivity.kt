@@ -1,6 +1,7 @@
 package com.quickprice.app
 
 import android.content.Intent
+import android.animation.ObjectAnimator
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.Bundle
@@ -9,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import kotlin.math.abs
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -23,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import coil.dispose
 import coil.load
 import coil.request.CachePolicy
 import coil.size.Scale
@@ -30,12 +33,11 @@ import java.math.BigDecimal
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    // 4 threads: 2 consultas de preço + 1 pré-busca de imagem + folga para não
-    // atrasar nenhuma das tarefas quando as três rodam juntas.
-    private val pool = Executors.newFixedThreadPool(4)
+    private val pool = Executors.newFixedThreadPool(3)
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -66,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var mainContent: LinearLayout
     private lateinit var mainScrollView: ScrollView
     private lateinit var productImageFrame: View
+    private lateinit var imgSkeleton: View
     private lateinit var txtCredito: TextView
     private var lookupRequestId = 0
     private lateinit var listaStore: ListaComprasStore
@@ -83,6 +86,10 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var clientB: CartazFacilClient? = null
     @Volatile private var busyLogin = false
     @Volatile private var imagemToken = 0
+    @Volatile private var imageLookupFuture: Future<*>? = null
+    private val skeletonAnimations = mutableMapOf<View, ObjectAnimator>()
+    private val skeletonTexts = mutableMapOf<TextView, CharSequence>()
+    private val skeletonColors = mutableMapOf<TextView, android.content.res.ColorStateList>()
     private var soundPool: SoundPool? = null
     private var bipId = 0
     private var alertaId = 0
@@ -143,6 +150,7 @@ class MainActivity : AppCompatActivity() {
         mainContent = findViewById(R.id.mainContent)
         mainScrollView = findViewById(R.id.mainScrollView)
         productImageFrame = findViewById(R.id.productImageFrame)
+        imgSkeleton = findViewById(R.id.imgSkeleton)
         txtCredito = findViewById(R.id.txtCredito)
         configurarInsetsEdgeToEdge()
         btnVoz.setOnClickListener { iniciarVoz() }
@@ -241,6 +249,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Placeholder pulsante sem biblioteca externa: mantém a interface reativa durante a consulta. */
+    private fun iniciarSkeleton(view: View) {
+        view.visibility = View.VISIBLE
+        if (skeletonAnimations.containsKey(view)) return
+        val animator = ObjectAnimator.ofFloat(view, View.ALPHA, 0.38f, 0.82f).apply {
+            duration = 720L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            repeatMode = ObjectAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+        skeletonAnimations[view] = animator
+        animator.start()
+    }
+
+    private fun pararSkeleton(view: View) {
+        pararAnimacaoSkeleton(view)
+        view.visibility = View.GONE
+    }
+
+    private fun pararAnimacaoSkeleton(view: View) {
+        skeletonAnimations.remove(view)?.cancel()
+        view.alpha = 1f
+    }
+
+    private fun iniciarSkeletonDados() {
+        listOf(txtProduto, precoA, precoB).forEach { textView ->
+            skeletonTexts.putIfAbsent(textView, textView.text)
+            skeletonColors.putIfAbsent(textView, textView.textColors)
+            textView.text = "      "
+            textView.setTextColor(android.graphics.Color.TRANSPARENT)
+            textView.setBackgroundResource(R.drawable.bg_skeleton)
+            iniciarSkeleton(textView)
+        }
+    }
+
+    private fun pararSkeletonDados() {
+        listOf(txtProduto, precoA, precoB).forEach { textView ->
+            pararAnimacaoSkeleton(textView)
+            textView.background = null
+            skeletonColors.remove(textView)?.let(textView::setTextColor)
+            skeletonTexts.remove(textView)?.let { textView.text = it }
+        }
+    }
+
+    private fun cancelarBuscaImagem() {
+        imagemToken++
+        imageLookupFuture?.cancel(true)
+        imageLookupFuture = null
+        if (::imgProduto.isInitialized) imgProduto.dispose()
+        if (::imgProdutoGlow.isInitialized) imgProdutoGlow.dispose()
+        if (::imgBackdrop.isInitialized) imgBackdrop.dispose()
+    }
+
     private fun consultar(codigo: String) {
         val limpo = codigo.trim()
         if (limpo.isEmpty()) return
@@ -250,6 +311,7 @@ class MainActivity : AppCompatActivity() {
         ultimaConsulta = limpo
         ultimaConsultaHora = agora
         val requestId = ++lookupRequestId
+        cancelarBuscaImagem()
         encerrarEntrada()
         if (!limpo.all { it.isDigit() }) { pesquisarPorNome(limpo); return }
         val ca = clientA
@@ -260,25 +322,14 @@ class MainActivity : AppCompatActivity() {
         }
         txtStatus.text = "Consultando \"$limpo\" nos dois mercados..."
         btnScan.isEnabled = false
-        txtProduto.text = "Consultando..."
-        precoA.text = "R$ -"
-        precoB.text = "R$ -"
+        iniciarSkeletonDados()
+        iniciarSkeleton(imgSkeleton)
         btnSalvar.visibility = View.GONE
         ultimoItem = null
-        imagemToken++
-        mostrarImagem(null)
+        txtDiff.text = ""
 
         val configA = store.mercadoA()
         val configB = store.mercadoB()
-
-        // Pré-carrega a foto JÁ, em paralelo com a consulta de preços. Antes a imagem
-        // só começava a ser buscada depois que os dois preços voltavam (tudo em série),
-        // o que atrasava a entrega da foto. Agora o I/O da imagem corre junto com o dos
-        // preços e, na maioria dos casos, a foto já está pronta quando o resultado chega.
-        val imagemPre = CompletableFuture.supplyAsync({
-            runCatching { carregarImagem(codigo) }.getOrNull()
-        }, pool)
-
         val consultaA = CompletableFuture.supplyAsync(
             { consultarSeguro(ca, configA, limpo) }, pool
         )
@@ -290,26 +341,15 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                     btnScan.isEnabled = true
-                    // getNow(null): se a pré-busca da imagem já terminou, reaproveita a
-                    // URL e evita uma segunda busca idêntica na rede dentro de mostrarResultado.
-                    val imgPre = imagemPre.getNow(null)
                     if (erro != null || resultados == null) {
                         val causa = erro?.cause ?: erro ?: IllegalStateException("Falha ao consultar preços")
                         val falha = Result.failure<PriceLookupResult>(causa)
-                        mostrarResultado(limpo, falha, falha, imgPre)
+                        mostrarResultado(limpo, falha, falha)
                     } else {
-                        mostrarResultado(limpo, resultados.first, resultados.second, imgPre)
+                        mostrarResultado(limpo, resultados.first, resultados.second)
                     }
                 }
             }
-        // Quando a pré-busca da imagem terminar, mostra a foto na hora (desde que
-        // a consulta de preço ainda não tenha escolhido outra fonte de imagem).
-        imagemPre.whenComplete { url, _ ->
-            runOnUiThread {
-                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                if (ultimaImagem.isNullOrEmpty() && !url.isNullOrEmpty()) mostrarImagem(url)
-            }
-        }
     }
 
     private fun encerrarEntrada() {
@@ -325,6 +365,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Pesquisa tentando vários termos (setores: usa sinônimos até achar produtos). */
     private fun pesquisarComTermos(termos: List<String>) {
+        cancelarBuscaImagem()
+        pararSkeleton(imgSkeleton)
         encerrarEntrada()
         val requestId = ++lookupRequestId
         val ca = clientA
@@ -485,12 +527,8 @@ class MainActivity : AppCompatActivity() {
         }, 2, 4, TimeUnit.MINUTES)
     }
 
-    private fun mostrarResultado(
-        codigo: String,
-        resA: Result<PriceLookupResult>?,
-        resB: Result<PriceLookupResult>?,
-        imagemPreCarregada: String? = null
-    ) {
+    private fun mostrarResultado(codigo: String, resA: Result<PriceLookupResult>?, resB: Result<PriceLookupResult>?) {
+        pararSkeletonDados()
         val ma = store.mercadoA()
         val mb = store.mercadoB()
 
@@ -518,6 +556,7 @@ class MainActivity : AppCompatActivity() {
 
         nomeA.text = top.nome
         precoA.text = top.precoTxt
+        precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
         nomeB.text = bottom.nome
         precoB.text = bottom.precoTxt
 
@@ -527,7 +566,9 @@ class MainActivity : AppCompatActivity() {
         aplicarLogo(logoA, urlTop)
         aplicarLogo(logoB, urlBottom)
 
-        cardA.setBackgroundResource(R.drawable.bg_card_vencedor)
+        cardA.setBackgroundResource(
+            if (top.valor != null) R.drawable.bg_card_vencedor else R.drawable.bg_card_normal
+        )
         seloA.visibility = if (top.valor != null) View.VISIBLE else View.INVISIBLE
         seloA.text = if (soUm) "ÚNICO PREÇO" else "★ MENOR PREÇO"
 
@@ -597,9 +638,6 @@ class MainActivity : AppCompatActivity() {
                     mostrarImagem(imagemCartaz)
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
-                // Reaproveita a foto pré-carregada em paralelo (evita 2ª busca na rede).
-                // Se ela ainda não terminou, cai no fluxo normal.
-                !imagemPreCarregada.isNullOrBlank() -> mostrarImagem(imagemPreCarregada)
                 else -> buscarImagemProduto(eanImagem, descHist)
             }
         }
@@ -793,68 +831,63 @@ class MainActivity : AppCompatActivity() {
      * tenta Open Food Facts por nome com filtro de similaridade. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
-        pool.execute {
-            val url = carregarImagem(codigoBarras, descricao)
-            runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
-        }
-    }
-
-    /**
-     * Resolve a URL da foto do produto de forma SÍNCRONA (para ser chamada de dentro
-     * de uma thread do pool). Retorna a URL ou null. É a versão "pura" da antiga
-     * buscarImagemProduto, reaproveitada pela pré-busca em paralelo.
-     */
-    private fun carregarImagem(codigoBarras: String, descricao: String = ""): String? {
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
         if (!eanValido) {
-            return buscarImagemPorNome(descricao)
-        }
-        // 1) Open Food Facts (API oficial, foto frontal do produto)
-        var imageUrl: String? = null
-        try {
-            val resp = org.jsoup.Jsoup
-                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
-                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(4500)
-                .ignoreContentType(true)
-                .execute()
-            val json = org.json.JSONObject(resp.body())
-            if (json.optInt("status") == 1) {
-                val img = json.optJSONObject("product")?.optString("image_front_url")
-                if (!img.isNullOrEmpty()) imageUrl = img
+            imageLookupFuture = pool.submit {
+                val url = buscarImagemPorNome(descricao)
+                runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
             }
-        } catch (e: Exception) { }
-        // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
-        if (imageUrl == null) {
-            imageUrl = try {
-                val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
-                    .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                    .timeout(4500)
-                    .get()
-                document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                    ?.takeIf { it.startsWith("http") }
-                    ?: document.select("img[src]")
-                        .map { it.attr("abs:src") }
-                        .firstOrNull {
-                            it.startsWith("http") &&
-                                !it.endsWith(".svg", ignoreCase = true) &&
-                                !it.contains("logo", ignoreCase = true)
-                        }
-            } catch (e: Exception) {
-                Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
-                null
-            }
+            return
         }
-        // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
-        if (imageUrl != null && eanValido && descricao.isNotEmpty()) {
-            val norm = normDesc(descricao)
-            if (norm.isNotEmpty()) {
-                eanCache["N:$norm"] = codigoBarras
-                eanCache["I:$norm"] = imageUrl
-                salvarEanCache()
+        imageLookupFuture = pool.submit {
+            // 1) Open Food Facts (API oficial, foto frontal do produto)
+            var imageUrl: String? = null
+            try {
+                val resp = org.jsoup.Jsoup
+                    .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                    .timeout(8000)
+                    .ignoreContentType(true)
+                    .execute()
+                val json = org.json.JSONObject(resp.body())
+                if (json.optInt("status") == 1) {
+                    val img = json.optJSONObject("product")?.optString("image_front_url")
+                    if (!img.isNullOrEmpty()) imageUrl = img
+                }
+            } catch (e: Exception) { }
+            // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
+            if (imageUrl == null && !Thread.currentThread().isInterrupted) {
+                imageUrl = try {
+                    val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
+                        .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                        .timeout(8000)
+                        .get()
+                    document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                        ?.takeIf { it.startsWith("http") }
+                        ?: document.select("img[src]")
+                            .map { it.attr("abs:src") }
+                            .firstOrNull {
+                                it.startsWith("http") &&
+                                    !it.endsWith(".svg", ignoreCase = true) &&
+                                    !it.contains("logo", ignoreCase = true)
+                            }
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
+                    null
+                }
             }
+            if (Thread.currentThread().isInterrupted) return@submit
+            // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
+            if (imageUrl != null && eanValido(codigoBarras)) {
+                val norm = normDesc(descricao)
+                if (norm.isNotEmpty()) {
+                    eanCache["N:$norm"] = codigoBarras
+                    eanCache["I:$norm"] = imageUrl
+                    salvarEanCache()
+                }
+            }
+            runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
         }
-        return imageUrl
     }
 
     /** Foto com degradê estilo Netflix + fundo desfocado atrás. */
@@ -868,6 +901,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (isFinishing || isDestroyed) return
         if (model.isNullOrEmpty()) {
+            pararSkeleton(imgSkeleton)
             imgBackdrop.load(null)
             imgProduto.load(null)
             imgProdutoGlow.load(null)
@@ -876,34 +910,33 @@ class MainActivity : AppCompatActivity() {
             imgProduto.setImageResource(R.drawable.ic_placeholder_box)
             return
         }
+        val token = imagemToken
+        iniciarSkeleton(imgSkeleton)
 
         // Versão baixa resolução da mesma foto: preenche o painel lateral como névoa,
         // enquanto a imagem principal usa fitCenter para mostrar a embalagem inteira.
-        // Glow e backdrop são decoração minúscula: baixa resolução + INEXACT + sem
-        // bitmap de hardware => decodificam muito mais rápido e não competem com a
-        // foto principal pelo download/cache.
         imgProdutoGlow.load(model) {
             size(96, 96)
             scale(Scale.FILL)
-            precision(coil.size.Precision.INEXACT)
-            allowHardware(false)
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
         }
         imgProduto.load(model) {
             scale(Scale.FIT)
             transformations(NetflixEdgeTransformation())
-            placeholder(R.drawable.ic_placeholder_box)
             error(R.drawable.ic_placeholder_box)
-            crossfade(true)
+            crossfade(220)
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
+            listener(
+                onSuccess = { _, _ -> runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } },
+                onError = { _, _ -> runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } },
+                onCancel = { runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } }
+            )
         }
         imgBackdrop.load(model) {
             size(24, 48)
             scale(Scale.FILL)
-            precision(coil.size.Precision.INEXACT)
-            allowHardware(false)
             memoryCachePolicy(CachePolicy.ENABLED)
             diskCachePolicy(CachePolicy.ENABLED)
         }
@@ -1010,6 +1043,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        cancelarBuscaImagem()
+        skeletonAnimations.values.toList().forEach { it.cancel() }
+        skeletonAnimations.clear()
         soundPool?.release()
         soundPool = null
         pool.shutdownNow()
