@@ -37,7 +37,15 @@ import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
-    private val pool = Executors.newFixedThreadPool(3)
+    // Pool grande evita saturação com múltiplas tentativas de código + imagem + fallback.
+    private val pool = Executors.newFixedThreadPool(8)
+    // Threads dedicadas: pré-busca de imagem não compete com preço nem fallback.
+    private val imagePool = Executors.newSingleThreadExecutor()
+    private val offPool = Executors.newFixedThreadPool(2)
+    private val beepPool = Executors.newFixedThreadPool(2)
+    // Flags para evitar busca duplicada de imagem (era a causa dos 7s).
+    @Volatile private var imagemPreEmAndamento = false
+    @Volatile private var imagemPreTentada = false
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -827,26 +835,24 @@ class MainActivity : AppCompatActivity() {
         return s
     }
 
-    /** Foto do produto: Open Food Facts por EAN; se não houver EAN (voz/nome),
-     * tenta Open Food Facts por nome com filtro de similaridade. */
+    /** Foto do produto: OFF + BeepScan em paralelo com timeouts curtos. Previne busca duplicada. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
+
+        // Se já houve pré-busca tentada, não dispara fallback novamente (evita busca duplicada = 7s)
+        if (imagemPreTentada) return
+        imagemPreEmAndamento = true
+        imagemPreTentada = true
+
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
-        if (!eanValido) {
-            imageLookupFuture = pool.submit {
-                val url = buscarImagemPorNome(descricao)
-                runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
-            }
-            return
-        }
-        imageLookupFuture = pool.submit {
-            // 1) Open Food Facts (API oficial, foto frontal do produto)
+
+        val offFuture = CompletableFuture.supplyAsync<String?> {
             var imageUrl: String? = null
             try {
                 val resp = org.jsoup.Jsoup
                     .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
                     .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(8000)
+                    .timeout(1200)
                     .ignoreContentType(true)
                     .execute()
                 val json = org.json.JSONObject(resp.body())
@@ -854,40 +860,77 @@ class MainActivity : AppCompatActivity() {
                     val img = json.optJSONObject("product")?.optString("image_front_url")
                     if (!img.isNullOrEmpty()) imageUrl = img
                 }
-            } catch (e: Exception) { }
-            // 2) Fallback: BeepScan (produtos fora do Open Food Facts)
-            if (imageUrl == null && !Thread.currentThread().isInterrupted) {
-                imageUrl = try {
-                    val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
-                        .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                        .timeout(8000)
-                        .get()
-                    document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                        ?.takeIf { it.startsWith("http") }
-                        ?: document.select("img[src]")
-                            .map { it.attr("abs:src") }
-                            .firstOrNull {
-                                it.startsWith("http") &&
+            } catch (_: Exception) { }
+            imageUrl
+        }, offPool)
+
+        val beepFuture = CompletableFuture.supplyAsync<String?> {
+            var imageUrl: String? = null
+            if (imageUrl == null && Thread.currentThread().isInterrupted) return@supplyAsync null
+            try {
+                val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
+                    .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                    .timeout(1000)
+                    .get()
+                imageUrl = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                    ?.takeIf { it.startsWith("http") }
+                    ?: document.select("img[src]")
+                        .map { it.attr("abs:src") }
+                        .firstOrNull {
+                            it.startsWith("http") &&
                                     !it.endsWith(".svg", ignoreCase = true) &&
                                     !it.contains("logo", ignoreCase = true)
-                            }
-                } catch (e: Exception) {
-                    Log.e("MainActivity", "Erro ao buscar imagem: ${e.message}")
-                    null
-                }
+                        }
+            } catch (_: Exception) {
+                null
             }
-            if (Thread.currentThread().isInterrupted) return@submit
-            // Aprende: descrição normalizada -> EAN + URL da foto (vale p/ código interno e nome)
-            if (imageUrl != null && eanValido(codigoBarras)) {
-                val norm = normDesc(descricao)
-                if (norm.isNotEmpty()) {
-                    eanCache["N:$norm"] = codigoBarras
-                    eanCache["I:$norm"] = imageUrl
-                    salvarEanCache()
-                }
+            if (Thread.currentThread().isInterrupted) null else imageUrl
+        }, beepPool)
+
+        // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
+        val deadline = SystemClock.elapsedRealtime() + 1500
+        while (SystemClock.elapsedRealtime() < deadline) {
+            // Verifica OFF primeiro (mais confiável)
+            if (!offFuture.isDone) {
+                try { Thread.sleep(100) } catch (_: InterruptedException) {}
+                continue
             }
-            runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
+            val offResult = offFuture.join()
+            if (offResult != null && !offResult.isNullOrEmpty()) {
+                finalizarImagem(token, offResult, codigoBarras, descricao)
+                return
+            }
+            // Se OFF não tem foto, verifica Beep
+            if (!beepFuture.isDone) {
+                try { Thread.sleep(100) } catch (_: InterruptedException) {}
+                continue
+            }
+            val beepResult = beepFuture.join()
+            if (beepResult != null && !beepResult.isNullOrEmpty()) {
+                finalizarImagem(token, beepResult, codigoBarras, descricao)
+                return
+            }
+            // Nenhum tem foto
+            break
         }
+
+        // Timeout esgotado sem foto
+        imagemPreEmAndamento = false
+        runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+    }
+
+    private fun finalizarImagem(token: Long, imageUrl: String, codigoBarras: String, descricao: String) {
+        imagemPreEmAndamento = false
+        // Aprende: descrição normalizada -> EAN + URL da foto
+        if (eanValido(codigoBarras)) {
+            val norm = normDesc(descricao)
+            if (norm.isNotEmpty()) {
+                eanCache["N:$norm"] = codigoBarras
+                eanCache["I:$norm"] = imageUrl
+                salvarEanCache()
+            }
+        }
+        runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
     }
 
     /** Foto com degradê estilo Netflix + fundo desfocado atrás. */
