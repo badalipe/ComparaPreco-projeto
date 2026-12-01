@@ -848,7 +848,6 @@ class MainActivity : AppCompatActivity() {
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?> {
-            var imageUrl: String? = null
             try {
                 val resp = org.jsoup.Jsoup
                     .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
@@ -858,22 +857,21 @@ class MainActivity : AppCompatActivity() {
                     .execute()
                 val json = org.json.JSONObject(resp.body())
                 if (json.optInt("status") == 1) {
-                    val img = json.optJSONObject("product")?.optString("image_front_url")
-                    if (!img.isNullOrEmpty()) imageUrl = img
-                }
-            } catch (_: Exception) { }
-            imageUrl
+                    json.optJSONObject("product")?.optString("image_front_url")
+                        ?.takeIf { !it.isNullOrEmpty() }
+                } else null
+            } catch (_: Exception) {
+                null
+            }
         }, offPool)
 
         val beepFuture = CompletableFuture.supplyAsync<String?> {
-            var imageUrl: String? = null
-            if (imageUrl == null && Thread.currentThread().isInterrupted) return null
             try {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
                     .timeout(1000)
                     .get()
-                imageUrl = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                document.selectFirst("meta[property=og:image]")?.attr("abs:content")
                     ?.takeIf { it.startsWith("http") }
                     ?: document.select("img[src]")
                         .map { it.attr("abs:src") }
@@ -885,7 +883,6 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 null
             }
-            if (Thread.currentThread().isInterrupted) null else imageUrl
         }, beepPool)
 
         // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
