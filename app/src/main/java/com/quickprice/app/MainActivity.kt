@@ -4,6 +4,7 @@ import android.content.Intent
 import android.animation.ObjectAnimator
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.SystemClock
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.util.Log
@@ -866,7 +867,7 @@ class MainActivity : AppCompatActivity() {
 
         val beepFuture = CompletableFuture.supplyAsync<String?> {
             var imageUrl: String? = null
-            if (imageUrl == null && Thread.currentThread().isInterrupted) return@supplyAsync null
+            if (imageUrl == null && Thread.currentThread().isInterrupted) return null
             try {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
@@ -919,7 +920,7 @@ class MainActivity : AppCompatActivity() {
         runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
     }
 
-    private fun finalizarImagem(token: Long, imageUrl: String, codigoBarras: String, descricao: String) {
+    private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
         imagemPreEmAndamento = false
         // Aprende: descrição normalizada -> EAN + URL da foto
         if (eanValido(codigoBarras)) {
