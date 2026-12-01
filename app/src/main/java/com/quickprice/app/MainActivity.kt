@@ -836,6 +836,48 @@ class MainActivity : AppCompatActivity() {
         return s
     }
 
+    /** Open Food Facts: foto frontal do produto por EAN (timeout 1.2s). */
+    private fun buscarImagemOFF(codigoBarras: String): String? {
+        return try {
+            val resp = org.jsoup.Jsoup
+                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                .timeout(1200)
+                .ignoreContentType(true)
+                .execute()
+            val json = org.json.JSONObject(resp.body())
+            if (json.optInt("status") == 1) {
+                val img = json.optJSONObject("product")?.optString("image_front_url")
+                if (!img.isNullOrEmpty()) img else null
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** BeepScan: foto do produto por código de barras (timeout 1.0s). */
+    private fun buscarImagemBeep(codigoBarras: String): String? {
+        return try {
+            val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
+                .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                .timeout(1000)
+                .get()
+            val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+            if (ogImg?.startsWith("http") == true) ogImg
+            else {
+                document.select("img[src]")
+                    .map { it.attr("abs:src") }
+                    .firstOrNull {
+                        it.startsWith("http") &&
+                                !it.endsWith(".svg", ignoreCase = true) &&
+                                !it.contains("logo", ignoreCase = true)
+                    }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Foto do produto: OFF + BeepScan em paralelo com timeouts curtos. Previne busca duplicada. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
@@ -848,45 +890,11 @@ class MainActivity : AppCompatActivity() {
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?> {
-            var result: String? = null
-            try {
-                val resp = org.jsoup.Jsoup
-                    .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
-                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(1200)
-                    .ignoreContentType(true)
-                    .execute()
-                val json = org.json.JSONObject(resp.body())
-                if (json.optInt("status") == 1) {
-                    val img = json.optJSONObject("product")?.optString("image_front_url")
-                    if (!img.isNullOrEmpty()) result = img
-                }
-            } catch (_: Exception) { }
-            result
+            buscarImagemOFF(codigoBarras)
         }, offPool)
 
         val beepFuture = CompletableFuture.supplyAsync<String?> {
-            var result: String? = null
-            try {
-                val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
-                    .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                    .timeout(1000)
-                    .get()
-                val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                if (ogImg?.startsWith("http") == true) {
-                    result = ogImg
-                } else {
-                    val imgs = document.select("img[src]")
-                        .map { it.attr("abs:src") }
-                        .firstOrNull {
-                            it.startsWith("http") &&
-                                    !it.endsWith(".svg", ignoreCase = true) &&
-                                    !it.contains("logo", ignoreCase = true)
-                        }
-                    result = imgs
-                }
-            } catch (_: Exception) { }
-            result
+            buscarImagemBeep(codigoBarras)
         }, beepPool)
 
         // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
