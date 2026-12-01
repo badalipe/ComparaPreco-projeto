@@ -848,6 +848,7 @@ class MainActivity : AppCompatActivity() {
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?> {
+            var result: String? = null
             try {
                 val resp = org.jsoup.Jsoup
                     .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
@@ -857,32 +858,35 @@ class MainActivity : AppCompatActivity() {
                     .execute()
                 val json = org.json.JSONObject(resp.body())
                 if (json.optInt("status") == 1) {
-                    json.optJSONObject("product")?.optString("image_front_url")
-                        ?.takeIf { !it.isNullOrEmpty() }
-                } else null
-            } catch (_: Exception) {
-                null
-            }
+                    val img = json.optJSONObject("product")?.optString("image_front_url")
+                    if (!img.isNullOrEmpty()) result = img
+                }
+            } catch (_: Exception) { }
+            return@supplyAsync result
         }, offPool)
 
         val beepFuture = CompletableFuture.supplyAsync<String?> {
+            var result: String? = null
             try {
                 val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                     .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
                     .timeout(1000)
                     .get()
-                document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                    ?.takeIf { it.startsWith("http") }
-                    ?: document.select("img[src]")
+                val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                if (ogImg?.startsWith("http") == true) {
+                    result = ogImg
+                } else {
+                    val imgs = document.select("img[src]")
                         .map { it.attr("abs:src") }
                         .firstOrNull {
                             it.startsWith("http") &&
                                     !it.endsWith(".svg", ignoreCase = true) &&
                                     !it.contains("logo", ignoreCase = true)
                         }
-            } catch (_: Exception) {
-                null
-            }
+                    result = imgs
+                }
+            } catch (_: Exception) { }
+            return@supplyAsync result
         }, beepPool)
 
         // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
