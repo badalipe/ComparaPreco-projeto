@@ -862,7 +862,7 @@ class MainActivity : AppCompatActivity() {
                     if (!img.isNullOrEmpty()) result = img
                 }
             } catch (_: Exception) { }
-            return@supplyAsync result
+            result
         }, offPool)
 
         val beepFuture = CompletableFuture.supplyAsync<String?> {
@@ -886,7 +886,7 @@ class MainActivity : AppCompatActivity() {
                     result = imgs
                 }
             } catch (_: Exception) { }
-            return@supplyAsync result
+            result
         }, beepPool)
 
         // Loop: espera a primeira que entregar FOTO real (ignora null), max ~2s total
