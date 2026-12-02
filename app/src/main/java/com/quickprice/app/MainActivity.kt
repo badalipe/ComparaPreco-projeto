@@ -836,11 +836,12 @@ class MainActivity : AppCompatActivity() {
         return s
     }
 
-    /** Open Food Facts: foto frontal do produto por EAN (timeout 1.2s). */
+    /** Open Food Facts: foto frontal do produto por EAN (timeout 3s, payload minimo).
+     *  Usa ?fields= (186 B vs 24 KB) e pede a versao .200.jpg (8 KB, ~0.9s). */
     private fun buscarImagemOFF(codigoBarras: String): String? {
         return try {
             val resp = org.jsoup.Jsoup
-                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
+                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,status")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
                 .timeout(3000)
                 .ignoreContentType(true)
@@ -848,12 +849,16 @@ class MainActivity : AppCompatActivity() {
             val json = org.json.JSONObject(resp.body())
             if (json.optInt("status") == 1) {
                 val img = json.optJSONObject("product")?.optString("image_front_url")
-                if (!img.isNullOrEmpty()) img else null
+                if (!img.isNullOrEmpty()) versaoRapida(img) else null
             } else null
         } catch (_: Exception) {
             null
         }
     }
+
+    /** Troca a imagem .400.jpg (lenta, 26 KB) pela .200.jpg (rapida, 8 KB). */
+    private fun versaoRapida(url: String): String =
+        url.replace(".400.jpg", ".200.jpg")
 
     /** BeepScan: foto do produto por código de barras (timeout 1.0s). */
     private fun buscarImagemBeep(codigoBarras: String): String? {
@@ -888,21 +893,21 @@ class MainActivity : AppCompatActivity() {
         val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Espera até 2.5s pela primeira FOTO real (OFF leva ~2s na prática)
+        // Espera até 2.5s pela primeira FOTO real. BeepScan é mais rápido (~0.5s), OFF é fallback.
         val deadline = SystemClock.elapsedRealtime() + 2500
         while (SystemClock.elapsedRealtime() < deadline) {
-            val offResult = if (offFuture.isDone) offFuture.join() else null
-            if (!offResult.isNullOrEmpty()) {
-                finalizarImagem(token, offResult, codigoBarras, descricao)
-                return
-            }
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
             if (!beepResult.isNullOrEmpty()) {
                 finalizarImagem(token, beepResult, codigoBarras, descricao)
                 return
             }
-            if (offFuture.isDone && beepFuture.isDone) break
-            try { Thread.sleep(60) } catch (_: InterruptedException) {}
+            val offResult = if (offFuture.isDone) offFuture.join() else null
+            if (!offResult.isNullOrEmpty()) {
+                finalizarImagem(token, offResult, codigoBarras, descricao)
+                return
+            }
+            if (beepFuture.isDone && offFuture.isDone) break
+            try { Thread.sleep(50) } catch (_: InterruptedException) {}
         }
 
         // Nenhuma fonte entregou foto
