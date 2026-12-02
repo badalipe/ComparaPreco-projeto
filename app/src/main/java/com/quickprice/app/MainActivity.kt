@@ -44,9 +44,8 @@ class MainActivity : AppCompatActivity() {
     private val imagePool = Executors.newSingleThreadExecutor()
     private val offPool = Executors.newFixedThreadPool(2)
     private val beepPool = Executors.newFixedThreadPool(2)
-    // Flags para evitar busca duplicada de imagem (era a causa dos 7s).
+    // Flag para evitar busca duplicada de imagem enquanto uma já está em andamento.
     @Volatile private var imagemPreEmAndamento = false
-    @Volatile private var imagemPreTentada = false
     private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
@@ -304,6 +303,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun cancelarBuscaImagem() {
         imagemToken++
+        imagemPreEmAndamento = false
         imageLookupFuture?.cancel(true)
         imageLookupFuture = null
         if (::imgProduto.isInitialized) imgProduto.dispose()
@@ -842,7 +842,7 @@ class MainActivity : AppCompatActivity() {
             val resp = org.jsoup.Jsoup
                 .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras.json")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(1200)
+                .timeout(3000)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
@@ -860,7 +860,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                 .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                .timeout(1000)
+                .timeout(2500)
                 .get()
             val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
             if (ogImg?.startsWith("http") == true) ogImg
@@ -878,23 +878,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Foto do produto: OFF + BeepScan em paralelo com timeouts curtos. Previne busca duplicada. */
+    /** Foto do produto: OFF + BeepScan em paralelo. A 1ª foto real é exibida na hora. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
-
-        // Se já houve pré-busca tentada, não dispara fallback novamente (evita busca duplicada = 7s)
-        if (imagemPreTentada) return
         imagemPreEmAndamento = true
-        imagemPreTentada = true
 
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
-
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Espera até ~1.5s pela primeira FOTO real (ignora null)
-        val deadline = SystemClock.elapsedRealtime() + 1500
+        // Espera até 2.5s pela primeira FOTO real (OFF leva ~2s na prática)
+        val deadline = SystemClock.elapsedRealtime() + 2500
         while (SystemClock.elapsedRealtime() < deadline) {
             val offResult = if (offFuture.isDone) offFuture.join() else null
             if (!offResult.isNullOrEmpty()) {
@@ -907,10 +902,10 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             if (offFuture.isDone && beepFuture.isDone) break
-            try { Thread.sleep(80) } catch (_: InterruptedException) {}
+            try { Thread.sleep(60) } catch (_: InterruptedException) {}
         }
 
-        // Timeout esgotado sem foto
+        // Nenhuma fonte entregou foto
         imagemPreEmAndamento = false
         runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
     }
