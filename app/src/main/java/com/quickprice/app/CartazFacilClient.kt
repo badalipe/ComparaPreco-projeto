@@ -206,7 +206,14 @@ internal class CartazFacilClient(
                     nextUrl.host.endsWith(".$dominio", ignoreCase = true)
                 if (!nextUrl.protocol.equals("https", ignoreCase = true) || !mesmoDominio) {
                     connection.disconnect()
-                    throw CartazTransientException("O sistema respondeu de forma inesperada. Tente novamente.")
+                    // Um redirect recusado numa consulta autenticada é, na
+                    // prática, a sessão expirada: o Cartaz manda o login
+                    // para outro endereço (http ou outro host). Tratar como
+                    // expiração faz o consultarSeguro relogar e repetir a
+                    // consulta, em vez de mostrar o erro e parar — foi o
+                    // caso da Chandelle 360g no Carlão, que voltou a dar
+                    // "resposta inesperada" na v2.4 mesmo depois do PR #5.
+                    throw CartazLoginException("A sessão expirou. Entre novamente.")
                 }
                 if (status == HttpURLConnection.HTTP_SEE_OTHER ||
                     ((status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) && currentMethod == "POST")
