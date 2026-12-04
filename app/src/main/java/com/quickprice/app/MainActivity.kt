@@ -356,6 +356,10 @@ class MainActivity : AppCompatActivity() {
         iniciarSkeleton(imgSkeleton)
         btnSalvar.visibility = View.GONE
         ultimoItem = null
+        // Sem isso, o item novo herdava a foto do produto anterior quando
+        // a busca da foto dele não achava nada (mostrarResultado monta o
+        // ultimoItem com a ultimaImagem ainda da consulta passada).
+        ultimaImagem = null
         txtDiff.text = ""
 
         val configA = store.mercadoA()
@@ -1128,6 +1132,19 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
+        // Sem EAN válido não há como buscar a foto: OFF e BeepScan são
+        // por código de barras, e o código interno do mercado não é um
+        // EAN — o BeepScan devolve a foto de outro produto qualquer para
+        // ele (o código 28040, da Chandelle, vira "manteiga" lá). É o que
+        // acontecia sempre na pesquisa por escrito: o produto vinha pelo
+        // código interno, e a foto era de outro produto. Sem EAN, mostra
+        // o placeholder em vez de uma foto errada; não memoriza falha,
+        // para um scan posterior com o EAN de verdade ainda poder buscar.
+        if (!eanValido(codigoBarras)) {
+            imagemPreEmAndamento = false
+            runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            return
+        }
         // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
         // não re-executa a busca para descobrir o mesmo. Antes cada
         // novo scan do produto pagava os 2,5 s de novo.
@@ -1137,8 +1154,6 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
             return
         }
-
-        val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
