@@ -6,6 +6,8 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.SystemClock
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognizerIntent
 import android.util.Log
 import android.view.KeyEvent
@@ -115,6 +117,8 @@ class MainActivity : AppCompatActivity() {
     private var updateDownloadId: Long = -1
     private var updateReceiver: BroadcastReceiver? = null
     private var updateDialog: AlertDialog? = null
+    // Tentativas de download da atualização nesta sessão (nova tentativa automática).
+    private var tentativasDownloadAtualizacao = 0
     private var cestaA = 0.0
     private var cestaB = 0.0
     private lateinit var txtCesta: TextView
@@ -1362,11 +1366,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Tela de atualização: quando force=true não há botão de dispensar —
-     *  o usuário só sai dela instalando. Se o download falhar, aparece
-     *  "Continuar sem atualizar" para o app nunca ficar travado por um
-     *  link quebrado ou sem internet. */
+     *  o usuário só sai dela instalando. Se o download falhar, o app tenta
+     *  de novo sozinho até 8 vezes (a cada 30 s) antes de mostrar o erro —
+     *  a corrida clássica é a release recém-publicada, cujo APK ainda está
+     *  sendo enviado ao GitHub. "Continuar sem atualizar" aparece já
+     *  durante as tentativas, para o app nunca ficar travado por um link
+     *  quebrado ou sem internet. */
     private fun mostrarAtualizacao(info: UpdateInfo) {
         if (isFinishing || updateDialog?.isShowing == true) return
+        tentativasDownloadAtualizacao = 0
         val densidade = resources.displayMetrics.density
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1444,6 +1452,10 @@ class MainActivity : AppCompatActivity() {
         btnContinuar: Button
     ) {
         cancelarReceiverAtualizacao()
+        tentativasDownloadAtualizacao++
+        // Apaga resto de download anterior: sem isso, um arquivo parcial
+        // faria o botão "Baixar e instalar" tentar instalar um APK quebrado.
+        arquivoApk(info).delete()
         val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val req = DownloadManager.Request(Uri.parse(info.apkUrl))
             .setTitle("ComparaPreço ${info.versionName}")
@@ -1470,7 +1482,7 @@ class MainActivity : AppCompatActivity() {
                     if (status == DownloadManager.STATUS_SUCCESSFUL) {
                         runOnUiThread { instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar) }
                     } else if (status == DownloadManager.STATUS_FAILED) {
-                        runOnUiThread { falhouDownloadAtualizacao(txtStatus, progresso, btnAcao, btnContinuar) }
+                        runOnUiThread { tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar) }
                     }
                 }
             }
@@ -1530,7 +1542,7 @@ class MainActivity : AppCompatActivity() {
     ) {
         val arquivo = arquivoApk(info)
         if (!arquivo.exists() || arquivo.length() == 0L) {
-            falhouDownloadAtualizacao(txtStatus, progresso, btnAcao, btnContinuar)
+            tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar)
             return
         }
         // canRequestPackageInstalls só existe a partir do Android 8 (API 26);
@@ -1564,10 +1576,44 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
-    /** Download falhou: mostra o erro, permite tentar de novo e — para o
-     *  app nunca ficar travado por um link quebrado — deixa continuar sem
-     *  atualizar desta vez. */
+    /** Download falhou: tenta de novo sozinho até MAX_TENTATIVAS_DOWNLOAD
+     *  vezes (a cada 30 s) antes de mostrar o erro. A corrida clássica é a
+     *  release recém-publicada: o version.json já aponta para o APK, mas o
+     *  build ainda está enviando o arquivo para o GitHub (1 a 3 min). Com 8
+     *  tentativas, a janela coberta é de ~4 min desde a primeira falha. O
+     *  botão "Continuar sem atualizar" fica visível durante a espera, para
+     *  o usuário nunca ficar preso sem internet ou com link quebrado. Se o
+     *  diálogo for fechado, a tentativa agendada é cancelada. */
+    private fun tentarNovamenteOuFalharDownload(
+        info: UpdateInfo,
+        txtStatus: TextView,
+        progresso: ProgressBar,
+        btnAcao: Button,
+        btnContinuar: Button
+    ) {
+        if (tentativasDownloadAtualizacao < MAX_TENTATIVAS_DOWNLOAD && updateDialog?.isShowing == true) {
+            val proxima = tentativasDownloadAtualizacao + 1
+            txtStatus.text = "O download falhou. Tentando baixar novamente em 30 segundos (tentativa $proxima de $MAX_TENTATIVAS_DOWNLOAD)..."
+            progresso.visibility = View.GONE
+            btnAcao.text = "Tentando baixar novamente..."
+            btnAcao.isEnabled = false
+            btnContinuar.visibility = View.VISIBLE
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (updateDialog?.isShowing == true && !isFinishing) {
+                    iniciarDownloadAtualizacao(info, txtStatus, progresso, btnAcao, btnContinuar)
+                }
+            }, INTERVALO_TENTATIVA_DOWNLOAD_MS)
+        } else {
+            falhouDownloadAtualizacao(info, txtStatus, progresso, btnAcao, btnContinuar)
+        }
+    }
+
+    /** Download falhou (após as tentativas automáticas): mostra o erro,
+     *  permite tentar de novo manualmente e — para o app nunca ficar
+     *  travado por um link quebrado — deixa continuar sem atualizar desta
+     *  vez. A tentativa manual recomeça a contagem automática do zero. */
     private fun falhouDownloadAtualizacao(
+        info: UpdateInfo,
         txtStatus: TextView,
         progresso: ProgressBar,
         btnAcao: Button,
@@ -1577,6 +1623,10 @@ class MainActivity : AppCompatActivity() {
         progresso.visibility = View.GONE
         btnAcao.text = "Tentar de novo"
         btnAcao.isEnabled = true
+        btnAcao.setOnClickListener {
+            tentativasDownloadAtualizacao = 0
+            iniciarDownloadAtualizacao(info, txtStatus, progresso, btnAcao, btnContinuar)
+        }
         btnContinuar.visibility = View.VISIBLE
     }
 
@@ -1606,5 +1656,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val REQ_SCAN = 42
         private const val REQ_VOZ = 43
+        // Download da atualização: tentativas automáticas e intervalo entre elas.
+        private const val MAX_TENTATIVAS_DOWNLOAD = 8
+        private const val INTERVALO_TENTATIVA_DOWNLOAD_MS = 30_000L
     }
 }
