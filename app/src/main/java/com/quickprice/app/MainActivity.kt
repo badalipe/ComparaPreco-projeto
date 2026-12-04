@@ -557,28 +557,56 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Busca o preço de um produto pelo nome no mercado que falhou por código.
-     *  Usa os 3 primeiros termos relevantes da descrição (ex.: "iogurte
-     *  chamyto confeito") e só aceita o candidato se pelo menos 60% dos
-     *  tokens da descrição original aparecerem na dele — evita trazer o
-     *  preço de um produto parecido (outro sabor, outro tamanho). Testa no
-     *  máximo 2 candidatos com preço, com timeout de 5 s na busca. */
+     *  Em 2 etapas: (1) busca pela frase com os 3 primeiros termos relevantes
+     *  (ex.: "iogurte chamyto confeito"); (2) se vier vazia, busca só pela
+     *  marca (ex.: "chamyto") e avalia os candidatos localmente. A busca do
+     *  Cartaz é por trecho exato e cada mercado abrevia a descrição do seu
+     *  jeito ("IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT"), então a comparação
+     *  normaliza abreviações e aceita por prefixo. Só aceita o candidato se
+     *  bater marca + tamanho e pelo menos 2 tokens além da marca (ou todos,
+     *  quando só há 1), com 50% ou mais deles — evita trazer o preço de
+     *  outro sabor ou tamanho. Testa no máximo 2 candidatos com preço,
+     *  com timeout de 5 s por busca. */
     private fun buscarPrecoPorNome(
         client: CartazFacilClient?,
         codigo: String,
         descricaoReferencia: String
     ): PriceLookupResult? {
         if (client == null) return null
-        val termo = termoBuscaPorNome(descricaoReferencia) ?: return null
-        val refTokens = normDesc(descricaoReferencia).split(" ").filter { it.isNotEmpty() }.toSet()
-        if (refTokens.isEmpty()) return null
+        val refTokens = tokensRelevantes(descricaoReferencia)
+        if (refTokens.size < 2) return null
+        val marca = marcaDaDescricao(descricaoReferencia)
+        val refTamanho = tamanhoDe(descricaoReferencia)
+        // Etapa 1: frase com os 3 primeiros termos.
+        termoBuscaPorNome(descricaoReferencia)?.let { termo ->
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, termo)?.let { return it }
+        }
+        // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
+        marca?.let {
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, it)?.let { return it }
+        }
+        return null
+    }
+
+    /** Avalia os candidatos de uma busca por nome e devolve o preço do
+     *  melhor deles, ou null se nenhum passar no critério. */
+    private fun avaliarCandidatos(
+        client: CartazFacilClient,
+        codigo: String,
+        refTokens: List<String>,
+        refTamanho: String?,
+        marca: String?,
+        termo: String
+    ): PriceLookupResult? {
         val candidatos = runCatching { client.searchProducts(termo, timeoutMs = 5000) }.getOrNull()
             ?: return null
         val ordenados = candidatos.distinctBy { it.id }
             .mapNotNull { produto ->
-                val tokens = normDesc(produto.description).split(" ").filter { it.isNotEmpty() }.toSet()
+                val tokens = tokensRelevantes(produto.description)
                 if (tokens.isEmpty()) return@mapNotNull null
-                val score = refTokens.count { it in tokens }.toDouble() / refTokens.size
-                if (score >= 0.6) produto to score else null
+                val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description))
+                    ?: return@mapNotNull null
+                produto to score
             }.sortedByDescending { it.second }
         for ((produto, _) in ordenados.take(2)) {
             val achado = runCatching { client.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
@@ -587,16 +615,92 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    /** Termo de busca a partir da descrição: 3 primeiros tokens relevantes,
-     *  sem tamanhos (130g, 1l), sem "un/bdj/pct" e sem stopwords. */
-    private fun termoBuscaPorNome(descricao: String): String? {
-        val tokens = limparDescricao(descricao).lowercase()
+    /** Critério de aceite do fallback por nome. Portas: a marca tem que
+     *  bater, e o tamanho, quando os dois lados têm, tem que ser igual.
+     *  Depois conta quantos tokens além da marca batem (sabor, tipo):
+     *  exige pelo menos 2 — ou todos, quando só há 1 — e 50% ou mais.
+     *  Ex.: "Iogurte Chamyto Confeito 130g Morango Choc" aceita
+     *  "IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT" (iogurte~iog, choc~chocolat),
+     *  mas rejeita "IOG CHAMYTO 1+1 130G CEREAL COLORIDO" (só iogurte bate)
+     *  e qualquer outro tamanho (170g, 360g...). */
+    private fun pontuarCandidato(
+        refTokens: List<String>,
+        refTamanho: String?,
+        marca: String?,
+        candTokens: List<String>,
+        candTamanho: String?
+    ): Double? {
+        if (marca == null) return null
+        if (!candTokens.any { tokensIguais(it, marca) }) return null
+        if (refTamanho != null && candTamanho != null && refTamanho != candTamanho) return null
+        val demais = refTokens.filter { !tokensIguais(it, marca) }
+        val acertos = demais.count { ref -> candTokens.any { tokensIguais(it, ref) } }
+        val minimo = minOf(2, demais.size)
+        if (acertos < minimo) return null
+        val score = if (demais.isEmpty()) 1.0 else acertos.toDouble() / demais.size
+        return if (score >= 0.5) score else null
+    }
+
+    /** Dois tokens batem quando são iguais depois de normalizar as
+     *  abreviações mais comuns, ou quando um é prefixo do outro com pelo
+     *  menos 4 letras (choc ~ chocolat, nestl ~ nestle). */
+    private fun tokensIguais(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (canonico(a) == canonico(b)) return true
+        val menor = minOf(a.length, b.length)
+        return menor >= 4 && (a.startsWith(b) || b.startsWith(a))
+    }
+
+    /** Forma canônica das abreviações que cada mercado usa de um jeito. */
+    private fun canonico(token: String): String = when (token) {
+        "iog", "iogurte" -> "iogurte"
+        "choc", "chocolat", "chocolate" -> "choc"
+        "mor", "morango" -> "morango"
+        "trad", "tradicional" -> "trad"
+        "liq", "liquido" -> "liq"
+        "ferm", "fermentado" -> "ferm"
+        "prot", "proteina" -> "prot"
+        else -> token
+    }
+
+    /** Tamanho da descrição (130g, 1l...), normalizado (130gr vira 130g). */
+    private fun tamanhoDe(descricao: String): String? =
+        limparDescricao(descricao).lowercase().split(Regex("[^a-z0-9]+"))
+            .firstOrNull { it.matches(Regex("\\d+(g|gr|kg|ml|l|lt)")) }
+            ?.replace(Regex("gr$"), "g")
+            ?.replace(Regex("lt$"), "l")
+
+    /** Tokens relevantes da descrição: minúsculos, sem tamanhos, sem
+     *  embalagem (un/bdj/pct/cx/pt) e sem stopwords. */
+    private fun tokensRelevantes(descricao: String): List<String> =
+        limparDescricao(descricao).lowercase()
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
                     token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt)"))
             }
+
+    /** Marca provável: primeiro token relevante que não seja palavra
+     *  genérica de tipo de produto. Ex.: em "iogurte chamyto confeito"
+     *  a marca é "chamyto"; em "leite ninho 400g" é "ninho". */
+    private fun marcaDaDescricao(descricao: String): String? {
+        val genericos = setOf(
+            "iog", "iogurte", "leite", "arroz", "feijao", "acucar", "oleo", "cafe",
+            "cha", "suco", "nectar", "biscoito", "bolacha", "chocolate", "sabonete",
+            "shampoo", "detergente", "agua", "refrigerante", "cerveja", "vinho",
+            "massa", "macarrao", "farinha", "manteiga", "queijo", "presunto",
+            "frango", "carne", "peixe", "pao", "bolo", "sorvete", "petit", "suisse",
+            "creme", "doce", "geleia", "molho", "tempero", "sal", "azeite", "vinagre",
+            "milho", "ervilha", "sardinha", "atum", "achocolatado", "cereal", "confeito"
+        )
+        return tokensRelevantes(descricao).firstOrNull { it !in genericos }
+    }
+
+    /** Termo de busca a partir da descrição: 3 primeiros tokens relevantes,
+     *  sem tamanhos (130g, 1l), sem "un/bdj/pct" e sem stopwords. */
+    private fun termoBuscaPorNome(descricao: String): String? {
+        val tokens = tokensRelevantes(descricao)
         if (tokens.size < 2) return null
         return tokens.take(3).joinToString(" ")
     }
