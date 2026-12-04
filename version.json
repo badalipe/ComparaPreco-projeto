@@ -1,1 +1,1 @@
-{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.8/ComparaPreco-debug.apk","force":true,"notes":"Correção da foto errada na pesquisa por escrito: o app só busca foto com o EAN de verdade, nunca pelo código interno do mercado.","versionCode":9,"versionName":"2.8"}
+{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.9/ComparaPreco-debug.apk","force":true,"notes":"Correção da lista azul e vazia: as linhas voltam a ser montadas direto, e o título mostra a quantidade de itens.","versionCode":10,"versionName":"2.9"}
