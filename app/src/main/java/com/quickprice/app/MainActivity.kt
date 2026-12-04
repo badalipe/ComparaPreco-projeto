@@ -531,10 +531,12 @@ class MainActivity : AppCompatActivity() {
      * Resolve o caso do produto cadastrado lá sem o EAN (só com o código
      * interno) — antes ele aparecia como "Não encontrado" mesmo existindo.
      *
-     * Só entra quando a falha foi ProductNotFound (produto ausente); erro
-     * de login, de rede ou "produto sem valor" mantém o erro original, para
-     * não esconder a causa real. Roda em background, antes de mostrar o
-     * resultado, e qualquer falha aqui só mantém o "Não encontrado".
+     * Entra quando a falha foi ProductNotFound (produto ausente) ou erro de
+     * transporte (redirect recusado, timeout, 5xx): o produto pode existir
+     * com outro código interno, e a busca por nome é a chance de achá-lo.
+     * Erro de login ou de credenciais nunca entra aqui — esse precisa de
+     * relogin, não de outra busca. Roda em background, antes de mostrar o
+     * resultado, e qualquer falha aqui só mantém o erro original.
      */
     private fun aplicarFallbackPorNome(
         codigo: String,
@@ -545,16 +547,26 @@ class MainActivity : AppCompatActivity() {
     ): Pair<Result<PriceLookupResult>, Result<PriceLookupResult>> {
         val okA = resA.getOrNull()
         val okB = resB.getOrNull()
-        if (resA.exceptionOrNull() is ProductNotFoundException && okB != null) {
+        if (falhaPermiteFallback(resA.exceptionOrNull()) && okB != null) {
             buscarPrecoPorNome(clientA, codigo, okB.product.description)
                 ?.let { return Result.success(it) to resB }
         }
-        if (resB.exceptionOrNull() is ProductNotFoundException && okA != null) {
+        if (falhaPermiteFallback(resB.exceptionOrNull()) && okA != null) {
             buscarPrecoPorNome(clientB, codigo, okA.product.description)
                 ?.let { return resA to Result.success(it) }
         }
         return resA to resB
     }
+
+    /** O fallback por nome também roda quando a busca por código falhou por
+     *  erro de transporte (redirect recusado, timeout, 5xx) e o outro
+     *  mercado achou o produto: o produto pode existir com outro código
+     *  interno, e a busca por nome é a chance de achá-lo. Erro de login
+     *  ou de credenciais nunca entra aqui — esse precisa de relogin, não
+     *  de outra busca. Se o fallback também falhar, o erro original é
+     *  mantido. */
+    private fun falhaPermiteFallback(e: Throwable?) =
+        e is ProductNotFoundException || e is CartazTransientException || e is java.io.IOException
 
     /** Busca o preço de um produto pelo nome no mercado que falhou por código.
      *  Em 2 etapas: (1) busca pela frase com os 3 primeiros termos relevantes

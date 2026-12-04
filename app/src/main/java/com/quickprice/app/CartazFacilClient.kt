@@ -193,11 +193,18 @@ internal class CartazFacilClient(
                     ?: throw IOException("O sistema retornou uma resposta inválida.")
                 val nextUrl = URL(url, location)
                 val allowedHost = URL(baseUrl).host
-                if (!nextUrl.protocol.equals("https", ignoreCase = true) ||
-                    !nextUrl.host.equals(allowedHost, ignoreCase = true)
-                ) {
+                // O Cartaz redireciona sessão expirada para o login (às vezes
+                // no domínio raiz) e a proteção do servidor pode redirecionar
+                // para verificação; segue redirects dentro do mesmo domínio
+                // (cartazfacil.pro) e só recusa outros destinos. Sem isso, a
+                // expiração de sessão virava "Resposta inesperada" em vez de
+                // cair no relogin automático do consultarSeguro.
+                val dominio = allowedHost.split(".").takeLast(2).joinToString(".")
+                val mesmoDominio = nextUrl.host.equals(dominio, ignoreCase = true) ||
+                    nextUrl.host.endsWith(".$dominio", ignoreCase = true)
+                if (!nextUrl.protocol.equals("https", ignoreCase = true) || !mesmoDominio) {
                     connection.disconnect()
-                    throw IOException("Resposta inesperada do sistema.")
+                    throw CartazTransientException("O sistema respondeu de forma inesperada. Tente novamente.")
                 }
                 if (status == HttpURLConnection.HTTP_SEE_OTHER ||
                     ((status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) && currentMethod == "POST")
