@@ -35,7 +35,6 @@ import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     // Pool grande evita saturação com múltiplas tentativas de código + imagem + fallback.
@@ -46,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private val beepPool = Executors.newFixedThreadPool(2)
     // Flag para evitar busca duplicada de imagem enquanto uma já está em andamento.
     @Volatile private var imagemPreEmAndamento = false
-    private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
 
@@ -189,7 +187,6 @@ class MainActivity : AppCompatActivity() {
         aplicarLogo(logoA, ma.baseUrl)
         aplicarLogo(logoB, mb.baseUrl)
         conectarTudo()
-        iniciarKeepAlive()
         verificarOfertasDoDia()
     }
 
@@ -346,6 +343,11 @@ class MainActivity : AppCompatActivity() {
             { consultarSeguro(cb, configB, limpo) }, pool
         )
         consultaA.thenCombine(consultaB) { resA, resB -> resA to resB }
+            // Fallback por nome (em background, antes de mostrar): se um
+            // mercado não achou pelo código mas o outro achou, tenta achar
+            // o produto no mercado que falhou buscando pelo nome. Sem isso,
+            // produto cadastrado sem o EAN aparecia como "Não encontrado".
+            .thenApply { (resA, resB) -> aplicarFallbackPorNome(limpo, ca, cb, resA, resB) }
             .whenComplete { resultados, erro ->
                 runOnUiThread {
                     if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
@@ -523,17 +525,184 @@ class MainActivity : AppCompatActivity() {
         return runCatching { client.lookupPrice(codigo) }
     }
 
-    /** Mantém a sessão ativa: a cada poucos minutos refaz o login nos dois mercados,
-     *  garantindo que o app "ganhe" a disputa do duplo login. */
-    private fun iniciarKeepAlive() {
-        keepAlive.scheduleWithFixedDelay({
-            try {
-                val ma = store.mercadoA()
-                val mb = store.mercadoB()
-                clientA?.let { runCatching { it.login(ma.usuario, ma.senha) } }
-                clientB?.let { runCatching { it.login(mb.usuario, mb.senha) } }
-            } catch (_: Exception) { }
-        }, 2, 4, TimeUnit.MINUTES)
+    /**
+     * Fallback por nome: quando um mercado não achou o produto pelo código
+     * mas o outro achou, busca no mercado que falhou pelo nome do produto.
+     * Resolve o caso do produto cadastrado lá sem o EAN (só com o código
+     * interno) — antes ele aparecia como "Não encontrado" mesmo existindo.
+     *
+     * Só entra quando a falha foi ProductNotFound (produto ausente); erro
+     * de login, de rede ou "produto sem valor" mantém o erro original, para
+     * não esconder a causa real. Roda em background, antes de mostrar o
+     * resultado, e qualquer falha aqui só mantém o "Não encontrado".
+     */
+    private fun aplicarFallbackPorNome(
+        codigo: String,
+        clientA: CartazFacilClient?,
+        clientB: CartazFacilClient?,
+        resA: Result<PriceLookupResult>,
+        resB: Result<PriceLookupResult>
+    ): Pair<Result<PriceLookupResult>, Result<PriceLookupResult>> {
+        val okA = resA.getOrNull()
+        val okB = resB.getOrNull()
+        if (resA.exceptionOrNull() is ProductNotFoundException && okB != null) {
+            buscarPrecoPorNome(clientA, codigo, okB.product.description)
+                ?.let { return Result.success(it) to resB }
+        }
+        if (resB.exceptionOrNull() is ProductNotFoundException && okA != null) {
+            buscarPrecoPorNome(clientB, codigo, okA.product.description)
+                ?.let { return resA to Result.success(it) }
+        }
+        return resA to resB
+    }
+
+    /** Busca o preço de um produto pelo nome no mercado que falhou por código.
+     *  Em 2 etapas: (1) busca pela frase com os 3 primeiros termos relevantes
+     *  (ex.: "iogurte chamyto confeito"); (2) se vier vazia, busca só pela
+     *  marca (ex.: "chamyto") e avalia os candidatos localmente. A busca do
+     *  Cartaz é por trecho exato e cada mercado abrevia a descrição do seu
+     *  jeito ("IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT"), então a comparação
+     *  normaliza abreviações e aceita por prefixo. Só aceita o candidato se
+     *  bater marca + tamanho e pelo menos 2 tokens além da marca (ou todos,
+     *  quando só há 1), com 50% ou mais deles — evita trazer o preço de
+     *  outro sabor ou tamanho. Testa no máximo 2 candidatos com preço,
+     *  com timeout de 5 s por busca. */
+    private fun buscarPrecoPorNome(
+        client: CartazFacilClient?,
+        codigo: String,
+        descricaoReferencia: String
+    ): PriceLookupResult? {
+        if (client == null) return null
+        val refTokens = tokensRelevantes(descricaoReferencia)
+        if (refTokens.size < 2) return null
+        val marca = marcaDaDescricao(descricaoReferencia)
+        val refTamanho = tamanhoDe(descricaoReferencia)
+        // Etapa 1: frase com os 3 primeiros termos.
+        termoBuscaPorNome(descricaoReferencia)?.let { termo ->
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, termo)?.let { return it }
+        }
+        // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
+        marca?.let {
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, it)?.let { return it }
+        }
+        return null
+    }
+
+    /** Avalia os candidatos de uma busca por nome e devolve o preço do
+     *  melhor deles, ou null se nenhum passar no critério. */
+    private fun avaliarCandidatos(
+        client: CartazFacilClient,
+        codigo: String,
+        refTokens: List<String>,
+        refTamanho: String?,
+        marca: String?,
+        termo: String
+    ): PriceLookupResult? {
+        val candidatos = runCatching { client.searchProducts(termo, timeoutMs = 5000) }.getOrNull()
+            ?: return null
+        val ordenados = candidatos.distinctBy { it.id }
+            .mapNotNull { produto ->
+                val tokens = tokensRelevantes(produto.description)
+                if (tokens.isEmpty()) return@mapNotNull null
+                val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description))
+                    ?: return@mapNotNull null
+                produto to score
+            }.sortedByDescending { it.second }
+        for ((produto, _) in ordenados.take(2)) {
+            val achado = runCatching { client.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
+            if (achado != null) return achado
+        }
+        return null
+    }
+
+    /** Critério de aceite do fallback por nome. Portas: a marca tem que
+     *  bater, e o tamanho, quando os dois lados têm, tem que ser igual.
+     *  Depois conta quantos tokens além da marca batem (sabor, tipo):
+     *  exige pelo menos 2 — ou todos, quando só há 1 — e 50% ou mais.
+     *  Ex.: "Iogurte Chamyto Confeito 130g Morango Choc" aceita
+     *  "IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT" (iogurte~iog, choc~chocolat),
+     *  mas rejeita "IOG CHAMYTO 1+1 130G CEREAL COLORIDO" (só iogurte bate)
+     *  e qualquer outro tamanho (170g, 360g...). */
+    private fun pontuarCandidato(
+        refTokens: List<String>,
+        refTamanho: String?,
+        marca: String?,
+        candTokens: List<String>,
+        candTamanho: String?
+    ): Double? {
+        if (marca == null) return null
+        if (!candTokens.any { tokensIguais(it, marca) }) return null
+        if (refTamanho != null && candTamanho != null && refTamanho != candTamanho) return null
+        val demais = refTokens.filter { !tokensIguais(it, marca) }
+        val acertos = demais.count { ref -> candTokens.any { tokensIguais(it, ref) } }
+        val minimo = minOf(2, demais.size)
+        if (acertos < minimo) return null
+        val score = if (demais.isEmpty()) 1.0 else acertos.toDouble() / demais.size
+        return if (score >= 0.5) score else null
+    }
+
+    /** Dois tokens batem quando são iguais depois de normalizar as
+     *  abreviações mais comuns, ou quando um é prefixo do outro com pelo
+     *  menos 4 letras (choc ~ chocolat, nestl ~ nestle). */
+    private fun tokensIguais(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (canonico(a) == canonico(b)) return true
+        val menor = minOf(a.length, b.length)
+        return menor >= 4 && (a.startsWith(b) || b.startsWith(a))
+    }
+
+    /** Forma canônica das abreviações que cada mercado usa de um jeito. */
+    private fun canonico(token: String): String = when (token) {
+        "iog", "iogurte" -> "iogurte"
+        "choc", "chocolat", "chocolate" -> "choc"
+        "mor", "morango" -> "morango"
+        "trad", "tradicional" -> "trad"
+        "liq", "liquido" -> "liq"
+        "ferm", "fermentado" -> "ferm"
+        "prot", "proteina" -> "prot"
+        else -> token
+    }
+
+    /** Tamanho da descrição (130g, 1l...), normalizado (130gr vira 130g). */
+    private fun tamanhoDe(descricao: String): String? =
+        limparDescricao(descricao).lowercase().split(Regex("[^a-z0-9]+"))
+            .firstOrNull { it.matches(Regex("\\d+(g|gr|kg|ml|l|lt)")) }
+            ?.replace(Regex("gr$"), "g")
+            ?.replace(Regex("lt$"), "l")
+
+    /** Tokens relevantes da descrição: minúsculos, sem tamanhos, sem
+     *  embalagem (un/bdj/pct/cx/pt) e sem stopwords. */
+    private fun tokensRelevantes(descricao: String): List<String> =
+        limparDescricao(descricao).lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { token ->
+                token.length >= 3 &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt") &&
+                    !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt)"))
+            }
+
+    /** Marca provável: primeiro token relevante que não seja palavra
+     *  genérica de tipo de produto. Ex.: em "iogurte chamyto confeito"
+     *  a marca é "chamyto"; em "leite ninho 400g" é "ninho". */
+    private fun marcaDaDescricao(descricao: String): String? {
+        val genericos = setOf(
+            "iog", "iogurte", "leite", "arroz", "feijao", "acucar", "oleo", "cafe",
+            "cha", "suco", "nectar", "biscoito", "bolacha", "chocolate", "sabonete",
+            "shampoo", "detergente", "agua", "refrigerante", "cerveja", "vinho",
+            "massa", "macarrao", "farinha", "manteiga", "queijo", "presunto",
+            "frango", "carne", "peixe", "pao", "bolo", "sorvete", "petit", "suisse",
+            "creme", "doce", "geleia", "molho", "tempero", "sal", "azeite", "vinagre",
+            "milho", "ervilha", "sardinha", "atum", "achocolatado", "cereal", "confeito"
+        )
+        return tokensRelevantes(descricao).firstOrNull { it !in genericos }
+    }
+
+    /** Termo de busca a partir da descrição: 3 primeiros tokens relevantes,
+     *  sem tamanhos (130g, 1l), sem "un/bdj/pct" e sem stopwords. */
+    private fun termoBuscaPorNome(descricao: String): String? {
+        val tokens = tokensRelevantes(descricao)
+        if (tokens.size < 2) return null
+        return tokens.take(3).joinToString(" ")
     }
 
     private fun mostrarResultado(codigo: String, resA: Result<PriceLookupResult>?, resB: Result<PriceLookupResult>?) {
@@ -647,7 +816,12 @@ class MainActivity : AppCompatActivity() {
                     mostrarImagem(imagemCartaz)
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
-                else -> buscarImagemProduto(eanImagem, descHist)
+                // Busca em segundo plano (imagePool): ANTES essa chamada
+                // travava a tela por até 2,5 s, porque o loop de espera
+                // rodava na thread da interface. O preço já aparece na
+                // hora; a foto chega depois, via mostrarImagem — que já
+                // preenche ultimoItem.imagem quando ela chega.
+                else -> imageLookupFuture = imagePool.submit { buscarImagemProduto(eanImagem, descHist) }
             }
         }
 
@@ -716,41 +890,48 @@ class MainActivity : AppCompatActivity() {
     private fun moeda(v: Double): String =
         String.format(Locale("pt", "BR"), "R$ %.2f", v)
 
-    /** Uma vez por dia: mostra produtos consultados cujo preço caiu hoje. */
+    /** Uma vez por dia: mostra produtos consultados cujo preço caiu hoje.
+     *  Roda em segundo plano: antes lia e agrupava o histórico inteiro na
+     *  thread da interface, na abertura do app. */
     private fun verificarOfertasDoDia() {
-        try {
-            val hoje = System.currentTimeMillis() / 86_400_000L
-            val marcador = getSharedPreferences("app_lock", MODE_PRIVATE)
-            if (marcador.getLong("ofertas_dia", 0) == hoje) return
-            marcador.edit().putLong("ofertas_dia", hoje).apply()
+        pool.execute {
+            try {
+                val hoje = System.currentTimeMillis() / 86_400_000L
+                val marcador = getSharedPreferences("app_lock", MODE_PRIVATE)
+                if (marcador.getLong("ofertas_dia", 0) == hoje) return@execute
+                marcador.edit().putLong("ofertas_dia", hoje).apply()
 
-            val registros = historicoStore.todos()
-            val ofertas = mutableListOf<String>()
-            registros.groupBy { it.codigo + "|" + it.mercado }.forEach { (_, lista) ->
-                val doDia = lista.filter { it.data / 86_400_000L == hoje }
-                if (doDia.isNotEmpty()) {
-                    val minAnterior = lista.filter { it.data / 86_400_000L < hoje }
-                        .minOfOrNull { it.preco } ?: return@forEach
-                    val menorHoje = doDia.minOf { it.preco }
-                    val pct = (minAnterior - menorHoje) / minAnterior * 100.0
-                    if (pct >= 3.0) {
-                        ofertas.add(
-                            "\uD83D\uDD25 " + lista.first().descricao + "\n" +
-                                "   " + lista.first().mercado + " — " +
-                                moeda(menorHoje) + " (-" +
-                                String.format(Locale("pt", "BR"), "%.0f", pct) + "%)"
-                        )
+                val registros = historicoStore.todos()
+                val ofertas = mutableListOf<String>()
+                registros.groupBy { it.codigo + "|" + it.mercado }.forEach { (_, lista) ->
+                    val doDia = lista.filter { it.data / 86_400_000L == hoje }
+                    if (doDia.isNotEmpty()) {
+                        val minAnterior = lista.filter { it.data / 86_400_000L < hoje }
+                            .minOfOrNull { it.preco } ?: return@forEach
+                        val menorHoje = doDia.minOf { it.preco }
+                        val pct = (minAnterior - menorHoje) / minAnterior * 100.0
+                        if (pct >= 3.0) {
+                            ofertas.add(
+                                "\uD83D\uDD25 " + lista.first().descricao + "\n" +
+                                    "   " + lista.first().mercado + " — " +
+                                    moeda(menorHoje) + " (-" +
+                                    String.format(Locale("pt", "BR"), "%.0f", pct) + "%)"
+                            )
+                        }
                     }
                 }
-            }
-            if (ofertas.isNotEmpty()) {
-                AlertDialog.Builder(this)
-                    .setTitle("\uD83D\uDD25 Ofertas de hoje (" + ofertas.size + ")")
-                    .setMessage(ofertas.take(10).joinToString("\n\n"))
-                    .setPositiveButton("OK", null)
-                    .show()
-            }
-        } catch (_: Exception) { }
+                if (ofertas.isNotEmpty()) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        AlertDialog.Builder(this)
+                            .setTitle("\uD83D\uDD25 Ofertas de hoje (" + ofertas.size + ")")
+                            .setMessage(ofertas.take(10).joinToString("\n\n"))
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) { }
+        }
     }
 
     private fun atualizarBadgeLista() {
@@ -778,6 +959,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun salvarEanCache() {
+        // Teto de 500 entradas: antes o cache crescia sem limite e era
+        // reescrito inteiro a cada foto aprendida. Ao passar do teto,
+        // descarta as mais antigas (o mapa é reaprendido com o uso).
+        if (eanCache.size > 500) {
+            val excesso = eanCache.size - 500
+            eanCache.keys.take(excesso).toList().forEach { eanCache.remove(it) }
+        }
         val ed = getSharedPreferences("ean_cache", MODE_PRIVATE).edit()
         ed.clear()
         eanCache.forEach { (k, v) -> ed.putString(k, v) }
@@ -802,10 +990,10 @@ class MainActivity : AppCompatActivity() {
         return try {
             val url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" +
                 java.net.URLEncoder.encode(tokens.joinToString(" "), "UTF-8") +
-                "&search_simple=1&action=process&json=1&page_size=5"
+                "&search_simple=1&action=process&json=1&page_size=3&fields=product_name,image_front_url"
             val resp = org.jsoup.Jsoup.connect(url)
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(9000)
+                .timeout(4000)
                 .ignoreContentType(true)
                 .execute()
             val arr = org.json.JSONObject(resp.body()).optJSONArray("products") ?: return null
@@ -820,7 +1008,7 @@ class MainActivity : AppCompatActivity() {
                 val score = tokens.count { it in nomeNorm }.toDouble() / tokens.size
                 if (score > melhorScore) { melhorScore = score; melhorUrl = img }
             }
-            if (melhorScore >= 0.5) melhorUrl else null
+            if (melhorScore >= 0.5) ImageUrl.otimizar(melhorUrl, ImageUrl.LARGURA_DETALHE) else null
         } catch (e: Exception) { null }
     }
 
@@ -849,7 +1037,7 @@ class MainActivity : AppCompatActivity() {
             val json = org.json.JSONObject(resp.body())
             if (json.optInt("status") == 1) {
                 val img = json.optJSONObject("product")?.optString("image_front_url")
-                if (!img.isNullOrEmpty()) versaoRapida(img) else null
+                if (!img.isNullOrEmpty()) ImageUrl.otimizar(img, ImageUrl.LARGURA_DETALHE) else null
             } else null
         } catch (_: Exception) {
             null
@@ -858,7 +1046,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Troca a imagem .400.jpg (lenta, 26 KB) pela .200.jpg (rapida, 8 KB). */
     private fun versaoRapida(url: String): String =
-        url.replace(".400.jpg", ".200.jpg")
+        ImageUrl.versaoRapida(url)
 
     /** BeepScan: foto do produto por código de barras (timeout 1.0s). */
     private fun buscarImagemBeep(codigoBarras: String): String? {
@@ -868,7 +1056,7 @@ class MainActivity : AppCompatActivity() {
                 .timeout(2500)
                 .get()
             val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-            if (ogImg?.startsWith("http") == true) ogImg
+            val bruta = if (ogImg?.startsWith("http") == true) ogImg
             else {
                 document.select("img[src]")
                     .map { it.attr("abs:src") }
@@ -878,6 +1066,7 @@ class MainActivity : AppCompatActivity() {
                                 !it.contains("logo", ignoreCase = true)
                     }
             }
+            ImageUrl.otimizar(bruta, ImageUrl.LARGURA_DETALHE)
         } catch (_: Exception) {
             null
         }
@@ -887,6 +1076,26 @@ class MainActivity : AppCompatActivity() {
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
         imagemPreEmAndamento = true
+
+        // Foto aprendida desde a última consulta (ou pela lista): usa
+        // direto, sem rede — mostrarResultado já verifica, mas aqui a
+        // função fica segura sozinha contra re-execução.
+        val norm = normDesc(descricao)
+        if (norm.isNotEmpty()) {
+            eanCache["I:$norm"]?.let {
+                finalizarImagem(token, it, codigoBarras, descricao)
+                return
+            }
+        }
+        // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
+        // não re-executa a busca para descobrir o mesmo. Antes cada
+        // novo scan do produto pagava os 2,5 s de novo.
+        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras)) ||
+            (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
+            imagemPreEmAndamento = false
+            runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            return
+        }
 
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
@@ -907,16 +1116,33 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             if (beepFuture.isDone && offFuture.isDone) break
+            // Cancelado (novo scan): para sem esperar o prazo e sem
+            // mostrar nada — o token já foi invalidado por quem cancelou.
+            if (Thread.currentThread().isInterrupted) {
+                imagemPreEmAndamento = false
+                return
+            }
             try { Thread.sleep(50) } catch (_: InterruptedException) {}
         }
 
-        // Nenhuma fonte entregou foto
+        // Nenhuma fonte entregou foto: memoriza a falha por 24 h, para
+        // o próximo scan (ou a lista) não pagar a busca de novo.
         imagemPreEmAndamento = false
+        ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
+        if (norm.isNotEmpty()) {
+            ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
+        }
         runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
     }
 
     private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
         imagemPreEmAndamento = false
+        // Achou foto: apaga qualquer falha memorizada desse produto.
+        ImagemFalha.limparFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
+        val normLimpo = normDesc(descricao)
+        if (normLimpo.isNotEmpty()) {
+            ImagemFalha.limparFalha(this, ImagemFalha.chaveDescricao(normLimpo))
+        }
         // Aprende: descrição normalizada -> EAN + URL da foto
         if (eanValido(codigoBarras)) {
             val norm = normDesc(descricao)
@@ -937,6 +1163,12 @@ class MainActivity : AppCompatActivity() {
             if (it.imagem.isEmpty() && !model.isNullOrEmpty()) {
                 ultimoItem = it.copy(imagem = model)
             }
+        }
+        // Foto chegou depois que o usuário já salvou: a busca de imagem
+        // agora é assíncrona, então o item pode ter ido para a lista sem
+        // foto. Preenche a foto no item salvo, sem sobrescrever foto boa.
+        if (ultimoItem == null && !model.isNullOrEmpty() && ultimaConsulta.isNotEmpty()) {
+            runCatching { listaStore.atualizarImagem(ultimaConsulta, model) }
         }
         if (isFinishing || isDestroyed) return
         if (model.isNullOrEmpty()) {
@@ -961,6 +1193,9 @@ class MainActivity : AppCompatActivity() {
             diskCachePolicy(CachePolicy.ENABLED)
         }
         imgProduto.load(model) {
+            // Decodifica no máximo em 600px: a transformação Netflix rodava
+            // sobre o bitmap original e triplicava o trabalho por foto.
+            size(600, 600)
             scale(Scale.FIT)
             transformations(NetflixEdgeTransformation())
             error(R.drawable.ic_placeholder_box)
@@ -1088,7 +1323,6 @@ class MainActivity : AppCompatActivity() {
         soundPool?.release()
         soundPool = null
         pool.shutdownNow()
-        keepAlive.shutdownNow()
         super.onDestroy()
     }
 
