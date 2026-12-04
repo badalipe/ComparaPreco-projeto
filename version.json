@@ -1,1 +1,1 @@
-{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.9/ComparaPreco-debug.apk","force":true,"notes":"Correção da lista azul e vazia: as linhas voltam a ser montadas direto, e o título mostra a quantidade de itens.","versionCode":10,"versionName":"2.9"}
+{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.10/ComparaPreco-debug.apk","force":true,"notes":"Lista azul e vazia na v2.9: volta a estrutura antiga de montagem, com o titulo mostrando a quantidade e um aviso de diagnostico.","versionCode":11,"versionName":"2.10"}
