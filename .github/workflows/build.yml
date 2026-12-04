@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,3 +24,14 @@ jobs:
         with:
           name: ComparaPreco-debug
           path: app/build/outputs/apk/debug/*.apk
+      # Publicar release: ao criar uma tag v2.1, v2.2... o APK vai para
+      # Releases com nome fixo — é de lá que o app baixa a atualização.
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ComparaPreco-debug.apk
+          gh release create "${GITHUB_REF_NAME}" ComparaPreco-debug.apk \
+            --title "ComparaPreço ${GITHUB_REF_NAME}" \
+            --notes "APK com atualização forçada, correção do erro do Carlão e fallback por nome v2."

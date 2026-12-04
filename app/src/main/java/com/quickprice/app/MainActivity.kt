@@ -35,6 +35,16 @@ import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.net.Uri
+import android.os.Environment
+import android.provider.Settings
+import android.widget.ProgressBar
+import androidx.core.content.FileProvider
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
     // Pool grande evita saturação com múltiplas tentativas de código + imagem + fallback.
@@ -99,6 +109,12 @@ class MainActivity : AppCompatActivity() {
     private var soundPool: SoundPool? = null
     private var bipId = 0
     private var alertaId = 0
+    // Atualização forçada do app (version.json no GitHub)
+    private var verificacaoAtualizacaoFeita = false
+    private var atualizacaoIgnoradaNestaSessao = false
+    private var updateDownloadId: Long = -1
+    private var updateReceiver: BroadcastReceiver? = null
+    private var updateDialog: AlertDialog? = null
     private var cestaA = 0.0
     private var cestaB = 0.0
     private lateinit var txtCesta: TextView
@@ -158,6 +174,9 @@ class MainActivity : AppCompatActivity() {
         productImageFrame = findViewById(R.id.productImageFrame)
         imgSkeleton = findViewById(R.id.imgSkeleton)
         txtCredito = findViewById(R.id.txtCredito)
+        // Mostra a versão instalada no rodapé — útil para suporte e para
+        // o usuário saber que está na versão mais recente.
+        txtCredito.text = "Desenvolvido por Encarregado Felipe Farizeli · v${BuildConfig.VERSION_NAME}"
         configurarInsetsEdgeToEdge()
         btnVoz.setOnClickListener { iniciarVoz() }
         listaStore = ListaComprasStore(this)
@@ -188,6 +207,7 @@ class MainActivity : AppCompatActivity() {
         aplicarLogo(logoB, mb.baseUrl)
         conectarTudo()
         verificarOfertasDoDia()
+        verificarAtualizacao()
     }
 
     private fun configurarInsetsEdgeToEdge() {
@@ -1311,12 +1331,252 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Verifica se há versão nova no GitHub e, se houver, mostra a tela de
+     *  atualização (obrigatória quando force=true). Roda em background e
+     *  nunca trava a abertura: sem rede ou sem resposta, segue normal. */
+    private fun verificarAtualizacao() {
+        if (verificacaoAtualizacaoFeita || atualizacaoIgnoradaNestaSessao) return
+        verificacaoAtualizacaoFeita = true
+        pool.execute {
+            val info = UpdateChecker.check() ?: return@execute
+            if (info.versionCode <= BuildConfig.VERSION_CODE) return@execute
+            runOnUiThread { mostrarAtualizacao(info) }
+        }
+    }
+
+    /** Tela de atualização: quando force=true não há botão de dispensar —
+     *  o usuário só sai dela instalando. Se o download falhar, aparece
+     *  "Continuar sem atualizar" para o app nunca ficar travado por um
+     *  link quebrado ou sem internet. */
+    private fun mostrarAtualizacao(info: UpdateInfo) {
+        if (isFinishing || updateDialog?.isShowing == true) return
+        val densidade = resources.displayMetrics.density
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (24 * densidade).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        val novidades = if (info.notes.isNotBlank()) info.notes
+        else "Uma nova versão do ComparaPreço está disponível."
+        val txtStatus = TextView(this).apply {
+            text = "Versão instalada: ${BuildConfig.VERSION_NAME} → Nova versão: ${info.versionName}\n\n$novidades"
+            textSize = 16f
+        }
+        val progresso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            visibility = View.GONE
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.topMargin = (16 * densidade).toInt()
+            layoutParams = params
+        }
+        val btnAcao = Button(this).apply { text = "Baixar e instalar" }
+        val btnDepois = Button(this).apply {
+            text = "Depois"
+            visibility = if (info.force) View.GONE else View.VISIBLE
+        }
+        val btnContinuar = Button(this).apply {
+            text = "Continuar sem atualizar"
+            visibility = View.GONE
+        }
+        layout.addView(txtStatus)
+        layout.addView(progresso)
+        layout.addView(btnAcao)
+        layout.addView(btnDepois)
+        layout.addView(btnContinuar)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Nova versão ${info.versionName} disponível")
+            .setView(layout)
+            .setCancelable(false)
+            .create()
+        updateDialog = dialog
+        btnAcao.setOnClickListener {
+            val arquivo = arquivoApk(info)
+            if (arquivo.exists() && arquivo.length() > 0) {
+                instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar)
+            } else {
+                iniciarDownloadAtualizacao(info, txtStatus, progresso, btnAcao, btnContinuar)
+            }
+        }
+        btnDepois.setOnClickListener {
+            atualizacaoIgnoradaNestaSessao = true
+            dialog.dismiss()
+        }
+        btnContinuar.setOnClickListener {
+            atualizacaoIgnoradaNestaSessao = true
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
+    /** Arquivo onde o APK da atualização é baixado. */
+    private fun arquivoApk(info: UpdateInfo): File {
+        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+        return File(dir, "ComparaPreco-${info.versionName}.apk")
+    }
+
+    /** Baixa o APK com o DownloadManager do sistema e acompanha o
+     *  progresso na tela. Na conclusão, abre o instalador. */
+    private fun iniciarDownloadAtualizacao(
+        info: UpdateInfo,
+        txtStatus: TextView,
+        progresso: ProgressBar,
+        btnAcao: Button,
+        btnContinuar: Button
+    ) {
+        cancelarReceiverAtualizacao()
+        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val req = DownloadManager.Request(Uri.parse(info.apkUrl))
+            .setTitle("ComparaPreço ${info.versionName}")
+            .setDescription("Baixando atualização...")
+            .setDestinationInExternalFilesDir(
+                this, Environment.DIRECTORY_DOWNLOADS, "ComparaPreco-${info.versionName}.apk"
+            )
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
+        updateDownloadId = dm.enqueue(req)
+        txtStatus.text = "Baixando atualização..."
+        progresso.visibility = View.VISIBLE
+        progresso.progress = 0
+        btnAcao.isEnabled = false
+        btnContinuar.visibility = View.GONE
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != updateDownloadId) return
+                val q = DownloadManager.Query().setFilterById(updateDownloadId)
+                dm.query(q).use { c ->
+                    if (!c.moveToFirst()) return
+                    val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        runOnUiThread { instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar) }
+                    } else if (status == DownloadManager.STATUS_FAILED) {
+                        runOnUiThread { falhouDownloadAtualizacao(txtStatus, progresso, btnAcao, btnContinuar) }
+                    }
+                }
+            }
+        }
+        updateReceiver = receiver
+        // RECEIVER_NOT_EXPORTED só existe a partir do Android 13 (API 33).
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        }
+        // Progresso: consulta o DownloadManager a cada 500 ms.
+        pool.execute {
+            while (updateDialog?.isShowing == true) {
+                val q = DownloadManager.Query().setFilterById(updateDownloadId)
+                var fim = false
+                dm.query(q).use { c ->
+                    if (!c.moveToFirst()) { fim = true; return@use }
+                    val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    if (status == DownloadManager.STATUS_SUCCESSFUL ||
+                        status == DownloadManager.STATUS_FAILED
+                    ) { fim = true; return@use }
+                    val baixado = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    if (total > 0) {
+                        val pct = (baixado * 100 / total).toInt()
+                        runOnUiThread {
+                            if (updateDialog?.isShowing == true) {
+                                progresso.progress = pct
+                                txtStatus.text = "Baixando atualização... $pct%"
+                            }
+                        }
+                    }
+                }
+                if (fim) return@execute
+                try {
+                    Thread.sleep(500)
+                } catch (_: InterruptedException) {
+                    return@execute
+                }
+            }
+        }
+    }
+
+    /** Abre o instalador do sistema com o APK baixado. Na primeira vez o
+     *  Android pede para permitir "instalar apps desconhecidos" — nesse
+     *  caso abre as configurações e o usuário volta para tocar em
+     *  "Instalar" de novo. A instalação é por cima da atual, sem apagar
+     *  histórico nem listas. */
+    private fun instalarApk(
+        info: UpdateInfo,
+        txtStatus: TextView,
+        progresso: ProgressBar,
+        btnAcao: Button,
+        btnContinuar: Button
+    ) {
+        val arquivo = arquivoApk(info)
+        if (!arquivo.exists() || arquivo.length() == 0L) {
+            falhouDownloadAtualizacao(txtStatus, progresso, btnAcao, btnContinuar)
+            return
+        }
+        // canRequestPackageInstalls só existe a partir do Android 8 (API 26);
+        // antes disso a permissão de fontes desconhecidas é global.
+        val podeInstalar = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+        if (!podeInstalar) {
+            txtStatus.text = "Para instalar, ative \"Permitir desta fonte\" nas configurações que vão abrir e depois toque em \"Instalar\" novamente."
+            btnAcao.text = "Instalar"
+            btnAcao.isEnabled = true
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                )
+            )
+            return
+        }
+        val uri = FileProvider.getUriForFile(
+            this, "${applicationContext.packageName}.fileprovider", arquivo
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        txtStatus.text = "Download concluído. Confirme a instalação na tela do sistema."
+        btnAcao.text = "Instalar"
+        btnAcao.isEnabled = true
+        btnAcao.setOnClickListener { startActivity(intent) }
+        startActivity(intent)
+    }
+
+    /** Download falhou: mostra o erro, permite tentar de novo e — para o
+     *  app nunca ficar travado por um link quebrado — deixa continuar sem
+     *  atualizar desta vez. */
+    private fun falhouDownloadAtualizacao(
+        txtStatus: TextView,
+        progresso: ProgressBar,
+        btnAcao: Button,
+        btnContinuar: Button
+    ) {
+        txtStatus.text = "Não consegui baixar a atualização. Verifique a internet e tente de novo."
+        progresso.visibility = View.GONE
+        btnAcao.text = "Tentar de novo"
+        btnAcao.isEnabled = true
+        btnContinuar.visibility = View.VISIBLE
+    }
+
+    private fun cancelarReceiverAtualizacao() {
+        updateReceiver?.let { runCatching { unregisterReceiver(it) } }
+        updateReceiver = null
+    }
+
     override fun onResume() {
         super.onResume()
         if (::listaStore.isInitialized) atualizarBadgeLista()
     }
 
     override fun onDestroy() {
+        cancelarReceiverAtualizacao()
+        updateDialog?.dismiss()
+        updateDialog = null
         cancelarBuscaImagem()
         skeletonAnimations.values.toList().forEach { it.cancel() }
         skeletonAnimations.clear()
