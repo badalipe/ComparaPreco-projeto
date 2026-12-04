@@ -35,7 +35,6 @@ import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     // Pool grande evita saturação com múltiplas tentativas de código + imagem + fallback.
@@ -46,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private val beepPool = Executors.newFixedThreadPool(2)
     // Flag para evitar busca duplicada de imagem enquanto uma já está em andamento.
     @Volatile private var imagemPreEmAndamento = false
-    private val keepAlive = Executors.newSingleThreadScheduledExecutor()
     private lateinit var store: MarketStore
     private lateinit var userAgent: String
 
@@ -189,7 +187,6 @@ class MainActivity : AppCompatActivity() {
         aplicarLogo(logoA, ma.baseUrl)
         aplicarLogo(logoB, mb.baseUrl)
         conectarTudo()
-        iniciarKeepAlive()
         verificarOfertasDoDia()
     }
 
@@ -604,19 +601,6 @@ class MainActivity : AppCompatActivity() {
         return tokens.take(3).joinToString(" ")
     }
 
-    /** Mantém a sessão ativa: a cada poucos minutos refaz o login nos dois mercados,
-     *  garantindo que o app "ganhe" a disputa do duplo login. */
-    private fun iniciarKeepAlive() {
-        keepAlive.scheduleWithFixedDelay({
-            try {
-                val ma = store.mercadoA()
-                val mb = store.mercadoB()
-                clientA?.let { runCatching { it.login(ma.usuario, ma.senha) } }
-                clientB?.let { runCatching { it.login(mb.usuario, mb.senha) } }
-            } catch (_: Exception) { }
-        }, 2, 4, TimeUnit.MINUTES)
-    }
-
     private fun mostrarResultado(codigo: String, resA: Result<PriceLookupResult>?, resB: Result<PriceLookupResult>?) {
         pararSkeletonDados()
         val ma = store.mercadoA()
@@ -728,7 +712,12 @@ class MainActivity : AppCompatActivity() {
                     mostrarImagem(imagemCartaz)
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
-                else -> buscarImagemProduto(eanImagem, descHist)
+                // Busca em segundo plano (imagePool): ANTES essa chamada
+                // travava a tela por até 2,5 s, porque o loop de espera
+                // rodava na thread da interface. O preço já aparece na
+                // hora; a foto chega depois, via mostrarImagem — que já
+                // preenche ultimoItem.imagem quando ela chega.
+                else -> imageLookupFuture = imagePool.submit { buscarImagemProduto(eanImagem, descHist) }
             }
         }
 
@@ -797,41 +786,48 @@ class MainActivity : AppCompatActivity() {
     private fun moeda(v: Double): String =
         String.format(Locale("pt", "BR"), "R$ %.2f", v)
 
-    /** Uma vez por dia: mostra produtos consultados cujo preço caiu hoje. */
+    /** Uma vez por dia: mostra produtos consultados cujo preço caiu hoje.
+     *  Roda em segundo plano: antes lia e agrupava o histórico inteiro na
+     *  thread da interface, na abertura do app. */
     private fun verificarOfertasDoDia() {
-        try {
-            val hoje = System.currentTimeMillis() / 86_400_000L
-            val marcador = getSharedPreferences("app_lock", MODE_PRIVATE)
-            if (marcador.getLong("ofertas_dia", 0) == hoje) return
-            marcador.edit().putLong("ofertas_dia", hoje).apply()
+        pool.execute {
+            try {
+                val hoje = System.currentTimeMillis() / 86_400_000L
+                val marcador = getSharedPreferences("app_lock", MODE_PRIVATE)
+                if (marcador.getLong("ofertas_dia", 0) == hoje) return@execute
+                marcador.edit().putLong("ofertas_dia", hoje).apply()
 
-            val registros = historicoStore.todos()
-            val ofertas = mutableListOf<String>()
-            registros.groupBy { it.codigo + "|" + it.mercado }.forEach { (_, lista) ->
-                val doDia = lista.filter { it.data / 86_400_000L == hoje }
-                if (doDia.isNotEmpty()) {
-                    val minAnterior = lista.filter { it.data / 86_400_000L < hoje }
-                        .minOfOrNull { it.preco } ?: return@forEach
-                    val menorHoje = doDia.minOf { it.preco }
-                    val pct = (minAnterior - menorHoje) / minAnterior * 100.0
-                    if (pct >= 3.0) {
-                        ofertas.add(
-                            "\uD83D\uDD25 " + lista.first().descricao + "\n" +
-                                "   " + lista.first().mercado + " — " +
-                                moeda(menorHoje) + " (-" +
-                                String.format(Locale("pt", "BR"), "%.0f", pct) + "%)"
-                        )
+                val registros = historicoStore.todos()
+                val ofertas = mutableListOf<String>()
+                registros.groupBy { it.codigo + "|" + it.mercado }.forEach { (_, lista) ->
+                    val doDia = lista.filter { it.data / 86_400_000L == hoje }
+                    if (doDia.isNotEmpty()) {
+                        val minAnterior = lista.filter { it.data / 86_400_000L < hoje }
+                            .minOfOrNull { it.preco } ?: return@forEach
+                        val menorHoje = doDia.minOf { it.preco }
+                        val pct = (minAnterior - menorHoje) / minAnterior * 100.0
+                        if (pct >= 3.0) {
+                            ofertas.add(
+                                "\uD83D\uDD25 " + lista.first().descricao + "\n" +
+                                    "   " + lista.first().mercado + " — " +
+                                    moeda(menorHoje) + " (-" +
+                                    String.format(Locale("pt", "BR"), "%.0f", pct) + "%)"
+                            )
+                        }
                     }
                 }
-            }
-            if (ofertas.isNotEmpty()) {
-                AlertDialog.Builder(this)
-                    .setTitle("\uD83D\uDD25 Ofertas de hoje (" + ofertas.size + ")")
-                    .setMessage(ofertas.take(10).joinToString("\n\n"))
-                    .setPositiveButton("OK", null)
-                    .show()
-            }
-        } catch (_: Exception) { }
+                if (ofertas.isNotEmpty()) {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        AlertDialog.Builder(this)
+                            .setTitle("\uD83D\uDD25 Ofertas de hoje (" + ofertas.size + ")")
+                            .setMessage(ofertas.take(10).joinToString("\n\n"))
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) { }
+        }
     }
 
     private fun atualizarBadgeLista() {
@@ -859,6 +855,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun salvarEanCache() {
+        // Teto de 500 entradas: antes o cache crescia sem limite e era
+        // reescrito inteiro a cada foto aprendida. Ao passar do teto,
+        // descarta as mais antigas (o mapa é reaprendido com o uso).
+        if (eanCache.size > 500) {
+            val excesso = eanCache.size - 500
+            eanCache.keys.take(excesso).toList().forEach { eanCache.remove(it) }
+        }
         val ed = getSharedPreferences("ean_cache", MODE_PRIVATE).edit()
         ed.clear()
         eanCache.forEach { (k, v) -> ed.putString(k, v) }
@@ -1009,6 +1012,12 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             if (beepFuture.isDone && offFuture.isDone) break
+            // Cancelado (novo scan): para sem esperar o prazo e sem
+            // mostrar nada — o token já foi invalidado por quem cancelou.
+            if (Thread.currentThread().isInterrupted) {
+                imagemPreEmAndamento = false
+                return
+            }
             try { Thread.sleep(50) } catch (_: InterruptedException) {}
         }
 
@@ -1050,6 +1059,12 @@ class MainActivity : AppCompatActivity() {
             if (it.imagem.isEmpty() && !model.isNullOrEmpty()) {
                 ultimoItem = it.copy(imagem = model)
             }
+        }
+        // Foto chegou depois que o usuário já salvou: a busca de imagem
+        // agora é assíncrona, então o item pode ter ido para a lista sem
+        // foto. Preenche a foto no item salvo, sem sobrescrever foto boa.
+        if (ultimoItem == null && !model.isNullOrEmpty() && ultimaConsulta.isNotEmpty()) {
+            runCatching { listaStore.atualizarImagem(ultimaConsulta, model) }
         }
         if (isFinishing || isDestroyed) return
         if (model.isNullOrEmpty()) {
@@ -1204,7 +1219,6 @@ class MainActivity : AppCompatActivity() {
         soundPool?.release()
         soundPool = null
         pool.shutdownNow()
-        keepAlive.shutdownNow()
         super.onDestroy()
     }
 

@@ -4,15 +4,17 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.request.CachePolicy
 import org.jsoup.Jsoup
@@ -25,7 +27,12 @@ class ListaActivity : AppCompatActivity() {
     private lateinit var store: ListaComprasStore
     private lateinit var histStore: HistoricoStore
     private lateinit var root: LinearLayout
-    private lateinit var container: LinearLayout
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var adapter: ListaAdapter
+    private lateinit var txtTitulo: TextView
+    private lateinit var txtVazio: TextView
+    private lateinit var totaisView: LinearLayout
+    private lateinit var btnLimpar: Button
     private lateinit var footer: LinearLayout
     // Antes era 1 thread só: cada linha da lista esperava a anterior
     // (até 41s no pior caso). Com 4 threads, 4 thumbs carregam juntas.
@@ -42,26 +49,63 @@ class ListaActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF0A0F1F.toInt())
         }
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            )
+        txtTitulo = TextView(this).apply {
+            text = "🛒 LISTA DE COMPRAS"
+            setTextColor(0xFF8FA3FF.toInt())
+            textSize = 13f
+            setPadding(dp(20), dp(24), dp(20), dp(8))
+        }
+        root.addView(txtTitulo)
+
+        txtVazio = TextView(this).apply {
+            text = "\nNenhum item salvo ainda.\n\nEscaneie um produto e toque no\ncarrinho verde para salvar."
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setPadding(dp(20), 0, dp(20), dp(20))
+            visibility = View.GONE
+        }
+        root.addView(txtVazio)
+
+        // ANTES: ScrollView com todas as linhas montadas de uma vez — com
+        // lista grande, abria devagar e disparava a busca de imagem de
+        // todos os itens ao mesmo tempo. AGORA: RecyclerView só monta e
+        // resolve a imagem das linhas visíveis na tela.
+        adapter = ListaAdapter()
+        recyclerView = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@ListaActivity)
+            this.adapter = this@ListaActivity.adapter
+            setPadding(dp(20), 0, dp(20), 0)
             clipToPadding = false
-            isFillViewport = true
         }
-        container = LinearLayout(this).apply {
+        root.addView(recyclerView, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        totaisView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(24), dp(20), dp(20))
+            setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        scroll.addView(container)
+        root.addView(totaisView)
+
+        btnLimpar = Button(this).apply {
+            text = "🗑 Limpar lista"
+            setOnClickListener {
+                store.limpar()
+                montar()
+                Toast.makeText(this@ListaActivity, "Lista limpa.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        root.addView(btnLimpar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(20), dp(4), dp(20), dp(12)) })
+
         footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = getDrawable(R.drawable.bg_cart_footer)
             elevation = dp(14).toFloat()
             setPadding(dp(16), dp(12), dp(16), dp(12))
-            visibility = android.view.View.GONE
+            visibility = View.GONE
         }
-        root.addView(scroll)
         root.addView(footer, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
@@ -75,62 +119,45 @@ class ListaActivity : AppCompatActivity() {
     }
 
     private fun montar() {
-        container.removeAllViews()
         footer.removeAllViews()
         val itens = store.todos()
         montarFooter(itens)
 
-        container.addView(TextView(this).apply {
-            text = "🛒 LISTA DE COMPRAS"
-            setTextColor(0xFF8FA3FF.toInt())
-            textSize = 13f
-        })
-
         if (itens.isEmpty()) {
-            container.addView(TextView(this).apply {
-                text = "\nNenhum item salvo ainda.\n\nEscaneie um produto e toque no\ncarrinho verde para salvar."
-                setTextColor(Color.WHITE)
-                textSize = 16f
-            })
+            txtVazio.visibility = View.VISIBLE
+            recyclerView.visibility = View.GONE
+            totaisView.removeAllViews()
+            btnLimpar.visibility = View.GONE
             return
         }
+        txtVazio.visibility = View.GONE
+        recyclerView.visibility = View.VISIBLE
+        btnLimpar.visibility = View.VISIBLE
+        adapter.setItens(itens)
 
-        itens.forEachIndexed { index, item ->
-            container.addView(linha(item, index))
-        }
-
-        container.addView(divisor())
+        totaisView.removeAllViews()
+        totaisView.addView(divisor())
         val porMercado = LinkedHashMap<String, Double>()
         itens.forEach {
             val chave = it.mercado
             porMercado[chave] = (porMercado[chave] ?: 0.0) + it.precoValor * it.quantidade
         }
         porMercado.forEach { (mercado, total) ->
-            container.addView(TextView(this).apply {
+            totaisView.addView(TextView(this).apply {
                 text = "Gastar no $mercado: ${moeda(total)}"
                 setTextColor(Color.WHITE)
                 textSize = 16f
             })
         }
-
-        val btnLimpar = Button(this).apply {
-            text = "🗑 Limpar lista"
-            setOnClickListener {
-                store.limpar()
-                montar()
-                Toast.makeText(this@ListaActivity, "Lista limpa.", Toast.LENGTH_SHORT).show()
-            }
-        }
-        container.addView(btnLimpar, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     /** Resumo e partilha ficam fixos abaixo da lista, disponíveis mesmo com muitos produtos. */
     private fun montarFooter(itens: List<ItemLista>) {
         if (itens.isEmpty()) {
-            footer.visibility = android.view.View.GONE
+            footer.visibility = View.GONE
             return
         }
-        footer.visibility = android.view.View.VISIBLE
+        footer.visibility = View.VISIBLE
 
         val resumo = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -182,19 +209,47 @@ class ListaActivity : AppCompatActivity() {
             addView(amount)
         }
 
-    private fun linha(item: ItemLista, index: Int): LinearLayout {
+    /** Views de uma linha da lista (criadas uma vez por ViewHolder e reutilizadas). */
+    private class LinhaViews(
+        val root: LinearLayout,
+        val img: ImageView,
+        val txtTitulo: TextView,
+        val txtDetalhe: TextView,
+        val btnExcluir: Button
+    )
+
+    private inner class ListaAdapter : RecyclerView.Adapter<ListaAdapter.LinhaHolder>() {
+        private var itens: List<ItemLista> = emptyList()
+
+        fun setItens(nova: List<ItemLista>) {
+            itens = nova
+            notifyDataSetChanged()
+        }
+
+        override fun getItemCount(): Int = itens.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LinhaHolder {
+            return LinhaHolder(criarLinhaViews())
+        }
+
+        override fun onBindViewHolder(holder: LinhaHolder, position: Int) {
+            bindLinha(holder.views, itens[position], position)
+        }
+
+        inner class LinhaHolder(val views: LinhaViews) : RecyclerView.ViewHolder(views.root)
+    }
+
+    private fun criarLinhaViews(): LinhaViews {
         val linha = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(10), 0, dp(10))
         }
-
         val img = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
             setBackgroundColor(0xFF171D36.toInt())
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        carregarImagem(img, item.codigo, item.imagem, item.descricao)
         linha.addView(img)
 
         val texto = LinearLayout(this).apply {
@@ -202,40 +257,46 @@ class ListaActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             setPadding(dp(12), 0, dp(8), 0)
         }
-        texto.addView(TextView(this).apply {
-            text = bonito(limparDescricao(item.descricao)) +
-                if (item.quantidade > 1) "  ×${item.quantidade}" else ""
+        val txtTitulo = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 15f
             maxLines = 2
-        })
-        texto.addView(TextView(this).apply {
-            val totalItem = item.precoValor * item.quantidade
-            text = "${item.mercado} · ${item.precoDisplay}" +
-                (if (item.quantidade > 1) " = ${moeda(totalItem)}" else "") +
-                (if (item.economiaValor > 0)
-                    "   (economia ${moeda(item.economiaValor * item.quantidade)})" else "")
-            setTextColor(if (item.economiaValor > 0) 0xFF4ADE80.toInt() else 0xFF9AA4BF.toInt())
+        }
+        val txtDetalhe = TextView(this).apply {
             textSize = 13f
-        })
+        }
+        texto.addView(txtTitulo)
+        texto.addView(txtDetalhe)
         linha.addView(texto)
 
         val btnExcluir = Button(this).apply {
             text = "✕"
-            setOnClickListener {
-                store.remover(index)
-                montar()
-            }
         }
         linha.addView(btnExcluir, ViewGroup.LayoutParams.WRAP_CONTENT, dp(44))
+        return LinhaViews(linha, img, txtTitulo, txtDetalhe, btnExcluir)
+    }
 
+    private fun bindLinha(views: LinhaViews, item: ItemLista, index: Int) {
+        views.txtTitulo.text = bonito(limparDescricao(item.descricao)) +
+            if (item.quantidade > 1) "  ×${item.quantidade}" else ""
+        val totalItem = item.precoValor * item.quantidade
+        views.txtDetalhe.text = "${item.mercado} · ${item.precoDisplay}" +
+            (if (item.quantidade > 1) " = ${moeda(totalItem)}" else "") +
+            (if (item.economiaValor > 0)
+                "   (economia ${moeda(item.economiaValor * item.quantidade)})" else "")
+        views.txtDetalhe.setTextColor(
+            if (item.economiaValor > 0) 0xFF4ADE80.toInt() else 0xFF9AA4BF.toInt()
+        )
+        carregarImagem(views.img, item.codigo, item.imagem, item.descricao)
+        views.btnExcluir.setOnClickListener {
+            store.remover(index)
+            montar()
+        }
         // toque longo no item mostra o histórico de preços
-        linha.setOnLongClickListener {
+        views.root.setOnLongClickListener {
             mostrarHistorico(item)
             true
         }
-
-        return linha
     }
 
     /** Mostra o histórico de preços do produto (mín/méd/máx + últimos registros). */
@@ -267,6 +328,10 @@ class ListaActivity : AppCompatActivity() {
     }
 
     private fun carregarImagem(img: ImageView, barcode: String, urlSalva: String, descricao: String) {
+        // Marca a vista com o código: com RecyclerView a linha é
+        // reutilizada, e uma foto que chegar atrasada não pode cair na
+        // linha errada. O carregamento em segundo plano confere a marca.
+        img.tag = barcode
         // URL já salva: otimiza (wsrv.nl, 200px, WebP) e pede só 104px,
         // que é o dobro dos 52dp da thumb — antes carregava o original.
         val otimizadaSalva = ImageUrl.otimizar(urlSalva, ImageUrl.LARGURA_LISTA)
@@ -342,7 +407,7 @@ class ListaActivity : AppCompatActivity() {
                     salvarImagemAprendida(norm, url)
                 }
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) img.load(url) {
+                    if (!isFinishing && !isDestroyed && img.tag == barcode) img.load(url) {
                         size(104, 104)
                         placeholder(R.drawable.ic_placeholder_box)
                         error(R.drawable.ic_placeholder_box)
@@ -381,7 +446,6 @@ class ListaActivity : AppCompatActivity() {
         getSharedPreferences("ean_cache", MODE_PRIVATE)
             .edit().putString("I:$norm", url).apply()
     }
-
 
     /** OFF na lista: ?fields= (186 B vs 24 KB), timeout 3s, .200.jpg + wsrv.nl. */
     private fun buscarImagemOffLista(barcode: String): String? {

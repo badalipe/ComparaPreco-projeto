@@ -44,8 +44,18 @@ object ImagemFalha {
     /** Grava a falha agora (sobrescreve uma falha antiga). */
     fun registrarFalha(context: Context, chave: String) {
         if (chave.isBlank()) return
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putLong(chave, System.currentTimeMillis()).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putLong(chave, System.currentTimeMillis()).apply()
+        // Teto: se o mapa crescer demais, apaga as falhas já vencidas
+        // para ele não crescer sem limite.
+        if (prefs.all.size > 200) {
+            val agora = System.currentTimeMillis()
+            val ed = prefs.edit()
+            prefs.all.forEach { (k, v) ->
+                if (v is Long && agora - v >= TTL_MS) ed.remove(k)
+            }
+            ed.apply()
+        }
     }
 
     /** Apaga a falha (quando a busca passa a encontrar a foto). */
