@@ -703,13 +703,18 @@ class MainActivity : AppCompatActivity() {
             ?.replace(Regex("lt$"), "l")
 
     /** Tokens relevantes da descrição: minúsculos, sem tamanhos, sem
-     *  embalagem (un/bdj/pct/cx/pt) e sem stopwords. */
+     *  embalagem (un/bdj/pct/cx/pt) e sem stopwords. "alimen/alim" e
+     *  "inf/infantil" também são stopwords: são descritores genéricos
+     *  que mudam de mercado para mercado (o Carlão escreve "Alimen Inf
+     *  Neston", o Redemarket escreve "Cereal Neston") e, sem isso, o
+     *  "alimen" era escolhido como marca e a busca por nome não achava
+     *  nada — foi o caso do Neston 210g 3 Cereais no Redemarket. */
     private fun tokensRelevantes(descricao: String): List<String> =
         limparDescricao(descricao).lowercase()
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
-                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt") &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt)"))
             }
 
