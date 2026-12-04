@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
         txtCredito.text = "Desenvolvido por Encarregado Felipe Farizeli · v${BuildConfig.VERSION_NAME}"
         configurarInsetsEdgeToEdge()
         btnVoz.setOnClickListener { iniciarVoz() }
-        listaStore = ListaComprasStore(this)
+        listaStore = ListaComprasStore.obter(this)
         historicoStore = HistoricoStore(this)
 
         btnSalvar.setOnClickListener { salvarNaLista() }

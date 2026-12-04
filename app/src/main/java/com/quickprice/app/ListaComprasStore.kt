@@ -3,7 +3,6 @@ package com.quickprice.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.Executors
 
 internal data class ItemLista(
     val descricao: String,
@@ -19,22 +18,36 @@ internal data class ItemLista(
 
 /** Lista de compras salva no aparelho (fica mesmo fechando o app).
  *
- *  ANTES: cada leitura (todos(), tamanho(), totalGeral(),
- *  economiaTotal()) relia e parseava o JSON inteiro do
- *  SharedPreferences, e cada mudança reescrevia o JSON inteiro — tudo
- *  na thread da interface. A tela da lista chamava todos() várias
- *  vezes por montagem, parseando o mesmo JSON de novo a cada vez.
+ *  A lista vive em memória (carregada uma vez) e as leituras são só
+ *  sobre ela. A gravação usa apply() na hora: atualiza a memória na
+ *  hora e o disco em segundo plano — a lista aberta logo depois do
+ *  salvamento já vê o item.
  *
- *  AGORA: a lista vive em memória (carregada uma vez) e as leituras são
- *  só sobre ela. A gravação em disco roda num executor de segundo
- *  plano, a partir de um retrato da lista. */
-internal class ListaComprasStore(context: Context) {
-    private val prefs = context.getSharedPreferences("lista_compras", Context.MODE_PRIVATE)
-    private val escritor = Executors.newSingleThreadExecutor()
+ *  ANTES (PR #2): cada tela criava seu próprio store, com seu próprio
+ *  cache em memória, e a gravação ia para um executor em segundo plano.
+ *  Com isso a lista podia abrir antes da gravação e mostrar vazia — e,
+ *  sem onResume, ficava vazia — e a tela principal, com o cache velho,
+ *  podia ressuscitar na gravação seguinte um item removido na lista.
+ *  AGORA: uma só instância no processo (mesmo cache nas duas telas) e
+ *  gravação imediata. O JSON de uma lista de compras é minúsculo; o
+ *  ganho de performance do PR #2 era o cache de leitura, que continua. */
+internal class ListaComprasStore private constructor(context: Context) {
+    private val prefs = context.applicationContext
+        .getSharedPreferences("lista_compras", Context.MODE_PRIVATE)
     private val lock = Any()
 
     @Volatile
     private var cache: List<ItemLista>? = null
+
+    companion object {
+        @Volatile
+        private var instancia: ListaComprasStore? = null
+
+        fun obter(context: Context): ListaComprasStore =
+            instancia ?: synchronized(ListaComprasStore::class.java) {
+                instancia ?: ListaComprasStore(context).also { instancia = it }
+            }
+    }
 
     fun todos(): List<ItemLista> {
         cache?.let { return it }
@@ -48,8 +61,7 @@ internal class ListaComprasStore(context: Context) {
 
     private fun salvar(lista: List<ItemLista>) {
         synchronized(lock) { cache = lista }
-        val retrato = lista
-        escritor.execute { salvarNoDisco(retrato) }
+        salvarNoDisco(lista)
     }
 
     private fun lerDoDisco(): List<ItemLista> {
@@ -134,7 +146,7 @@ internal class ListaComprasStore(context: Context) {
 
     fun limpar() {
         synchronized(lock) { cache = emptyList() }
-        escritor.execute { prefs.edit().remove("itens").apply() }
+        prefs.edit().remove("itens").apply()
     }
 
     fun tamanho(): Int = todos().size
