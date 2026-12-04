@@ -889,6 +889,26 @@ class MainActivity : AppCompatActivity() {
         val token = ++imagemToken
         imagemPreEmAndamento = true
 
+        // Foto aprendida desde a última consulta (ou pela lista): usa
+        // direto, sem rede — mostrarResultado já verifica, mas aqui a
+        // função fica segura sozinha contra re-execução.
+        val norm = normDesc(descricao)
+        if (norm.isNotEmpty()) {
+            eanCache["I:$norm"]?.let {
+                finalizarImagem(token, it, codigoBarras, descricao)
+                return
+            }
+        }
+        // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
+        // não re-executa a busca para descobrir o mesmo. Antes cada
+        // novo scan do produto pagava os 2,5 s de novo.
+        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras)) ||
+            (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
+            imagemPreEmAndamento = false
+            runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            return
+        }
+
         val eanValido = codigoBarras.length in 8..14 && codigoBarras.all { it.isDigit() }
 
         val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
@@ -911,13 +931,24 @@ class MainActivity : AppCompatActivity() {
             try { Thread.sleep(50) } catch (_: InterruptedException) {}
         }
 
-        // Nenhuma fonte entregou foto
+        // Nenhuma fonte entregou foto: memoriza a falha por 24 h, para
+        // o próximo scan (ou a lista) não pagar a busca de novo.
         imagemPreEmAndamento = false
+        ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
+        if (norm.isNotEmpty()) {
+            ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
+        }
         runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
     }
 
     private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
         imagemPreEmAndamento = false
+        // Achou foto: apaga qualquer falha memorizada desse produto.
+        ImagemFalha.limparFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
+        val normLimpo = normDesc(descricao)
+        if (normLimpo.isNotEmpty()) {
+            ImagemFalha.limparFalha(this, ImagemFalha.chaveDescricao(normLimpo))
+        }
         // Aprende: descrição normalizada -> EAN + URL da foto
         if (eanValido(codigoBarras)) {
             val norm = normDesc(descricao)

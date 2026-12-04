@@ -194,7 +194,7 @@ class ListaActivity : AppCompatActivity() {
             setBackgroundColor(0xFF171D36.toInt())
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        carregarImagem(img, item.codigo, item.imagem)
+        carregarImagem(img, item.codigo, item.imagem, item.descricao)
         linha.addView(img)
 
         val texto = LinearLayout(this).apply {
@@ -266,7 +266,7 @@ class ListaActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun carregarImagem(img: ImageView, barcode: String, urlSalva: String) {
+    private fun carregarImagem(img: ImageView, barcode: String, urlSalva: String, descricao: String) {
         // URL já salva: otimiza (wsrv.nl, 200px, WebP) e pede só 104px,
         // que é o dobro dos 52dp da thumb — antes carregava o original.
         val otimizadaSalva = ImageUrl.otimizar(urlSalva, ImageUrl.LARGURA_LISTA)
@@ -292,6 +292,29 @@ class ListaActivity : AppCompatActivity() {
             }
             return
         }
+        // Foto já aprendida no detalhe (ean_cache "I:<descricao>"): usa
+        // direto, sem rede. Antes a lista nem consultava esse cache.
+        val norm = normDesc(descricao)
+        if (norm.isNotEmpty()) {
+            imagemAprendida(norm)?.let {
+                cacheImg[barcode] = it
+                img.load(it) {
+                    size(104, 104)
+                    placeholder(R.drawable.ic_placeholder_box)
+                    error(R.drawable.ic_placeholder_box)
+                    memoryCachePolicy(CachePolicy.ENABLED)
+                    diskCachePolicy(CachePolicy.ENABLED)
+                }
+                return
+            }
+        }
+        // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
+        // nem tenta de novo. Antes cada abertura da lista pagava a
+        // cadeia inteira outra vez para descobrir o mesmo.
+        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(barcode)) ||
+            (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
+            return
+        }
         imgPool.execute {
             // ANTES: OFF sequencial (8s) e depois BeepScan 3x (10s + 1,5s
             // de espera entre tentativas) = até 41s por item, numa fila
@@ -311,6 +334,13 @@ class ListaActivity : AppCompatActivity() {
             }
             if (url.isNotEmpty()) {
                 cacheImg[barcode] = url
+                ImagemFalha.limparFalha(this, ImagemFalha.chaveCodigo(barcode))
+                if (norm.isNotEmpty()) {
+                    ImagemFalha.limparFalha(this, ImagemFalha.chaveDescricao(norm))
+                    // Aprende no cache do detalhe: na próxima abertura
+                    // a foto vem direto, sem rede (e o detalhe também usa).
+                    salvarImagemAprendida(norm, url)
+                }
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) img.load(url) {
                         size(104, 104)
@@ -320,9 +350,38 @@ class ListaActivity : AppCompatActivity() {
                         diskCachePolicy(CachePolicy.ENABLED)
                     }
                 }
+            } else {
+                // Nenhuma fonte achou foto: memoriza a falha por 24 h.
+                ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(barcode))
+                if (norm.isNotEmpty()) {
+                    ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
+                }
             }
         }
     }
+
+    /** Descrição normalizada (mesma regra da MainActivity): limpa, tira
+     *  stopwords e ORDENA os tokens, para o mesmo produto ter a mesma
+     *  chave nos dois mercados. */
+    private fun normDesc(d: String): String =
+        limparDescricao(d).lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.isNotEmpty() && it !in listOf("un", "unid", "familia") }
+            .sorted()
+            .joinToString(" ")
+
+    /** Foto aprendida no detalhe, guardada em SharedPreferences "ean_cache". */
+    private fun imagemAprendida(norm: String): String? {
+        val prefs = getSharedPreferences("ean_cache", MODE_PRIVATE)
+        return prefs.getString("I:$norm", null)?.takeIf { it.isNotEmpty() }
+    }
+
+    /** Guarda a foto aprendida na lista para o detalhe reutilizar depois. */
+    private fun salvarImagemAprendida(norm: String, url: String) {
+        getSharedPreferences("ean_cache", MODE_PRIVATE)
+            .edit().putString("I:$norm", url).apply()
+    }
+
 
     /** OFF na lista: ?fields= (186 B vs 24 KB), timeout 3s, .200.jpg + wsrv.nl. */
     private fun buscarImagemOffLista(barcode: String): String? {
