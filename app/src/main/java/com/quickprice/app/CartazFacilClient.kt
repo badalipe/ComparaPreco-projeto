@@ -4,6 +4,8 @@ import java.io.IOException
 import java.net.CookieManager
 import java.net.CookiePolicy
 import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -156,7 +158,7 @@ internal class CartazFacilClient(
         var currentBody = body
 
         repeat(MAX_REDIRECTS + 1) {
-            val url = URL(currentUrl)
+            val url = URL(sanitizeUrl(currentUrl))
             val requestBody = currentBody
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -169,7 +171,7 @@ internal class CartazFacilClient(
                 if (!referer.isNullOrBlank()) setRequestProperty("Referer", referer)
                 if (ajax) setRequestProperty("X-Requested-With", "XMLHttpRequest")
 
-                cookieManager.get(url.toURI(), emptyMap()).forEach { (name, values) ->
+                cookieManager.get(safeUri(url), emptyMap()).forEach { (name, values) ->
                     if (name.equals("Cookie", ignoreCase = true) && values.isNotEmpty()) {
                         setRequestProperty("Cookie", values.joinToString("; "))
                     }
@@ -187,7 +189,7 @@ internal class CartazFacilClient(
             }
 
             val status = connection.responseCode
-            cookieManager.put(url.toURI(), connection.headerFields)
+            cookieManager.put(safeUri(url), connection.headerFields)
             if (status in 300..399) {
                 val location = connection.getHeaderField("Location")
                     ?: throw IOException("O sistema retornou uma resposta inválida.")
@@ -227,6 +229,49 @@ internal class CartazFacilClient(
     }
 
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    /** O servidor às vezes devolve URLs com espaço ou acento (ex.:
+     *  redirect de sessão expirada com mensagem, como
+     *  "index.php?mensagem=Sessão expirada"). java.net.URL aceita, mas
+     *  toURI() explode com "Illegal character in query" e o erro cru
+     *  aparecia no cartão do produto, sem retry e sem fallback por nome.
+     *  Codifica o que é ilegal numa URI (espaço vira %20, acento vira
+     *  %XX em UTF-8), sem tocar nos %XX que já estão certos — o mesmo
+     *  que um navegador faz. */
+    private fun sanitizeUrl(raw: String): String {
+        val out = StringBuilder(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            val c = raw[i]
+            if (c == '%' && i + 2 < raw.length && isHex(raw[i + 1]) && isHex(raw[i + 2])) {
+                out.append(c).append(raw[i + 1]).append(raw[i + 2])
+                i += 3
+            } else if ((c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9') ||
+                c in "-._~:/?#[]@!$&'()*+,;="
+            ) {
+                out.append(c)
+                i++
+            } else {
+                for (b in c.toString().toByteArray(StandardCharsets.UTF_8)) {
+                    out.append('%').append(String.format("%02X", b.toInt() and 0xFF))
+                }
+                i++
+            }
+        }
+        return out.toString()
+    }
+
+    private fun isHex(c: Char): Boolean =
+        c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
+    /** Última rede de segurança: se mesmo higienizada a URL não virar
+     *  URI, vira erro transitório (com retry e fallback por nome) em
+     *  vez de estourar a mensagem técnica crua na tela. */
+    private fun safeUri(url: URL): URI = try {
+        url.toURI()
+    } catch (e: URISyntaxException) {
+        throw CartazTransientException("O sistema respondeu de forma inesperada. Tente novamente.")
+    }
 
     private data class HttpResponse(val statusCode: Int, val finalUrl: String, val body: String)
 
