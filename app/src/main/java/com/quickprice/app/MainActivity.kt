@@ -174,6 +174,9 @@ class MainActivity : AppCompatActivity() {
         productImageFrame = findViewById(R.id.productImageFrame)
         imgSkeleton = findViewById(R.id.imgSkeleton)
         txtCredito = findViewById(R.id.txtCredito)
+        // Mostra a versão instalada no rodapé — útil para suporte e para
+        // o usuário saber que está na versão mais recente.
+        txtCredito.text = "Desenvolvido por Encarregado Felipe Farizeli · v${BuildConfig.VERSION_NAME}"
         configurarInsetsEdgeToEdge()
         btnVoz.setOnClickListener { iniciarVoz() }
         listaStore = ListaComprasStore(this)
@@ -1353,9 +1356,10 @@ class MainActivity : AppCompatActivity() {
             val pad = (24 * densidade).toInt()
             setPadding(pad, pad / 2, pad, pad / 2)
         }
+        val novidades = if (info.notes.isNotBlank()) info.notes
+        else "Uma nova versão do ComparaPreço está disponível."
         val txtStatus = TextView(this).apply {
-            text = if (info.notes.isNotBlank()) info.notes
-            else "Uma nova versão do ComparaPreço está disponível."
+            text = "Versão instalada: ${BuildConfig.VERSION_NAME} → Nova versão: ${info.versionName}\n\n$novidades"
             textSize = 16f
         }
         val progresso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
