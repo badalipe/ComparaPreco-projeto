@@ -42,7 +42,7 @@ class ListaActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EdgeToEdge.configure(this)
-        store = ListaComprasStore(this)
+        store = ListaComprasStore.obter(this)
         histStore = HistoricoStore(this)
 
         root = LinearLayout(this).apply {
@@ -115,6 +115,14 @@ class ListaActivity : AppCompatActivity() {
             val bottom = maxOf(insets.bottom, imeInsets.bottom)
             footer.setPadding(dp(16), dp(12), dp(16), dp(12) + bottom)
         }
+        montar()
+    }
+
+    /** Remonta a lista toda vez que a tela volta a aparecer: sem isso,
+     *  a lista aberta logo depois de salvar podia mostrar o estado de
+     *  antes da gravação e ficar vazia até fechar e abrir de novo. */
+    override fun onResume() {
+        super.onResume()
         montar()
     }
 
@@ -506,7 +514,15 @@ class ListaActivity : AppCompatActivity() {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, sb.toString())
         }
-        startActivity(Intent.createChooser(intent, "Enviar lista"))
+        // Abre direto no WhatsApp quando instalado (o botão promete
+        // "via WhatsApp"); sem ele, cai no seletor de aplicativos.
+        try {
+            intent.setPackage("com.whatsapp")
+            startActivity(intent)
+        } catch (_: Exception) {
+            intent.setPackage(null)
+            startActivity(Intent.createChooser(intent, "Enviar lista"))
+        }
     }
 
     private fun limparDescricao(d: String): String {
