@@ -13,8 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import android.widget.ScrollView
 import coil.load
 import coil.request.CachePolicy
 import org.jsoup.Jsoup
@@ -27,8 +26,8 @@ class ListaActivity : AppCompatActivity() {
     private lateinit var store: ListaComprasStore
     private lateinit var histStore: HistoricoStore
     private lateinit var root: LinearLayout
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var adapter: ListaAdapter
+    private lateinit var scroll: ScrollView
+    private lateinit var container: LinearLayout
     private lateinit var txtTitulo: TextView
     private lateinit var txtVazio: TextView
     private lateinit var totaisView: LinearLayout
@@ -66,20 +65,25 @@ class ListaActivity : AppCompatActivity() {
         }
         root.addView(txtVazio)
 
-        // ANTES: ScrollView com todas as linhas montadas de uma vez — com
-        // lista grande, abria devagar e disparava a busca de imagem de
-        // todos os itens ao mesmo tempo. AGORA: RecyclerView só monta e
-        // resolve a imagem das linhas visíveis na tela.
-        adapter = ListaAdapter()
-        recyclerView = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@ListaActivity)
-            this.adapter = this@ListaActivity.adapter
-            setPadding(dp(20), 0, dp(20), 0)
+        // Linhas montadas direto num ScrollView (como era antes do PR #2):
+        // o RecyclerView não estava pintando as linhas nesse aparelho —
+        // o botão marcava Lista (4) e a tela abria azul e vazia, sem nem
+        // o texto de lista vazia. Montar as linhas direto elimina o
+        // RecyclerView como ponto de falha; as fotos continuam rápidas
+        // (thumbs 104px via wsrv.nl + 4 threads), que era o ganho real.
+        scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
             clipToPadding = false
+            isFillViewport = true
         }
-        root.addView(recyclerView, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), 0, dp(20), dp(20))
+        }
+        scroll.addView(container)
+        root.addView(scroll)
 
         totaisView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -128,20 +132,28 @@ class ListaActivity : AppCompatActivity() {
 
     private fun montar() {
         footer.removeAllViews()
+        container.removeAllViews()
         val itens = store.todos()
+        // A quantidade no título: se as linhas não aparecerem, o número
+        // diz na hora se o problema é a leitura (0) ou a montagem (4).
+        txtTitulo.text = "🛒 LISTA DE COMPRAS (${itens.size})"
         montarFooter(itens)
 
         if (itens.isEmpty()) {
             txtVazio.visibility = View.VISIBLE
-            recyclerView.visibility = View.GONE
+            scroll.visibility = View.GONE
             totaisView.removeAllViews()
             btnLimpar.visibility = View.GONE
             return
         }
         txtVazio.visibility = View.GONE
-        recyclerView.visibility = View.VISIBLE
+        scroll.visibility = View.VISIBLE
         btnLimpar.visibility = View.VISIBLE
-        adapter.setItens(itens)
+        itens.forEachIndexed { index, item ->
+            val views = criarLinhaViews()
+            bindLinha(views, item, index)
+            container.addView(views.root)
+        }
 
         totaisView.removeAllViews()
         totaisView.addView(divisor())
@@ -225,27 +237,6 @@ class ListaActivity : AppCompatActivity() {
         val txtDetalhe: TextView,
         val btnExcluir: Button
     )
-
-    private inner class ListaAdapter : RecyclerView.Adapter<ListaAdapter.LinhaHolder>() {
-        private var itens: List<ItemLista> = emptyList()
-
-        fun setItens(nova: List<ItemLista>) {
-            itens = nova
-            notifyDataSetChanged()
-        }
-
-        override fun getItemCount(): Int = itens.size
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LinhaHolder {
-            return LinhaHolder(criarLinhaViews())
-        }
-
-        override fun onBindViewHolder(holder: LinhaHolder, position: Int) {
-            bindLinha(holder.views, itens[position], position)
-        }
-
-        inner class LinhaHolder(val views: LinhaViews) : RecyclerView.ViewHolder(views.root)
-    }
 
     private fun criarLinhaViews(): LinhaViews {
         val linha = LinearLayout(this).apply {
@@ -336,9 +327,9 @@ class ListaActivity : AppCompatActivity() {
     }
 
     private fun carregarImagem(img: ImageView, barcode: String, urlSalva: String, descricao: String) {
-        // Marca a vista com o código: com RecyclerView a linha é
-        // reutilizada, e uma foto que chegar atrasada não pode cair na
-        // linha errada. O carregamento em segundo plano confere a marca.
+        // Marca a vista com o código: uma foto que chegar atrasada não
+        // pode cair na linha errada. O carregamento em segundo plano
+        // confere a marca.
         img.tag = barcode
         // URL já salva: otimiza (wsrv.nl, 200px, WebP) e pede só 104px,
         // que é o dobro dos 52dp da thumb — antes carregava o original.
