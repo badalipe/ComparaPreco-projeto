@@ -1486,9 +1486,12 @@ class MainActivity : AppCompatActivity() {
         progresso.visibility = View.VISIBLE
         progresso.progress = 0
         btnAcao.isEnabled = false
-        btnContinuar.visibility = View.GONE
+        // Nunca prender o usuário na tela de atualização: se o download
+        // travar, ele pode continuar usando o app e instalar depois.
+        btnContinuar.visibility = View.VISIBLE
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
+                if (atualizacaoIgnoradaNestaSessao) return
                 if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != updateDownloadId) return
                 val q = DownloadManager.Query().setFilterById(updateDownloadId)
                 dm.query(q).use { c ->
@@ -1510,11 +1513,19 @@ class MainActivity : AppCompatActivity() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
         }
-        // Progresso: consulta o DownloadManager a cada 500 ms.
+        // Progresso: consulta o DownloadManager a cada 500 ms. Se o
+        // download ficar sem receber nenhum byte por 20 s (pausado por
+        // falta de rede, Wi-Fi instável, etc.), o DownloadManager não
+        // avisa ninguém — a tela ficava travada no mesmo % para sempre,
+        // sem botão de saída. Detectar a trava, cancelar o download
+        // parado e cair no retry automático (até 8x, a cada 30 s).
+        var ultimoBaixado = -1L
+        var ultimoProgressoEm = System.currentTimeMillis()
         pool.execute {
             while (updateDialog?.isShowing == true) {
                 val q = DownloadManager.Query().setFilterById(updateDownloadId)
                 var fim = false
+                var travado = false
                 dm.query(q).use { c ->
                     if (!c.moveToFirst()) { fim = true; return@use }
                     val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
@@ -1523,7 +1534,20 @@ class MainActivity : AppCompatActivity() {
                     ) { fim = true; return@use }
                     val baixado = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
                     val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                    if (total > 0) {
+                    if (baixado > ultimoBaixado) {
+                        ultimoBaixado = baixado
+                        ultimoProgressoEm = System.currentTimeMillis()
+                    } else if (System.currentTimeMillis() - ultimoProgressoEm > STALL_LIMITE_DOWNLOAD_MS) {
+                        travado = true
+                        return@use
+                    }
+                    if (status == DownloadManager.STATUS_PAUSED) {
+                        runOnUiThread {
+                            if (updateDialog?.isShowing == true) {
+                                txtStatus.text = "Download pausado, aguardando internet..."
+                            }
+                        }
+                    } else if (total > 0) {
                         val pct = (baixado * 100 / total).toInt()
                         runOnUiThread {
                             if (updateDialog?.isShowing == true) {
@@ -1534,6 +1558,15 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 if (fim) return@execute
+                if (travado) {
+                    dm.remove(updateDownloadId)
+                    runOnUiThread {
+                        if (updateDialog?.isShowing == true && !isFinishing) {
+                            tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar)
+                        }
+                    }
+                    return@execute
+                }
                 try {
                     Thread.sleep(500)
                 } catch (_: InterruptedException) {
@@ -1674,5 +1707,7 @@ class MainActivity : AppCompatActivity() {
         // Download da atualização: tentativas automáticas e intervalo entre elas.
         private const val MAX_TENTATIVAS_DOWNLOAD = 8
         private const val INTERVALO_TENTATIVA_DOWNLOAD_MS = 30_000L
+        // Sem nenhum byte novo por 20 s, o download é considerado travado.
+        private const val STALL_LIMITE_DOWNLOAD_MS = 20_000L
     }
 }
