@@ -346,6 +346,11 @@ class MainActivity : AppCompatActivity() {
             { consultarSeguro(cb, configB, limpo) }, pool
         )
         consultaA.thenCombine(consultaB) { resA, resB -> resA to resB }
+            // Fallback por nome (em background, antes de mostrar): se um
+            // mercado não achou pelo código mas o outro achou, tenta achar
+            // o produto no mercado que falhou buscando pelo nome. Sem isso,
+            // produto cadastrado sem o EAN aparecia como "Não encontrado".
+            .thenApply { (resA, resB) -> aplicarFallbackPorNome(limpo, ca, cb, resA, resB) }
             .whenComplete { resultados, erro ->
                 runOnUiThread {
                     if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
@@ -521,6 +526,82 @@ class MainActivity : AppCompatActivity() {
             return r1
         }
         return runCatching { client.lookupPrice(codigo) }
+    }
+
+    /**
+     * Fallback por nome: quando um mercado não achou o produto pelo código
+     * mas o outro achou, busca no mercado que falhou pelo nome do produto.
+     * Resolve o caso do produto cadastrado lá sem o EAN (só com o código
+     * interno) — antes ele aparecia como "Não encontrado" mesmo existindo.
+     *
+     * Só entra quando a falha foi ProductNotFound (produto ausente); erro
+     * de login, de rede ou "produto sem valor" mantém o erro original, para
+     * não esconder a causa real. Roda em background, antes de mostrar o
+     * resultado, e qualquer falha aqui só mantém o "Não encontrado".
+     */
+    private fun aplicarFallbackPorNome(
+        codigo: String,
+        clientA: CartazFacilClient?,
+        clientB: CartazFacilClient?,
+        resA: Result<PriceLookupResult>,
+        resB: Result<PriceLookupResult>
+    ): Pair<Result<PriceLookupResult>, Result<PriceLookupResult>> {
+        val okA = resA.getOrNull()
+        val okB = resB.getOrNull()
+        if (resA.exceptionOrNull() is ProductNotFoundException && okB != null) {
+            buscarPrecoPorNome(clientA, codigo, okB.product.description)
+                ?.let { return Result.success(it) to resB }
+        }
+        if (resB.exceptionOrNull() is ProductNotFoundException && okA != null) {
+            buscarPrecoPorNome(clientB, codigo, okA.product.description)
+                ?.let { return resA to Result.success(it) }
+        }
+        return resA to resB
+    }
+
+    /** Busca o preço de um produto pelo nome no mercado que falhou por código.
+     *  Usa os 3 primeiros termos relevantes da descrição (ex.: "iogurte
+     *  chamyto confeito") e só aceita o candidato se pelo menos 60% dos
+     *  tokens da descrição original aparecerem na dele — evita trazer o
+     *  preço de um produto parecido (outro sabor, outro tamanho). Testa no
+     *  máximo 2 candidatos com preço, com timeout de 5 s na busca. */
+    private fun buscarPrecoPorNome(
+        client: CartazFacilClient?,
+        codigo: String,
+        descricaoReferencia: String
+    ): PriceLookupResult? {
+        if (client == null) return null
+        val termo = termoBuscaPorNome(descricaoReferencia) ?: return null
+        val refTokens = normDesc(descricaoReferencia).split(" ").filter { it.isNotEmpty() }.toSet()
+        if (refTokens.isEmpty()) return null
+        val candidatos = runCatching { client.searchProducts(termo, timeoutMs = 5000) }.getOrNull()
+            ?: return null
+        val ordenados = candidatos.distinctBy { it.id }
+            .mapNotNull { produto ->
+                val tokens = normDesc(produto.description).split(" ").filter { it.isNotEmpty() }.toSet()
+                if (tokens.isEmpty()) return@mapNotNull null
+                val score = refTokens.count { it in tokens }.toDouble() / refTokens.size
+                if (score >= 0.6) produto to score else null
+            }.sortedByDescending { it.second }
+        for ((produto, _) in ordenados.take(2)) {
+            val achado = runCatching { client.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
+            if (achado != null) return achado
+        }
+        return null
+    }
+
+    /** Termo de busca a partir da descrição: 3 primeiros tokens relevantes,
+     *  sem tamanhos (130g, 1l), sem "un/bdj/pct" e sem stopwords. */
+    private fun termoBuscaPorNome(descricao: String): String? {
+        val tokens = limparDescricao(descricao).lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { token ->
+                token.length >= 3 &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt") &&
+                    !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt)"))
+            }
+        if (tokens.size < 2) return null
+        return tokens.take(3).joinToString(" ")
     }
 
     /** Mantém a sessão ativa: a cada poucos minutos refaz o login nos dois mercados,

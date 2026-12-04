@@ -82,12 +82,12 @@ internal class CartazFacilClient(
 
     @Throws(CartazFacilException::class)
     /** Busca produtos por código de barras ou nome (para a pesquisa por nome do app). */
-    fun searchProducts(term: String): List<CartazProduct> {
+    fun searchProducts(term: String, timeoutMs: Int = TIMEOUT_MS): List<CartazProduct> {
         if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
         val clean = term.trim()
         if (clean.isEmpty()) return emptyList()
         val searchPath = "/inc/buscaProduto.php?buscaProd=${encode(clean)}&sessao="
-        val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true)
+        val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true, timeoutMs = timeoutMs)
         requireAuthenticatedResponse(search)
         return CartazFacilHtmlParser.parseProducts(search.body)
     }
@@ -107,15 +107,24 @@ internal class CartazFacilClient(
         // preço; tenta as correspondências seguintes em vez de parar na primeira.
         val candidates = orderPriceCandidates(products, cleanBarcode).take(MAX_PRICE_CANDIDATES)
         for (product in candidates) {
-            val valuesPath = "/inc/filtro_select.php?ref=valorProd&id_produto=${encode(product.id)}"
-            val values = request(valuesPath, "GET", referer = "$baseUrl/unitario.php", ajax = true)
-            // Alguns resultados antigos deixam de existir na consulta de valores; passa à próxima variação.
-            if (values.statusCode == 404) continue
-            requireAuthenticatedResponse(values)
-            val price = CartazFacilHtmlParser.parsePrices(values.body).firstOrNull()
-            if (price != null) return PriceLookupResult(cleanBarcode, product, price)
+            val found = lookupPriceForProduct(product, cleanBarcode) ?: continue
+            return found
         }
         throw PriceNotFoundException()
+    }
+
+    /** Preço de um produto já conhecido (usado pelo fallback por nome):
+     *  devolve null quando o produto não tem valor; 404 (registro antigo)
+     *  também vira null em vez de erro. */
+    fun lookupPriceForProduct(product: CartazProduct, barcode: String = product.code, timeoutMs: Int = TIMEOUT_MS): PriceLookupResult? {
+        if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
+        val valuesPath = "/inc/filtro_select.php?ref=valorProd&id_produto=${encode(product.id)}"
+        val values = request(valuesPath, "GET", referer = "$baseUrl/unitario.php", ajax = true, timeoutMs = timeoutMs)
+        // Alguns resultados antigos deixam de existir na consulta de valores.
+        if (values.statusCode == 404) return null
+        requireAuthenticatedResponse(values)
+        val price = CartazFacilHtmlParser.parsePrices(values.body).firstOrNull() ?: return null
+        return PriceLookupResult(barcode, product, price)
     }
 
     private fun requireAuthenticatedResponse(response: HttpResponse) {
@@ -139,7 +148,8 @@ internal class CartazFacilClient(
         method: String,
         body: ByteArray? = null,
         referer: String?,
-        ajax: Boolean
+        ajax: Boolean,
+        timeoutMs: Int = TIMEOUT_MS
     ): HttpResponse {
         var currentUrl = if (pathOrUrl.startsWith("http")) pathOrUrl else baseUrl.trimEnd('/') + pathOrUrl
         var currentMethod = method.uppercase(Locale.ROOT)
@@ -151,8 +161,8 @@ internal class CartazFacilClient(
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 requestMethod = currentMethod
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
+                connectTimeout = timeoutMs
+                readTimeout = timeoutMs
                 setRequestProperty("User-Agent", userAgent)
                 setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.8")
                 setRequestProperty("Accept", if (ajax) "text/html, */*; q=0.01" else "text/html,application/xhtml+xml")
