@@ -145,14 +145,6 @@ class ListaActivity : AppCompatActivity() {
         }, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-
-        // Diagnóstico: quantos itens foram lidos e quantas linhas foram
-        // montadas de fato — aparece ao abrir a lista.
-        container.post {
-            Toast.makeText(this,
-                "Lista: ${itens.size} item(ns), ${container.childCount} linha(s) na tela",
-                Toast.LENGTH_LONG).show()
-        }
     }
 
     /** Resumo e partilha ficam fixos abaixo da lista, disponíveis mesmo com muitos produtos. */
