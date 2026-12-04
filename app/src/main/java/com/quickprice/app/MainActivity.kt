@@ -802,10 +802,10 @@ class MainActivity : AppCompatActivity() {
         return try {
             val url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" +
                 java.net.URLEncoder.encode(tokens.joinToString(" "), "UTF-8") +
-                "&search_simple=1&action=process&json=1&page_size=5"
+                "&search_simple=1&action=process&json=1&page_size=3&fields=product_name,image_front_url"
             val resp = org.jsoup.Jsoup.connect(url)
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(9000)
+                .timeout(4000)
                 .ignoreContentType(true)
                 .execute()
             val arr = org.json.JSONObject(resp.body()).optJSONArray("products") ?: return null
@@ -820,7 +820,7 @@ class MainActivity : AppCompatActivity() {
                 val score = tokens.count { it in nomeNorm }.toDouble() / tokens.size
                 if (score > melhorScore) { melhorScore = score; melhorUrl = img }
             }
-            if (melhorScore >= 0.5) melhorUrl else null
+            if (melhorScore >= 0.5) ImageUrl.otimizar(melhorUrl, ImageUrl.LARGURA_DETALHE) else null
         } catch (e: Exception) { null }
     }
 
@@ -849,7 +849,7 @@ class MainActivity : AppCompatActivity() {
             val json = org.json.JSONObject(resp.body())
             if (json.optInt("status") == 1) {
                 val img = json.optJSONObject("product")?.optString("image_front_url")
-                if (!img.isNullOrEmpty()) versaoRapida(img) else null
+                if (!img.isNullOrEmpty()) ImageUrl.otimizar(img, ImageUrl.LARGURA_DETALHE) else null
             } else null
         } catch (_: Exception) {
             null
@@ -858,7 +858,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Troca a imagem .400.jpg (lenta, 26 KB) pela .200.jpg (rapida, 8 KB). */
     private fun versaoRapida(url: String): String =
-        url.replace(".400.jpg", ".200.jpg")
+        ImageUrl.versaoRapida(url)
 
     /** BeepScan: foto do produto por código de barras (timeout 1.0s). */
     private fun buscarImagemBeep(codigoBarras: String): String? {
@@ -868,7 +868,7 @@ class MainActivity : AppCompatActivity() {
                 .timeout(2500)
                 .get()
             val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
-            if (ogImg?.startsWith("http") == true) ogImg
+            val bruta = if (ogImg?.startsWith("http") == true) ogImg
             else {
                 document.select("img[src]")
                     .map { it.attr("abs:src") }
@@ -878,6 +878,7 @@ class MainActivity : AppCompatActivity() {
                                 !it.contains("logo", ignoreCase = true)
                     }
             }
+            ImageUrl.otimizar(bruta, ImageUrl.LARGURA_DETALHE)
         } catch (_: Exception) {
             null
         }
@@ -961,6 +962,9 @@ class MainActivity : AppCompatActivity() {
             diskCachePolicy(CachePolicy.ENABLED)
         }
         imgProduto.load(model) {
+            // Decodifica no máximo em 600px: a transformação Netflix rodava
+            // sobre o bitmap original e triplicava o trabalho por foto.
+            size(600, 600)
             scale(Scale.FIT)
             transformations(NetflixEdgeTransformation())
             error(R.drawable.ic_placeholder_box)

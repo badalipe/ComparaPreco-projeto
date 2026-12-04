@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import coil.load
 import coil.request.CachePolicy
 import org.jsoup.Jsoup
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.Locale
 
@@ -26,7 +27,9 @@ class ListaActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var container: LinearLayout
     private lateinit var footer: LinearLayout
-    private val imgPool = Executors.newSingleThreadExecutor()
+    // Antes era 1 thread só: cada linha da lista esperava a anterior
+    // (até 41s no pior caso). Com 4 threads, 4 thumbs carregam juntas.
+    private val imgPool = Executors.newFixedThreadPool(4)
     private val cacheImg = HashMap<String, String?>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -264,8 +267,12 @@ class ListaActivity : AppCompatActivity() {
     }
 
     private fun carregarImagem(img: ImageView, barcode: String, urlSalva: String) {
-        if (urlSalva.isNotEmpty()) {
-            img.load(urlSalva) {
+        // URL já salva: otimiza (wsrv.nl, 200px, WebP) e pede só 104px,
+        // que é o dobro dos 52dp da thumb — antes carregava o original.
+        val otimizadaSalva = ImageUrl.otimizar(urlSalva, ImageUrl.LARGURA_LISTA)
+        if (!otimizadaSalva.isNullOrEmpty()) {
+            img.load(otimizadaSalva) {
+                size(104, 104)
                 placeholder(R.drawable.ic_placeholder_box)
                 error(R.drawable.ic_placeholder_box)
                 memoryCachePolicy(CachePolicy.ENABLED)
@@ -277,6 +284,7 @@ class ListaActivity : AppCompatActivity() {
         if (barcode.isEmpty()) return
         cacheImg[barcode]?.let {
             if (it.isNotEmpty()) img.load(it) {
+                size(104, 104)
                 placeholder(R.drawable.ic_placeholder_box)
                 error(R.drawable.ic_placeholder_box)
                 memoryCachePolicy(CachePolicy.ENABLED)
@@ -285,40 +293,27 @@ class ListaActivity : AppCompatActivity() {
             return
         }
         imgPool.execute {
+            // ANTES: OFF sequencial (8s) e depois BeepScan 3x (10s + 1,5s
+            // de espera entre tentativas) = até 41s por item, numa fila
+            // de 1 thread só. AGORA: OFF + Beep em paralelo, 1ª foto
+            // vence em até 2,5s, sem repetição.
+            val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOffLista(barcode) })
+            val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeepLista(barcode) })
             var url = ""
-            // 1) Open Food Facts (API oficial)
-            try {
-                val resp = Jsoup.connect("https://world.openfoodfacts.org/api/v2/product/$barcode.json")
-                    .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                    .timeout(8000)
-                    .ignoreContentType(true)
-                    .execute()
-                val json = org.json.JSONObject(resp.body())
-                if (json.optInt("status") == 1) {
-                    val img = json.optJSONObject("product")?.optString("image_front_url")
-                    if (!img.isNullOrEmpty()) url = img
-                }
-            } catch (e: Exception) { }
-            // 2) Fallback: BeepScan (com tentativas)
-            if (url.isEmpty()) {
-                repeat(3) { tentativa ->
-                    if (url.isEmpty()) {
-                        if (tentativa > 0) try { Thread.sleep(1500) } catch (_: Exception) {}
-                        url = try {
-                            val doc = Jsoup.connect("https://www.beepscan.com/barcode/$barcode")
-                                .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                                .timeout(10000)
-                                .get()
-                            doc.selectFirst("meta[property=og:image]")?.attr("abs:content")
-                                ?.takeIf { it.startsWith("http") } ?: ""
-                        } catch (e: Exception) { "" }
-                    }
-                }
+            val deadline = android.os.SystemClock.elapsedRealtime() + 2500
+            while (android.os.SystemClock.elapsedRealtime() < deadline) {
+                val beepResult = if (beepFuture.isDone) beepFuture.join() else null
+                if (!beepResult.isNullOrEmpty()) { url = beepResult; break }
+                val offResult = if (offFuture.isDone) offFuture.join() else null
+                if (!offResult.isNullOrEmpty()) { url = offResult; break }
+                if (beepFuture.isDone && offFuture.isDone) break
+                try { Thread.sleep(50) } catch (_: InterruptedException) {}
             }
             if (url.isNotEmpty()) {
                 cacheImg[barcode] = url
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) img.load(url) {
+                        size(104, 104)
                         placeholder(R.drawable.ic_placeholder_box)
                         error(R.drawable.ic_placeholder_box)
                         memoryCachePolicy(CachePolicy.ENABLED)
@@ -327,6 +322,37 @@ class ListaActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** OFF na lista: ?fields= (186 B vs 24 KB), timeout 3s, .200.jpg + wsrv.nl. */
+    private fun buscarImagemOffLista(barcode: String): String? {
+        return try {
+            val resp = Jsoup.connect("https://world.openfoodfacts.org/api/v2/product/$barcode?fields=image_front_url,status")
+                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                .timeout(3000)
+                .ignoreContentType(true)
+                .execute()
+            val json = org.json.JSONObject(resp.body())
+            if (json.optInt("status") == 1) {
+                val img = json.optJSONObject("product")?.optString("image_front_url")
+                ImageUrl.otimizar(img, ImageUrl.LARGURA_LISTA)
+            } else null
+        } catch (_: Exception) { null }
+    }
+
+    /** BeepScan na lista: 1 tentativa só, timeout 2,5s, .200.jpg + wsrv.nl. */
+    private fun buscarImagemBeepLista(barcode: String): String? {
+        return try {
+            val doc = Jsoup.connect("https://www.beepscan.com/barcode/$barcode")
+                .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                .timeout(2500)
+                .get()
+            val bruta = doc.selectFirst("meta[property=og:image]")?.attr("abs:content")
+                ?.takeIf { it.startsWith("http") }
+                ?: doc.select("img[src]").map { it.attr("abs:src") }
+                    .firstOrNull { it.startsWith("http") && !it.endsWith(".svg", ignoreCase = true) && !it.contains("logo", ignoreCase = true) }
+            ImageUrl.otimizar(bruta, ImageUrl.LARGURA_LISTA)
+        } catch (_: Exception) { null }
     }
 
     /** Monta o texto da lista e abre o compartilhamento (WhatsApp). */
