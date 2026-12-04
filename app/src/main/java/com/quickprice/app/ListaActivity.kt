@@ -28,10 +28,6 @@ class ListaActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var container: LinearLayout
-    private lateinit var txtTitulo: TextView
-    private lateinit var txtVazio: TextView
-    private lateinit var totaisView: LinearLayout
-    private lateinit var btnLimpar: Button
     private lateinit var footer: LinearLayout
     // Antes era 1 thread só: cada linha da lista esperava a anterior
     // (até 41s no pior caso). Com 4 threads, 4 thumbs carregam juntas.
@@ -48,29 +44,14 @@ class ListaActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF0A0F1F.toInt())
         }
-        txtTitulo = TextView(this).apply {
-            text = "🛒 LISTA DE COMPRAS"
-            setTextColor(0xFF8FA3FF.toInt())
-            textSize = 13f
-            setPadding(dp(20), dp(24), dp(20), dp(8))
-        }
-        root.addView(txtTitulo)
-
-        txtVazio = TextView(this).apply {
-            text = "\nNenhum item salvo ainda.\n\nEscaneie um produto e toque no\ncarrinho verde para salvar."
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setPadding(dp(20), 0, dp(20), dp(20))
-            visibility = View.GONE
-        }
-        root.addView(txtVazio)
-
-        // Linhas montadas direto num ScrollView (como era antes do PR #2):
-        // o RecyclerView não estava pintando as linhas nesse aparelho —
-        // o botão marcava Lista (4) e a tela abria azul e vazia, sem nem
-        // o texto de lista vazia. Montar as linhas direto elimina o
-        // RecyclerView como ponto de falha; as fotos continuam rápidas
-        // (thumbs 104px via wsrv.nl + 4 threads), que era o ganho real.
+        // Estrutura de antes do PR #2 (quando a lista funcionava): tudo
+        // dentro de um só container num ScrollView — título, linhas,
+        // totais e botão limpar. Na v2.9, com título e totais fora do
+        // container e um divisor #2E3A66 separado, a tela abria azul e
+        // vazia mesmo com o título marcando (1): a leitura funciona, a
+        // montagem não aparecia. Volta a estrutura que funcionava; as
+        // linhas usam os mesmos criarLinhaViews/bindLinha/carregarImagem
+        // de agora, com foto rápida e WhatsApp direto mantidos.
         scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
@@ -80,28 +61,10 @@ class ListaActivity : AppCompatActivity() {
         }
         container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), 0, dp(20), dp(20))
+            setPadding(dp(20), dp(24), dp(20), dp(20))
         }
         scroll.addView(container)
         root.addView(scroll)
-
-        totaisView = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-        }
-        root.addView(totaisView)
-
-        btnLimpar = Button(this).apply {
-            text = "🗑 Limpar lista"
-            setOnClickListener {
-                store.limpar()
-                montar()
-                Toast.makeText(this@ListaActivity, "Lista limpa.", Toast.LENGTH_SHORT).show()
-            }
-        }
-        root.addView(btnLimpar, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(dp(20), dp(4), dp(20), dp(12)) })
 
         footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -131,43 +94,64 @@ class ListaActivity : AppCompatActivity() {
     }
 
     private fun montar() {
-        footer.removeAllViews()
         container.removeAllViews()
+        footer.removeAllViews()
         val itens = store.todos()
-        // A quantidade no título: se as linhas não aparecerem, o número
-        // diz na hora se o problema é a leitura (0) ou a montagem (4).
-        txtTitulo.text = "🛒 LISTA DE COMPRAS (${itens.size})"
         montarFooter(itens)
 
+        // A quantidade no título: se as linhas não aparecerem, o número
+        // diz na hora se o problema é a leitura (0) ou a montagem (1).
+        container.addView(TextView(this).apply {
+            text = "🛒 LISTA DE COMPRAS (${itens.size})"
+            setTextColor(0xFF8FA3FF.toInt())
+            textSize = 13f
+            setPadding(0, 0, 0, dp(8))
+        })
+
         if (itens.isEmpty()) {
-            txtVazio.visibility = View.VISIBLE
-            scroll.visibility = View.GONE
-            totaisView.removeAllViews()
-            btnLimpar.visibility = View.GONE
+            container.addView(TextView(this).apply {
+                text = "\nNenhum item salvo ainda.\n\nEscaneie um produto e toque no\ncarrinho verde para salvar."
+                setTextColor(Color.WHITE)
+                textSize = 16f
+            })
             return
         }
-        txtVazio.visibility = View.GONE
-        scroll.visibility = View.VISIBLE
-        btnLimpar.visibility = View.VISIBLE
         itens.forEachIndexed { index, item ->
             val views = criarLinhaViews()
             bindLinha(views, item, index)
             container.addView(views.root)
         }
 
-        totaisView.removeAllViews()
-        totaisView.addView(divisor())
         val porMercado = LinkedHashMap<String, Double>()
         itens.forEach {
             val chave = it.mercado
             porMercado[chave] = (porMercado[chave] ?: 0.0) + it.precoValor * it.quantidade
         }
         porMercado.forEach { (mercado, total) ->
-            totaisView.addView(TextView(this).apply {
+            container.addView(TextView(this).apply {
                 text = "Gastar no $mercado: ${moeda(total)}"
                 setTextColor(Color.WHITE)
                 textSize = 16f
             })
+        }
+
+        container.addView(Button(this).apply {
+            text = "🗑 Limpar lista"
+            setOnClickListener {
+                store.limpar()
+                montar()
+                Toast.makeText(this@ListaActivity, "Lista limpa.", Toast.LENGTH_SHORT).show()
+            }
+        }, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        // Diagnóstico: quantos itens foram lidos e quantas linhas foram
+        // montadas de fato — aparece ao abrir a lista.
+        container.post {
+            Toast.makeText(this,
+                "Lista: ${itens.size} item(ns), ${container.childCount} linha(s) na tela",
+                Toast.LENGTH_LONG).show()
         }
     }
 
@@ -532,12 +516,6 @@ class ListaActivity : AppCompatActivity() {
             if (p.length <= 2 && p !in listOf("kg", "ml", "cx")) p
             else p.replaceFirstChar { it.uppercase() }
         }
-
-    private fun divisor(): android.view.View {
-        val v = android.view.View(this)
-        v.setBackgroundColor(0xFF2E3A66.toInt())
-        return v
-    }
 
     private fun moeda(v: Double): String = String.format(Locale("pt", "BR"), "R$ %.2f", v)
 
