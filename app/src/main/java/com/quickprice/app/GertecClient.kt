@@ -113,25 +113,34 @@ internal object GertecClient {
             val reader = BufferedReader(
                 InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)
             )
-            val line = reader.readLine() ?: return GertecOutcome.TransportFailure
-            val cleaned = cleanGertecResponse(line)
-            if (cleaned == "#nfound") return GertecOutcome.NotFound
-            val parsed = parseGertecResponse(line) ?: return GertecOutcome.TransportFailure
-            GertecOutcome.Found(
-                PriceLookupResult(
-                    barcode = ean,
-                    product = CartazProduct(
-                        id = "gertec:$ean",
-                        code = ean,
-                        description = parsed.description
-                    ),
-                    price = CartazPrice(
-                        amount = parsed.amount,
-                        display = parsed.display,
-                        effectiveDate = null
+            // O servidor pode mandar o greeting ("#ok#alwayslive") numa
+            // linha própria antes da resposta, ou colado nela na mesma
+            // linha: lê até achar uma linha com resposta interpretável
+            // (no máximo 3; o timeout de leitura limita a espera).
+            // Linhas só com greeting ou keepalive ("#live?") são ignoradas.
+            repeat(3) {
+                val line = reader.readLine() ?: return GertecOutcome.TransportFailure
+                val cleaned = cleanGertecResponse(line)
+                if (cleaned.isEmpty()) return@repeat
+                if (cleaned == "#nfound") return GertecOutcome.NotFound
+                val parsed = parseGertecResponse(line) ?: return@repeat
+                return GertecOutcome.Found(
+                    PriceLookupResult(
+                        barcode = ean,
+                        product = CartazProduct(
+                            id = "gertec:$ean",
+                            code = ean,
+                            description = parsed.description
+                        ),
+                        price = CartazPrice(
+                            amount = parsed.amount,
+                            display = parsed.display,
+                            effectiveDate = null
+                        )
                     )
                 )
-            )
+            }
+            return GertecOutcome.TransportFailure
         } catch (_: IOException) {
             GertecOutcome.TransportFailure
         } finally {
@@ -145,14 +154,14 @@ internal object GertecClient {
         data object TransportFailure : GertecOutcome
     }
 
-    companion object {
-        const val HOST = "10.10.56.103"
-        const val PORT = 6500
-        const val CONNECT_TIMEOUT_MS = 2000
-        const val READ_TIMEOUT_MS = 2000
-        // Após uma falha de transporte (timeout, sem rota, resposta
-        // inválida), não tenta de novo por 5 minutos: fora da loja
-        // cada consulta pagaria 2 s de timeout à toa.
-        const val COOLDOWN_MS = 5 * 60 * 1000L
-    }
+    // Constantes do servidor (membros do object — `companion` não
+    // existe em object standalone e quebrava a compilação).
+    private const val HOST = "10.10.56.103"
+    private const val PORT = 6500
+    private const val CONNECT_TIMEOUT_MS = 2000
+    private const val READ_TIMEOUT_MS = 2000
+    // Após uma falha de transporte (timeout, sem rota, resposta
+    // inválida), não tenta de novo por 5 minutos: fora da loja
+    // cada consulta pagaria 2 s de timeout à toa.
+    private const val COOLDOWN_MS = 5 * 60 * 1000L
 }
