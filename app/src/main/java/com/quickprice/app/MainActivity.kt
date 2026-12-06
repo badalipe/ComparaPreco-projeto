@@ -536,6 +536,13 @@ class MainActivity : AppCompatActivity() {
      * faz login de novo e repete a consulta automaticamente.
      */
     private fun consultarSeguro(client: CartazFacilClient?, cfg: MercadoConfig, codigo: String): Result<PriceLookupResult> {
+        // Redemarket: dentro da loja, tenta primeiro o servidor Gertec do
+        // terminal de consulta de preço (TCP 10.10.56.103:6500) — sem login
+        // e sem sessão que expira. Null = fora da loja ou qualquer falha:
+        // cai no Cartaz Fácil, como antes, sem mudar nada no fluxo.
+        if (cfg.baseUrl.contains("rmarket", ignoreCase = true)) {
+            GertecClient.lookupPrice(applicationContext, codigo)?.let { return Result.success(it) }
+        }
         if (client == null) return Result.failure(RuntimeException("Mercado não conectado"))
         val r1 = runCatching { client.lookupPrice(codigo) }
         val err = r1.exceptionOrNull()
