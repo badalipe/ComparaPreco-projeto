@@ -220,8 +220,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text=""
-                        android:textColor="#FBBF24"
-                        android:textSize="14sp"
+                        android:textColor="#FF5252"
+                        android:textSize="16sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -298,8 +298,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text=""
-                        android:textColor="#FBBF24"
-                        android:textSize="14sp"
+                        android:textColor="#FF5252"
+                        android:textSize="16sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
