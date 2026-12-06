@@ -104,6 +104,11 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile private var clientA: CartazFacilClient? = null
     @Volatile private var clientB: CartazFacilClient? = null
+    // Última tentativa de reconexão por mercado (ver reconectarMercado):
+    // sem o intervalo, cada consulta com o mercado fora custaria
+    // segundos tentando logar de novo.
+    @Volatile private var ultimaReconexaoA = 0L
+    @Volatile private var ultimaReconexaoB = 0L
     @Volatile private var busyLogin = false
     @Volatile private var imagemToken = 0
     @Volatile private var imageLookupFuture: Future<*>? = null
@@ -347,7 +352,12 @@ class MainActivity : AppCompatActivity() {
         val ca = clientA
         val cb = clientB
         if (ca == null && cb == null) {
-            Toast.makeText(this, "Nenhum mercado conectado.", Toast.LENGTH_SHORT).show()
+            // Os dois logins falharam na abertura do app (ex.: sem
+            // internet na hora): tenta conectar de novo em background,
+            // em vez de só avisar e deixar os dois mercados mortos
+            // até o app ser fechado e reaberto.
+            conectarTudo()
+            Toast.makeText(this, "Reconectando aos mercados, tente de novo em instantes.", Toast.LENGTH_SHORT).show()
             return
         }
         txtStatus.text = "Consultando \"$limpo\" nos dois mercados..."
@@ -375,7 +385,10 @@ class MainActivity : AppCompatActivity() {
             // mercado não achou pelo código mas o outro achou, tenta achar
             // o produto no mercado que falhou buscando pelo nome. Sem isso,
             // produto cadastrado sem o EAN aparecia como "Não encontrado".
-            .thenApply { (resA, resB) -> aplicarFallbackPorNome(limpo, ca, cb, resA, resB) }
+            // Os clientes são lidos na hora (não os capturados no início
+            // da consulta): um mercado reconectado durante a consulta
+            // passa a valer também para o fallback por nome.
+            .thenApply { (resA, resB) -> aplicarFallbackPorNome(limpo, clientA, clientB, resA, resB) }
             .whenComplete { resultados, erro ->
                 runOnUiThread {
                     if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
@@ -411,17 +424,24 @@ class MainActivity : AppCompatActivity() {
         val ca = clientA
         val cb = clientB
         if (ca == null && cb == null) {
-            Toast.makeText(this, "Nenhum mercado conectado.", Toast.LENGTH_SHORT).show()
+            // Mesmo caso da consulta por código: os dois logins falharam
+            // na abertura — tenta conectar de novo em background.
+            conectarTudo()
+            Toast.makeText(this, "Reconectando aos mercados, tente de novo em instantes.", Toast.LENGTH_SHORT).show()
             return
         }
         txtStatus.text = "Buscando produtos do setor nos dois mercados..."
         pool.execute {
+            // Resolve os clientes aqui (não os capturados no início): um
+            // mercado reconectado durante a busca passa a valer nela.
+            val ca2 = clientA ?: reconectarMercado(store.mercadoA()).getOrNull()
+            val cb2 = clientB ?: reconectarMercado(store.mercadoB()).getOrNull()
             val achados = LinkedHashMap<String, String>() // código -> descrição
             for (termo in termos) {
                 if (achados.size >= 40) break
-                ca?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
+                ca2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
                     ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
-                cb?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
+                cb2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
                     ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
             }
             runOnUiThread {
@@ -532,6 +552,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Recria o cliente de um mercado cujo login falhou na abertura do app
+     * (ex.: sem internet na hora, servidor lento) — sem isso, o mercado
+     * ficava "não conectado" até o app ser fechado e reaberto (foi o caso
+     * da Heineken 473ml no Redemarket: o Carlão funcionava na mesma
+     * consulta porque o cliente dele tinha logado com sucesso).
+     *
+     * Throttle de 1 minuto por mercado: sem ele, cada consulta com o
+     * mercado fora custaria segundos tentando logar de novo. Quando o
+     * login falha, o erro real volta junto (ex.: senha recusada), em vez
+     * do genérico "não conectado".
+     */
+    private fun reconectarMercado(cfg: MercadoConfig): Result<CartazFacilClient> {
+        val ehB = cfg.baseUrl.contains("rmarket", ignoreCase = true)
+        val atual = if (ehB) clientB else clientA
+        if (atual != null) return Result.success(atual)
+        val agora = System.currentTimeMillis()
+        val ultima = if (ehB) ultimaReconexaoB else ultimaReconexaoA
+        if (agora - ultima < RECONEXAO_INTERVALO_MS) {
+            return Result.failure(RuntimeException("Mercado não conectado"))
+        }
+        if (ehB) ultimaReconexaoB = agora else ultimaReconexaoA = agora
+        return runCatching {
+            CartazFacilClient(userAgent, cfg.baseUrl).also { it.login(cfg.usuario, cfg.senha) }
+        }.onSuccess { novo ->
+            if (ehB) clientB = novo else clientA = novo
+        }
+    }
+
+    /**
      * Consulta com reconexão: se a sessão caiu (outro funcionário logou em outro PC),
      * faz login de novo e repete a consulta automaticamente.
      */
@@ -543,12 +592,20 @@ class MainActivity : AppCompatActivity() {
         if (cfg.baseUrl.contains("rmarket", ignoreCase = true)) {
             GertecClient.lookupPrice(applicationContext, codigo)?.let { return Result.success(it) }
         }
-        if (client == null) return Result.failure(RuntimeException("Mercado não conectado"))
-        val r1 = runCatching { client.lookupPrice(codigo) }
+        // Sem cliente, o mercado está "não conectado" desde a abertura do
+        // app — tenta reconectar agora, em vez de falhar até reabrir o app.
+        val cliente = client
+            ?: reconectarMercado(cfg).getOrElse { return Result.failure(it) }
+        val r1 = runCatching { cliente.lookupPrice(codigo) }
         val err = r1.exceptionOrNull()
         if (err is CartazLoginException) {
-            val relogin = runCatching { client.login(cfg.usuario, cfg.senha) }
-            return if (relogin.isSuccess) runCatching { client.lookupPrice(codigo) } else r1
+            val relogin = runCatching { cliente.login(cfg.usuario, cfg.senha) }
+            // Se o relogin falhar, mostra o motivo real (ex.: senha
+            // recusada) em vez do erro original da sessão expirada.
+            if (relogin.isFailure) {
+                return Result.failure(relogin.exceptionOrNull() ?: err)
+            }
+            return runCatching { cliente.lookupPrice(codigo) }
         }
         if (err !is CartazTransientException && err !is java.io.IOException) return r1
         try {
@@ -557,7 +614,7 @@ class MainActivity : AppCompatActivity() {
             Thread.currentThread().interrupt()
             return r1
         }
-        return runCatching { client.lookupPrice(codigo) }
+        return runCatching { cliente.lookupPrice(codigo) }
     }
 
     /**
@@ -1318,6 +1375,9 @@ class MainActivity : AppCompatActivity() {
         r.getOrNull() != null -> "R$ ${r.getOrNull()!!.price.display}"
         r.exceptionOrNull() is ProductNotFoundException -> "Não encontrado"
         r.exceptionOrNull() is AmbiguousProductException -> "Mais de um produto"
+        // Senha recusada não é "sessão expirada": o usuário precisa saber
+        // que é o login que está errado (conferir em Ajustes).
+        r.exceptionOrNull() is CartazBadCredentialsException -> "Login recusado"
         r.exceptionOrNull() is CartazLoginException -> "Sessão expirou"
         else -> {
             val msg = r.exceptionOrNull()?.message ?: "sem detalhes"
@@ -1727,5 +1787,8 @@ class MainActivity : AppCompatActivity() {
         // Sem nenhum byte novo por 20 s, a leitura do download estoura
         // (readTimeout) e cai no retry automático.
         private const val DOWNLOAD_READ_TIMEOUT_MS = 20_000L
+        // Intervalo mínimo entre tentativas de reconectar um mercado cujo
+        // login falhou na abertura do app (ver reconectarMercado).
+        private const val RECONEXAO_INTERVALO_MS = 60_000L
     }
 }
