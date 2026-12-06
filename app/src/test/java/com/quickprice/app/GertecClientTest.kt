@@ -13,7 +13,7 @@ class GertecClientTest {
 
         assertEquals("IOG CHAMYTO 1+1 130G", parsed?.description)
         assertEquals(BigDecimal("5.99"), parsed?.amount)
-        assertEquals("R$ 5,99", parsed?.display)
+        assertEquals("5,99", parsed?.display)
     }
 
     @Test
@@ -22,7 +22,7 @@ class GertecClientTest {
 
         assertEquals("IOG CHAMYTO 1+1 130G", parsed?.description)
         assertEquals(BigDecimal("5.99"), parsed?.amount)
-        assertEquals("R$ 5,99", parsed?.display)
+        assertEquals("5,99", parsed?.display)
     }
 
     @Test
@@ -41,7 +41,7 @@ class GertecClientTest {
 
         assertEquals("ARROZ TIO JOAO 5KG", parsed?.description)
         assertEquals(BigDecimal("31.99"), parsed?.amount)
-        assertEquals("R$ 31,99", parsed?.display)
+        assertEquals("31,99", parsed?.display)
     }
 
     @Test
@@ -50,7 +50,7 @@ class GertecClientTest {
 
         assertEquals("ACUCAR UNIAO 1KG", parsed?.description)
         assertEquals(BigDecimal("1234.56"), parsed?.amount)
-        assertEquals("R$ 1.234,56", parsed?.display)
+        assertEquals("1.234,56", parsed?.display)
     }
 
     @Test

@@ -41,7 +41,10 @@ internal fun parseGertecResponse(raw: String): GertecParsed? {
     // Preço no formato brasileiro: "R$ 1.234,56" -> 1234.56.
     val amount = priceText.replace("R$", "").replace(" ", "").replace(".", "")
         .replace(",", ".").toBigDecimalOrNull() ?: return null
-    return GertecParsed(description = description, amount = amount, display = priceText)
+    // display sem o "R$": a UI sempre prefixa "R$ " (igual ao Cartaz,
+    // cujo display é só o número) — senão aparece "R$ R$ 49,99".
+    val display = priceText.replace("R$", "").trim()
+    return GertecParsed(description = description, amount = amount, display = display)
 }
 
 /**
