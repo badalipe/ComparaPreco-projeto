@@ -72,8 +72,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nomeB: TextView
     private lateinit var precoA: TextView
     private lateinit var precoB: TextView
-    private lateinit var plusA: TextView
-    private lateinit var plusB: TextView
+    private lateinit var tagPlusA: LinearLayout
+    private lateinit var tagPlusB: LinearLayout
+    private lateinit var cheioA: TextView
+    private lateinit var cheioB: TextView
+    private lateinit var valorPlusA: TextView
+    private lateinit var valorPlusB: TextView
     private lateinit var seloA: TextView
     private lateinit var seloB: TextView
     private lateinit var logoA: ImageView
@@ -167,8 +171,12 @@ class MainActivity : AppCompatActivity() {
         nomeB = findViewById(R.id.nomeB)
         precoA = findViewById(R.id.precoA)
         precoB = findViewById(R.id.precoB)
-        plusA = findViewById(R.id.plusA)
-        plusB = findViewById(R.id.plusB)
+        tagPlusA = findViewById(R.id.tagPlusA)
+        tagPlusB = findViewById(R.id.tagPlusB)
+        cheioA = findViewById(R.id.cheioA)
+        cheioB = findViewById(R.id.cheioB)
+        valorPlusA = findViewById(R.id.valorPlusA)
+        valorPlusB = findViewById(R.id.valorPlusB)
         seloA = findViewById(R.id.seloA)
         seloB = findViewById(R.id.seloB)
         logoA = findViewById(R.id.logoA)
@@ -320,10 +328,10 @@ class MainActivity : AppCompatActivity() {
             textView.setBackgroundResource(R.drawable.bg_skeleton)
             iniciarSkeleton(textView)
         }
-        // A linha do Plus é do produto anterior: esconde até o novo
+        // A etiqueta Plus é do produto anterior: esconde até o novo
         // resultado chegar (mostrarResultado decide se mostra de novo).
-        plusA.visibility = View.GONE
-        plusB.visibility = View.GONE
+        tagPlusA.visibility = View.GONE
+        tagPlusB.visibility = View.GONE
     }
 
     private fun pararSkeletonDados() {
@@ -871,12 +879,12 @@ class MainActivity : AppCompatActivity() {
         // Ordena: o MENOR preço sempre fica em cima. A ordenação, o
         // selo e a diferença usam o PREÇO CHEIO: o Plus é condicional
         // a ser cliente do clube, então é só exibição.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusTxt: String?)
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?)
         val itens = listOf(
             Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
-                okA?.price?.plus?.let { "Plus: R$ ${it.display}" }),
+                okA?.price?.plus?.let { "R$ ${it.display}" }),
             Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
-                okB?.price?.plus?.let { "Plus: R$ ${it.display}" })
+                okB?.price?.plus?.let { "R$ ${it.display}" })
         ).sortedWith(compareBy({ it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
 
         val top = itens[0]
@@ -884,14 +892,30 @@ class MainActivity : AppCompatActivity() {
         val soUm = (precoValA != null) != (precoValB != null)
 
         nomeA.text = top.nome
-        precoA.text = top.precoTxt
-        precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
-        plusA.text = top.plusTxt ?: ""
-        plusA.visibility = if (top.plusTxt != null) View.VISIBLE else View.GONE
+        if (top.plusValor != null) {
+            // Com Plus: a etiqueta horizontal (modelo da gôndola) substitui
+            // a linha do preço cheio — cheio na caixa vermelha, Plus na preta.
+            precoA.visibility = View.GONE
+            tagPlusA.visibility = View.VISIBLE
+            cheioA.text = top.precoTxt
+            valorPlusA.text = top.plusValor
+        } else {
+            precoA.visibility = View.VISIBLE
+            tagPlusA.visibility = View.GONE
+            precoA.text = top.precoTxt
+            precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
+        }
         nomeB.text = bottom.nome
-        precoB.text = bottom.precoTxt
-        plusB.text = bottom.plusTxt ?: ""
-        plusB.visibility = if (bottom.plusTxt != null) View.VISIBLE else View.GONE
+        if (bottom.plusValor != null) {
+            precoB.visibility = View.GONE
+            tagPlusB.visibility = View.VISIBLE
+            cheioB.text = bottom.precoTxt
+            valorPlusB.text = bottom.plusValor
+        } else {
+            precoB.visibility = View.VISIBLE
+            tagPlusB.visibility = View.GONE
+            precoB.text = bottom.precoTxt
+        }
 
         // A logo acompanha o mercado (não o cartão)
         val urlTop = if (itens[0].nome == ma.nome) ma.baseUrl else mb.baseUrl
