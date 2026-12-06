@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Consulta Gertec: saber se está no Wi-Fi da loja antes de tentar o servidor interno -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Atualização forçada: instalar o APK baixado pelo próprio app -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
