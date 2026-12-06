@@ -1089,6 +1089,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Open Products Facts: mesma API da OFF, para produtos NAO alimenticios
+     *  (limpeza, higiene, cosmeticos) — 3a fonte de foto. A OFF e so comida:
+     *  o Omo 500g (EAN 7891038001205) nao existe nela nem no BeepScan, e a
+     *  OPF e a base que cobre essa categoria. Validado 05/12/2026: a busca
+     *  por "omo" na OPF devolve produtos com image_front_url (ex.: Omo
+     *  Lessive Liquide). Mesmo formato de resposta da OFF, mesmo timeout. */
+    private fun buscarImagemOPF(codigoBarras: String): String? {
+        return try {
+            val resp = org.jsoup.Jsoup
+                .connect("https://world.openproductsfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,status")
+                .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
+                .timeout(3000)
+                .ignoreContentType(true)
+                .execute()
+            val json = org.json.JSONObject(resp.body())
+            if (json.optInt("status") == 1) {
+                val img = json.optJSONObject("product")?.optString("image_front_url")
+                if (!img.isNullOrEmpty()) ImageUrl.otimizar(img, ImageUrl.LARGURA_DETALHE) else null
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Troca a imagem .400.jpg (lenta, 26 KB) pela .200.jpg (rapida, 8 KB). */
     private fun versaoRapida(url: String): String =
         ImageUrl.versaoRapida(url)
@@ -1117,7 +1141,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Foto do produto: OFF + BeepScan em paralelo. A 1ª foto real é exibida na hora. */
+    /** Foto do produto: OFF + OPF + BeepScan em paralelo. A 1ª foto real é exibida na hora. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         val token = ++imagemToken
         imagemPreEmAndamento = true
@@ -1132,7 +1156,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        // Sem EAN válido não há como buscar a foto: OFF e BeepScan são
+        // Sem EAN válido não há como buscar a foto: OFF, OPF e BeepScan são
         // por código de barras, e o código interno do mercado não é um
         // EAN — o BeepScan devolve a foto de outro produto qualquer para
         // ele (o código 28040, da Chandelle, vira "manteiga" lá). É o que
@@ -1145,7 +1169,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
             return
         }
-        // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
+        // Falha recente (OFF + OPF + Beep não acharam foto há menos de 24 h):
         // não re-executa a busca para descobrir o mesmo. Antes cada
         // novo scan do produto pagava os 2,5 s de novo.
         if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras)) ||
@@ -1156,9 +1180,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOFF(codigoBarras) }, offPool)
+        val opfFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOPF(codigoBarras) }, offPool)
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Espera até 2.5s pela primeira FOTO real. BeepScan é mais rápido (~0.5s), OFF é fallback.
+        // Espera até 2.5s pela primeira FOTO real. BeepScan é mais rápido (~0.5s), OFF e OPF são fallback.
         val deadline = SystemClock.elapsedRealtime() + 2500
         while (SystemClock.elapsedRealtime() < deadline) {
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
@@ -1171,7 +1196,12 @@ class MainActivity : AppCompatActivity() {
                 finalizarImagem(token, offResult, codigoBarras, descricao)
                 return
             }
-            if (beepFuture.isDone && offFuture.isDone) break
+            val opfResult = if (opfFuture.isDone) opfFuture.join() else null
+            if (!opfResult.isNullOrEmpty()) {
+                finalizarImagem(token, opfResult, codigoBarras, descricao)
+                return
+            }
+            if (beepFuture.isDone && offFuture.isDone && opfFuture.isDone) break
             // Cancelado (novo scan): para sem esperar o prazo e sem
             // mostrar nada — o token já foi invalidado por quem cancelou.
             if (Thread.currentThread().isInterrupted) {
