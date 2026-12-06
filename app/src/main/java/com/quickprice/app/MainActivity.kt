@@ -37,10 +37,12 @@ import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.FileOutputStream
+import java.io.IOException
 import android.content.Context
-import android.content.IntentFilter
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
@@ -114,8 +116,6 @@ class MainActivity : AppCompatActivity() {
     // Atualização forçada do app (version.json no GitHub)
     private var verificacaoAtualizacaoFeita = false
     private var atualizacaoIgnoradaNestaSessao = false
-    private var updateDownloadId: Long = -1
-    private var updateReceiver: BroadcastReceiver? = null
     private var updateDialog: AlertDialog? = null
     // Tentativas de download da atualização nesta sessão (nova tentativa automática).
     private var tentativasDownloadAtualizacao = 0
@@ -875,6 +875,10 @@ class MainActivity : AppCompatActivity() {
                 // preenche ultimoItem.imagem quando ela chega.
                 else -> imageLookupFuture = imagePool.submit { buscarImagemProduto(eanImagem, descHist) }
             }
+        } else {
+            // Nenhum mercado achou o produto: limpa a foto da consulta
+            // anterior, senão ela fica na tela como se fosse deste produto.
+            mostrarImagem(null)
         }
 
 
@@ -1494,8 +1498,18 @@ class MainActivity : AppCompatActivity() {
         return File(dir, "ComparaPreco-${info.versionName}.apk")
     }
 
-    /** Baixa o APK com o DownloadManager do sistema e acompanha o
-     *  progresso na tela. Na conclusão, abre o instalador. */
+    /** Baixa o APK com o OkHttp do próprio app e acompanha o progresso
+     *  na tela. Na conclusão, abre o instalador.
+     *
+     *  ANTES o download usava o DownloadManager do sistema, que falhava
+     *  em 0% no Wi-Fi da loja ("falha de download" na barra de
+     *  notificação) sem dar motivo — o redirect do GitHub + proxy/VPN
+     *  da loja — e o retry dependia de um broadcast que nem sempre
+     *  chegava. Baixando dentro do app, o download usa o mesmo caminho
+     *  de rede que já funciona para consultar preços, segue redirects,
+     *  mostra o erro real (ex.: 404 quando o APK ainda está sendo
+     *  enviado) e aborta se ficar 20 s sem receber byte nenhum, caindo
+     *  no retry automático (até 8x, a cada 30 s). */
     private fun iniciarDownloadAtualizacao(
         info: UpdateInfo,
         txtStatus: TextView,
@@ -1503,22 +1517,10 @@ class MainActivity : AppCompatActivity() {
         btnAcao: Button,
         btnContinuar: Button
     ) {
-        cancelarReceiverAtualizacao()
         tentativasDownloadAtualizacao++
         // Apaga resto de download anterior: sem isso, um arquivo parcial
         // faria o botão "Baixar e instalar" tentar instalar um APK quebrado.
         arquivoApk(info).delete()
-        val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val req = DownloadManager.Request(Uri.parse(info.apkUrl))
-            .setTitle("ComparaPreço ${info.versionName}")
-            .setDescription("Baixando atualização...")
-            .setDestinationInExternalFilesDir(
-                this, Environment.DIRECTORY_DOWNLOADS, "ComparaPreco-${info.versionName}.apk"
-            )
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setAllowedOverMetered(true)
-            .setAllowedOverRoaming(true)
-        updateDownloadId = dm.enqueue(req)
         txtStatus.text = "Baixando atualização..."
         progresso.visibility = View.VISIBLE
         progresso.progress = 0
@@ -1526,90 +1528,72 @@ class MainActivity : AppCompatActivity() {
         // Nunca prender o usuário na tela de atualização: se o download
         // travar, ele pode continuar usando o app e instalar depois.
         btnContinuar.visibility = View.VISIBLE
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (atualizacaoIgnoradaNestaSessao) return
-                if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) != updateDownloadId) return
-                val q = DownloadManager.Query().setFilterById(updateDownloadId)
-                dm.query(q).use { c ->
-                    if (!c.moveToFirst()) return
-                    val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                        runOnUiThread { instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar) }
-                    } else if (status == DownloadManager.STATUS_FAILED) {
-                        runOnUiThread { tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar) }
-                    }
-                }
-            }
-        }
-        updateReceiver = receiver
-        // RECEIVER_NOT_EXPORTED só existe a partir do Android 13 (API 33).
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
-        }
-        // Progresso: consulta o DownloadManager a cada 500 ms. Se o
-        // download ficar sem receber nenhum byte por 20 s (pausado por
-        // falta de rede, Wi-Fi instável, etc.), o DownloadManager não
-        // avisa ninguém — a tela ficava travada no mesmo % para sempre,
-        // sem botão de saída. Detectar a trava, cancelar o download
-        // parado e cair no retry automático (até 8x, a cada 30 s).
-        var ultimoBaixado = -1L
-        var ultimoProgressoEm = System.currentTimeMillis()
         pool.execute {
-            while (updateDialog?.isShowing == true) {
-                val q = DownloadManager.Query().setFilterById(updateDownloadId)
-                var fim = false
-                var travado = false
-                dm.query(q).use { c ->
-                    if (!c.moveToFirst()) { fim = true; return@use }
-                    val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                    if (status == DownloadManager.STATUS_SUCCESSFUL ||
-                        status == DownloadManager.STATUS_FAILED
-                    ) { fim = true; return@use }
-                    val baixado = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                    val total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-                    if (baixado > ultimoBaixado) {
-                        ultimoBaixado = baixado
-                        ultimoProgressoEm = System.currentTimeMillis()
-                    } else if (System.currentTimeMillis() - ultimoProgressoEm > STALL_LIMITE_DOWNLOAD_MS) {
-                        travado = true
-                        return@use
-                    }
-                    if (status == DownloadManager.STATUS_PAUSED) {
-                        runOnUiThread {
-                            if (updateDialog?.isShowing == true) {
-                                txtStatus.text = "Download pausado, aguardando internet..."
-                            }
-                        }
-                    } else if (total > 0) {
+            val erro = baixarApkOkHttp(info, arquivoApk(info)) { baixado, total ->
+                runOnUiThread {
+                    if (updateDialog?.isShowing == true && total > 0) {
                         val pct = (baixado * 100 / total).toInt()
-                        runOnUiThread {
-                            if (updateDialog?.isShowing == true) {
-                                progresso.progress = pct
-                                txtStatus.text = "Baixando atualização... $pct%"
-                            }
-                        }
+                        progresso.progress = pct
+                        txtStatus.text = "Baixando atualização... $pct%"
                     }
-                }
-                if (fim) return@execute
-                if (travado) {
-                    dm.remove(updateDownloadId)
-                    runOnUiThread {
-                        if (updateDialog?.isShowing == true && !isFinishing) {
-                            tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar)
-                        }
-                    }
-                    return@execute
-                }
-                try {
-                    Thread.sleep(500)
-                } catch (_: InterruptedException) {
-                    return@execute
                 }
             }
+            runOnUiThread {
+                if (updateDialog?.isShowing != true || isFinishing) return@runOnUiThread
+                val arquivo = arquivoApk(info)
+                if (erro == null && arquivo.exists() && arquivo.length() > 0) {
+                    instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar)
+                } else {
+                    val motivo = erro?.message?.take(80)
+                    tentarNovamenteOuFalharDownload(info, txtStatus, progresso, btnAcao, btnContinuar, motivo)
+                }
+            }
+        }
+    }
+
+    /** Download do APK com OkHttp. Devolve null quando o arquivo foi
+     *  baixado inteiro, ou a causa da falha (ex.: "HTTP 404"). O
+     *  readTimeout de 20 s faz o papel do detector de trava de antes:
+     *  sem nenhum byte por 20 s, a leitura estoura e cai no retry. */
+    private fun baixarApkOkHttp(
+        info: UpdateInfo,
+        destino: File,
+        onProgress: (baixado: Long, total: Long) -> Unit
+    ): Throwable? {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(DOWNLOAD_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+        return try {
+            val req = Request.Builder().url(info.apkUrl)
+                .header("User-Agent", "ComparaPreco/${BuildConfig.VERSION_NAME} (atualizacao)")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return IOException("HTTP ${resp.code}")
+                val body = resp.body ?: return IOException("Resposta vazia")
+                val total = body.contentLength()
+                var baixado = 0L
+                body.byteStream().use { input ->
+                    FileOutputStream(destino).use { output ->
+                        val buf = ByteArray(32 * 1024)
+                        while (true) {
+                            val lidos = input.read(buf)
+                            if (lidos < 0) break
+                            output.write(buf, 0, lidos)
+                            baixado += lidos
+                            onProgress(baixado, total)
+                        }
+                        output.flush()
+                    }
+                }
+                if (total > 0 && baixado != total) return IOException("Download incompleto ($baixado de $total bytes)")
+                null
+            }
+        } catch (e: Exception) {
+            runCatching { destino.delete() }
+            e
         }
     }
 
@@ -1674,11 +1658,13 @@ class MainActivity : AppCompatActivity() {
         txtStatus: TextView,
         progresso: ProgressBar,
         btnAcao: Button,
-        btnContinuar: Button
+        btnContinuar: Button,
+        motivo: String? = null
     ) {
         if (tentativasDownloadAtualizacao < MAX_TENTATIVAS_DOWNLOAD && updateDialog?.isShowing == true) {
             val proxima = tentativasDownloadAtualizacao + 1
-            txtStatus.text = "O download falhou. Tentando baixar novamente em 30 segundos (tentativa $proxima de $MAX_TENTATIVAS_DOWNLOAD)..."
+            val detalhe = if (!motivo.isNullOrBlank()) " ($motivo)" else ""
+            txtStatus.text = "O download falhou$detalhe. Tentando baixar novamente em 30 segundos (tentativa $proxima de $MAX_TENTATIVAS_DOWNLOAD)..."
             progresso.visibility = View.GONE
             btnAcao.text = "Tentando baixar novamente..."
             btnAcao.isEnabled = false
@@ -1715,18 +1701,12 @@ class MainActivity : AppCompatActivity() {
         btnContinuar.visibility = View.VISIBLE
     }
 
-    private fun cancelarReceiverAtualizacao() {
-        updateReceiver?.let { runCatching { unregisterReceiver(it) } }
-        updateReceiver = null
-    }
-
     override fun onResume() {
         super.onResume()
         if (::listaStore.isInitialized) atualizarBadgeLista()
     }
 
     override fun onDestroy() {
-        cancelarReceiverAtualizacao()
         updateDialog?.dismiss()
         updateDialog = null
         cancelarBuscaImagem()
@@ -1744,7 +1724,8 @@ class MainActivity : AppCompatActivity() {
         // Download da atualização: tentativas automáticas e intervalo entre elas.
         private const val MAX_TENTATIVAS_DOWNLOAD = 8
         private const val INTERVALO_TENTATIVA_DOWNLOAD_MS = 30_000L
-        // Sem nenhum byte novo por 20 s, o download é considerado travado.
-        private const val STALL_LIMITE_DOWNLOAD_MS = 20_000L
+        // Sem nenhum byte novo por 20 s, a leitura do download estoura
+        // (readTimeout) e cai no retry automático.
+        private const val DOWNLOAD_READ_TIMEOUT_MS = 20_000L
     }
 }
