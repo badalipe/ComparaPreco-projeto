@@ -213,6 +213,17 @@
                         android:textColor="#D7DBEA"
                         android:textSize="30sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/plusA"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text=""
+                        android:textColor="#FBBF24"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -280,6 +291,17 @@
                         android:textColor="#D7DBEA"
                         android:textSize="24sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/plusB"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text=""
+                        android:textColor="#FBBF24"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

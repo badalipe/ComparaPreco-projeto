@@ -94,14 +94,14 @@ internal class CartazFacilClient(
         return CartazFacilHtmlParser.parseProducts(search.body)
     }
 
-    fun lookupPrice(barcode: String): PriceLookupResult {
+    fun lookupPrice(barcode: String, timeoutMs: Int = TIMEOUT_MS): PriceLookupResult {
         if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
         val cleanBarcode = barcode.trim()
         if (cleanBarcode.isEmpty()) throw CartazFacilException("O leitor não retornou um código de barras.")
 
         // A opção Todas Sessões usa uma sessão vazia na requisição que retorna os produtos.
         val searchPath = "/inc/buscaProduto.php?buscaProd=${encode(cleanBarcode)}&sessao="
-        val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true)
+        val search = request(searchPath, "POST", ByteArray(0), "$baseUrl/unitario.php", ajax = true, timeoutMs = timeoutMs)
         requireAuthenticatedResponse(search)
         val products = CartazFacilHtmlParser.parseProducts(search.body)
         if (products.isEmpty()) throw ProductNotFoundException()
@@ -109,7 +109,7 @@ internal class CartazFacilClient(
         // preço; tenta as correspondências seguintes em vez de parar na primeira.
         val candidates = orderPriceCandidates(products, cleanBarcode).take(MAX_PRICE_CANDIDATES)
         for (product in candidates) {
-            val found = lookupPriceForProduct(product, cleanBarcode) ?: continue
+            val found = lookupPriceForProduct(product, cleanBarcode, timeoutMs) ?: continue
             return found
         }
         throw PriceNotFoundException()

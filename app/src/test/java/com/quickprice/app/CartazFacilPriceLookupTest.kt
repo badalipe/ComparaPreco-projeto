@@ -42,6 +42,31 @@ class CartazFacilPriceLookupTest {
     }
 
     @Test
+    fun `parser extrai preco cheio e preco Plus de uma opcao com dois valores`() {
+        // Textos reais da plataforma do Redemarket (Heineken, 2026-12-06).
+        val html = """
+            <select>
+              <option>04/12/2026 - 4 | Valores: 5,99 | 5,69</option>
+              <option>04/12/2026 - 4 | Valores: 6,39 | 5,69</option>
+              <option>04/12/2026 - 1 | Valores: 5,69</option>
+            </select>
+        """.trimIndent()
+
+        val prices = CartazFacilHtmlParser.parsePrices(html)
+
+        assertEquals(3, prices.size)
+        assertEquals(BigDecimal("5.99"), prices[0].amount)
+        assertEquals("5,99", prices[0].display)
+        assertEquals(BigDecimal("5.69"), prices[0].plus?.amount)
+        assertEquals("5,69", prices[0].plus?.display)
+        assertEquals("04/12/2026", prices[0].effectiveDate)
+        assertEquals(BigDecimal("6.39"), prices[1].amount)
+        assertEquals(BigDecimal("5.69"), prices[1].plus?.amount)
+        assertEquals(BigDecimal("5.69"), prices[2].amount)
+        assertEquals(null, prices[2].plus)
+    }
+
+    @Test
     fun `parser extrai valor e data de uma opcao de preco`() {
         val html = """
             <select>

@@ -72,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nomeB: TextView
     private lateinit var precoA: TextView
     private lateinit var precoB: TextView
+    private lateinit var plusA: TextView
+    private lateinit var plusB: TextView
     private lateinit var seloA: TextView
     private lateinit var seloB: TextView
     private lateinit var logoA: ImageView
@@ -165,6 +167,8 @@ class MainActivity : AppCompatActivity() {
         nomeB = findViewById(R.id.nomeB)
         precoA = findViewById(R.id.precoA)
         precoB = findViewById(R.id.precoB)
+        plusA = findViewById(R.id.plusA)
+        plusB = findViewById(R.id.plusB)
         seloA = findViewById(R.id.seloA)
         seloB = findViewById(R.id.seloB)
         logoA = findViewById(R.id.logoA)
@@ -316,6 +320,10 @@ class MainActivity : AppCompatActivity() {
             textView.setBackgroundResource(R.drawable.bg_skeleton)
             iniciarSkeleton(textView)
         }
+        // A linha do Plus é do produto anterior: esconde até o novo
+        // resultado chegar (mostrarResultado decide se mostra de novo).
+        plusA.visibility = View.GONE
+        plusB.visibility = View.GONE
     }
 
     private fun pararSkeletonDados() {
@@ -590,7 +598,9 @@ class MainActivity : AppCompatActivity() {
         // e sem sessão que expira. Null = fora da loja ou qualquer falha:
         // cai no Cartaz Fácil, como antes, sem mudar nada no fluxo.
         if (cfg.baseUrl.contains("rmarket", ignoreCase = true)) {
-            GertecClient.lookupPrice(applicationContext, codigo)?.let { return Result.success(it) }
+            GertecClient.lookupPrice(applicationContext, codigo)?.let {
+                return Result.success(anexarPlusDoCartaz(it, client, cfg, codigo))
+            }
         }
         // Sem cliente, o mercado está "não conectado" desde a abertura do
         // app — tenta reconectar agora, em vez de falhar até reabrir o app.
@@ -615,6 +625,34 @@ class MainActivity : AppCompatActivity() {
             return r1
         }
         return runCatching { cliente.lookupPrice(codigo) }
+    }
+
+    /**
+     * Preço Plus no caminho Gertec: o terminal só devolve um preço
+     * (o cheio), então busca também o Cartaz para trazer o Plus da
+     * mesma consulta e anexá-lo ao resultado do Gertec. Qualquer falha
+     * (fora da loja sem sessão, Cartaz fora, produto sem segundo valor)
+     * devolve o resultado do Gertec sem Plus — o caminho rápido nunca
+     * quebra por causa do Plus. Timeout curto (5 s, igual ao do
+     * fallback por nome) e um único relogin se a sessão expirou.
+     */
+    private fun anexarPlusDoCartaz(
+        gertec: PriceLookupResult,
+        client: CartazFacilClient?,
+        cfg: MercadoConfig,
+        codigo: String
+    ): PriceLookupResult {
+        val cliente = client ?: reconectarMercado(cfg).getOrNull() ?: return gertec
+        val cartaz = runCatching {
+            try {
+                cliente.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
+            } catch (e: CartazLoginException) {
+                cliente.login(cfg.usuario, cfg.senha)
+                cliente.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
+            }
+        }.getOrNull() ?: return gertec
+        val plus = cartaz.price.plus ?: return gertec
+        return gertec.copy(price = gertec.price.copy(plus = plus))
     }
 
     /**
@@ -830,11 +868,15 @@ class MainActivity : AppCompatActivity() {
             okA?.product?.description ?: okB?.product?.description
                 ?: "Produto não encontrado nos mercados."))
 
-        // Ordena: o MENOR preço sempre fica em cima.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?)
+        // Ordena: o MENOR preço sempre fica em cima. A ordenação, o
+        // selo e a diferença usam o PREÇO CHEIO: o Plus é condicional
+        // a ser cliente do clube, então é só exibição.
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusTxt: String?)
         val itens = listOf(
-            Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA),
-            Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB)
+            Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
+                okA?.price?.plus?.let { "Plus: R$ ${it.display}" }),
+            Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
+                okB?.price?.plus?.let { "Plus: R$ ${it.display}" })
         ).sortedWith(compareBy({ it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
 
         val top = itens[0]
@@ -844,8 +886,12 @@ class MainActivity : AppCompatActivity() {
         nomeA.text = top.nome
         precoA.text = top.precoTxt
         precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
+        plusA.text = top.plusTxt ?: ""
+        plusA.visibility = if (top.plusTxt != null) View.VISIBLE else View.GONE
         nomeB.text = bottom.nome
         precoB.text = bottom.precoTxt
+        plusB.text = bottom.plusTxt ?: ""
+        plusB.visibility = if (bottom.plusTxt != null) View.VISIBLE else View.GONE
 
         // A logo acompanha o mercado (não o cartão)
         val urlTop = if (itens[0].nome == ma.nome) ma.baseUrl else mb.baseUrl
@@ -1790,5 +1836,9 @@ class MainActivity : AppCompatActivity() {
         // Intervalo mínimo entre tentativas de reconectar um mercado cujo
         // login falhou na abertura do app (ver reconectarMercado).
         private const val RECONEXAO_INTERVALO_MS = 60_000L
+        // Timeout da busca extra do Plus no Cartaz quando o Gertec
+        // acerta (igual ao do fallback por nome): o Plus nunca pode
+        // deixar a consulta lenta.
+        private const val PLUS_TIMEOUT_MS = 5_000
     }
 }
