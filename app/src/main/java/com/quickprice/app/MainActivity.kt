@@ -241,6 +241,9 @@ class MainActivity : AppCompatActivity() {
         conectarTudo()
         verificarOfertasDoDia()
         verificarAtualizacao()
+        // Registro anônimo de uso para o painel (só conta quem entrou no
+        // app depois do desbloqueio; nunca trava a abertura).
+        UsageReporter.report(this)
     }
 
     private fun configurarInsetsEdgeToEdge() {
