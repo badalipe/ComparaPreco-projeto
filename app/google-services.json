@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "705734648480",
-    "project_id": "comparapreco-bd517",
-    "storage_bucket": "comparapreco-bd517.firebasestorage.app"
+    "project_number": "110825005918",
+    "project_id": "comparapreco-app",
+    "storage_bucket": "comparapreco-app.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:70573464848ad:4f8a5c97cb5e0acd6d5fc5",
+        "mobilesdk_app_id": "1:110825005918:android:2ea64f82bff0051e3d25cf",
         "android_client_info": {
           "package_name": "com.comparapreco.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "110825005918-lm3jmp3mlv2vjuqkpjooefvgc7jdim31.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDR5kZrLEP5XAvViGl52_trSXLGnyyJJKg"
+          "current_key": "AIzaSyBMXjpY6uLSLS3ZlQs69bvkwlG8c98AjC8"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "110825005918-lm3jmp3mlv2vjuqkpjooefvgc7jdim31.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
