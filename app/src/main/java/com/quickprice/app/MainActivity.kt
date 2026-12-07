@@ -63,6 +63,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var userAgent: String
 
     private lateinit var txtStatus: TextView
+    private lateinit var txtStatusIcon: TextView
+    private lateinit var statusSpinner: ProgressBar
     private lateinit var txtProduto: TextView
     private lateinit var txtCodigo: TextView
     private lateinit var txtDiff: TextView
@@ -97,6 +99,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var imgSkeleton: View
     private lateinit var txtCredito: TextView
     private var lookupRequestId = 0
+    // Estado da consulta em andamento (streaming): cada mercado preenche
+    // o seu resultado quando responde; a renderização final roda uma
+    // única vez, quando os dois já chegaram (ver receberResultadoMercado).
+    private var consultaCodigo = ""
+    private var consultaResA: Result<PriceLookupResult>? = null
+    private var consultaResB: Result<PriceLookupResult>? = null
+    private var consultaFinalizada = false
+    private var consultaEnquadrada = false
     private lateinit var listaStore: ListaComprasStore
     private lateinit var historicoStore: HistoricoStore
     private var ultimoItem: ItemLista? = null
@@ -155,6 +165,8 @@ class MainActivity : AppCompatActivity() {
             }
 
         txtStatus = findViewById(R.id.txtStatus)
+        txtStatusIcon = findViewById(R.id.txtStatusIcon)
+        statusSpinner = findViewById(R.id.statusSpinner)
         txtCesta = findViewById(R.id.txtCesta)
         txtCesta.setOnLongClickListener {
             cestaA = 0.0; cestaB = 0.0
@@ -274,9 +286,9 @@ class MainActivity : AppCompatActivity() {
         if (busyLogin) return
         busyLogin = true
         btnScan.isEnabled = false
+        atualizarIndicadorConexao()
         val ma = store.mercadoA()
         val mb = store.mercadoB()
-        txtStatus.text = "Conectando em ${ma.nome} e ${mb.nome}..."
         pool.execute {
             val a = runCatching { CartazFacilClient(userAgent, ma.baseUrl).also { it.login(ma.usuario, ma.senha) } }
             val b = runCatching { CartazFacilClient(userAgent, mb.baseUrl).also { it.login(mb.usuario, mb.senha) } }
@@ -285,12 +297,42 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 busyLogin = false
                 btnScan.isEnabled = true
-                txtStatus.text = when {
-                    clientA != null && clientB != null -> "Conectado nos dois mercados. Escaneie um produto."
-                    clientA != null -> "Só ${ma.nome} conectou. Verifique o login de ${mb.nome} em Ajustes."
-                    clientB != null -> "Só ${mb.nome} conectou. Verifique o login de ${ma.nome} em Ajustes."
-                    else -> "Nenhum mercado conectou. Toque em AJUSTES para conferir usuários e senhas."
-                }
+                atualizarIndicadorConexao()
+            }
+        }
+    }
+
+    /** Indicador de conexão no topo: sem nomes de mercado — só o estado.
+     *  Girando enquanto conecta; "✓" verde + "Conectado" quando os dois
+     *  estão prontos para escanear; "!" âmbar quando um mercado está
+     *  off-line (o app continua funcionando com o outro). */
+    private fun atualizarIndicadorConexao() {
+        when {
+            busyLogin -> {
+                statusSpinner.visibility = View.VISIBLE
+                txtStatusIcon.visibility = View.GONE
+                txtStatus.text = "Conectando…"
+            }
+            clientA != null && clientB != null -> {
+                statusSpinner.visibility = View.GONE
+                txtStatusIcon.visibility = View.VISIBLE
+                txtStatusIcon.text = "✓"
+                txtStatusIcon.setTextColor(0xFF4ADE80.toInt())
+                txtStatus.text = "Conectado"
+            }
+            clientA != null || clientB != null -> {
+                statusSpinner.visibility = View.GONE
+                txtStatusIcon.visibility = View.VISIBLE
+                txtStatusIcon.text = "!"
+                txtStatusIcon.setTextColor(0xFFFBBF24.toInt())
+                txtStatus.text = "1 mercado off-line"
+            }
+            else -> {
+                statusSpinner.visibility = View.GONE
+                txtStatusIcon.visibility = View.VISIBLE
+                txtStatusIcon.text = "!"
+                txtStatusIcon.setTextColor(0xFFF87171.toInt())
+                txtStatus.text = "Sem conexão — toque em Ajustes"
             }
         }
     }
@@ -343,6 +385,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Para o skeleton de um TextView só (renderização parcial): o cartão
+     *  do mercado que ainda não respondeu continua pulsando. Sem efeito
+     *  quando o skeleton dele já parou (mapas vazios). */
+    private fun pararSkeletonDe(textView: TextView) {
+        pararAnimacaoSkeleton(textView)
+        textView.background = null
+        skeletonColors.remove(textView)?.let(textView::setTextColor)
+        skeletonTexts.remove(textView)?.let { textView.text = it }
+    }
+
     private fun cancelarBuscaImagem() {
         imagemToken++
         imagemPreEmAndamento = false
@@ -376,7 +428,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Reconectando aos mercados, tente de novo em instantes.", Toast.LENGTH_SHORT).show()
             return
         }
-        txtStatus.text = "Consultando \"$limpo\" nos dois mercados..."
+        // Durante a consulta o indicador fica em "Conectado" — o
+        // carregamento já é mostrado pelos skeletons dos cartões.
         btnScan.isEnabled = false
         iniciarSkeletonDados()
         iniciarSkeleton(imgSkeleton)
@@ -390,34 +443,102 @@ class MainActivity : AppCompatActivity() {
 
         val configA = store.mercadoA()
         val configB = store.mercadoB()
-        val consultaA = CompletableFuture.supplyAsync(
-            { consultarSeguro(ca, configA, limpo) }, pool
-        )
-        val consultaB = CompletableFuture.supplyAsync(
-            { consultarSeguro(cb, configB, limpo) }, pool
-        )
-        consultaA.thenCombine(consultaB) { resA, resB -> resA to resB }
-            // Fallback por nome (em background, antes de mostrar): se um
-            // mercado não achou pelo código mas o outro achou, tenta achar
-            // o produto no mercado que falhou buscando pelo nome. Sem isso,
-            // produto cadastrado sem o EAN aparecia como "Não encontrado".
-            // Os clientes são lidos na hora (não os capturados no início
-            // da consulta): um mercado reconectado durante a consulta
-            // passa a valer também para o fallback por nome.
-            .thenApply { (resA, resB) -> aplicarFallbackPorNome(limpo, clientA, clientB, resA, resB) }
-            .whenComplete { resultados, erro ->
-                runOnUiThread {
-                    if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                    btnScan.isEnabled = true
-                    if (erro != null || resultados == null) {
-                        val causa = erro?.cause ?: erro ?: IllegalStateException("Falha ao consultar preços")
-                        val falha = Result.failure<PriceLookupResult>(causa)
-                        mostrarResultado(limpo, falha, falha)
-                    } else {
-                        mostrarResultado(limpo, resultados.first, resultados.second)
-                    }
-                }
+        // Streaming: cada mercado mostra o preço assim que responder, sem
+        // esperar o outro nem o fallback por nome (ver
+        // receberResultadoMercado). O estado fica guardado em
+        // consultaResA/B até os dois chegarem.
+        consultaCodigo = limpo
+        consultaResA = null
+        consultaResB = null
+        consultaFinalizada = false
+        consultaEnquadrada = false
+        lancarConsultaMercado(requestId, limpo, ehB = false, ca, configA)
+        lancarConsultaMercado(requestId, limpo, ehB = true, cb, configB)
+    }
+
+    /** Dispara a consulta de um mercado em background; quando o resultado
+     *  chega, entrega na thread da interface (ver receberResultadoMercado). */
+    private fun lancarConsultaMercado(
+        requestId: Int,
+        codigo: String,
+        ehB: Boolean,
+        client: CartazFacilClient?,
+        cfg: MercadoConfig
+    ) {
+        CompletableFuture.supplyAsync(
+            { consultarSeguro(client, cfg, codigo) }, pool
+        ).whenComplete { resultado, erro ->
+            val res = if (erro != null) {
+                Result.failure<PriceLookupResult>(erro.cause ?: erro)
+            } else {
+                resultado ?: Result.failure<PriceLookupResult>(
+                    IllegalStateException("Falha ao consultar preços")
+                )
             }
+            runOnUiThread {
+                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+                receberResultadoMercado(requestId, codigo, ehB, res)
+            }
+        }
+    }
+
+    /**
+     * Chegada do resultado de um mercado (streaming): guarda o resultado
+     * e mostra o cartão dele na hora. Quando os dois já chegaram, mostra
+     * os dois cartões e roda o fallback por nome em background — a
+     * renderização final (histórico, alerta, som, cesta, item da lista)
+     * acontece depois dele, uma única vez (ver finalizarConsulta).
+     */
+    private fun receberResultadoMercado(
+        requestId: Int,
+        codigo: String,
+        ehB: Boolean,
+        resultado: Result<PriceLookupResult>
+    ) {
+        if (requestId != lookupRequestId || isFinishing || isDestroyed) return
+        if (ehB) consultaResB = resultado else consultaResA = resultado
+        // Preço do Gertec sem Plus: o Plus é buscado em background, sem
+        // segurar o preço que já está (ou vai entrar) na tela.
+        if (ehB) {
+            resultado.getOrNull()
+                ?.takeIf { it.viaGertec && it.price.plus == null }
+                ?.let { buscarPlusGertec(requestId, codigo, it) }
+        }
+        val resA = consultaResA
+        val resB = consultaResB
+        if (resA == null || resB == null) {
+            // Primeira resposta: mostra o cartão que já chegou; o outro
+            // continua com o skeleton até responder.
+            mostrarResultado(codigo, resA, resB, efeitosFinais = false)
+            return
+        }
+        // Os dois mercados responderam: mostra os dois cartões na hora e
+        // roda o fallback por nome em background.
+        mostrarResultado(codigo, resA, resB, efeitosFinais = false)
+        pool.execute {
+            val finais = runCatching {
+                aplicarFallbackPorNome(codigo, clientA, clientB, resA, resB)
+            }.getOrElse { resA to resB }
+            runOnUiThread {
+                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+                finalizarConsulta(codigo, finais.first, finais.second)
+            }
+        }
+    }
+
+    /** Fim da consulta: guarda os resultados finais, reabilita o scan e
+     *  faz a renderização final (uma única vez por consulta). */
+    private fun finalizarConsulta(
+        codigo: String,
+        resA: Result<PriceLookupResult>,
+        resB: Result<PriceLookupResult>
+    ) {
+        consultaResA = resA
+        consultaResB = resB
+        consultaFinalizada = true
+        btnScan.isEnabled = true
+        mostrarResultado(codigo, resA, resB, efeitosFinais = true)
+        atualizarIndicadorConexao()
     }
 
     private fun encerrarEntrada() {
@@ -446,7 +567,6 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Reconectando aos mercados, tente de novo em instantes.", Toast.LENGTH_SHORT).show()
             return
         }
-        txtStatus.text = "Buscando produtos do setor nos dois mercados..."
         pool.execute {
             // Resolve os clientes aqui (não os capturados no início): um
             // mercado reconectado durante a busca passa a valer nela.
@@ -462,7 +582,7 @@ class MainActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                txtStatus.text = "Conectado nos dois mercados. Escaneie um produto."
+                atualizarIndicadorConexao()
                 when {
                     achados.isEmpty() -> Toast.makeText(
                         this, "Nenhum produto encontrado nesse setor.", Toast.LENGTH_LONG).show()
@@ -607,7 +727,10 @@ class MainActivity : AppCompatActivity() {
         // cai no Cartaz Fácil, como antes, sem mudar nada no fluxo.
         if (cfg.baseUrl.contains("rmarket", ignoreCase = true)) {
             GertecClient.lookupPrice(applicationContext, codigo)?.let {
-                return Result.success(anexarPlusDoCartaz(it, client, cfg, codigo))
+                // O preço do Gertec volta na hora — o Plus é buscado em
+                // background e anexado depois (ver buscarPlusGertec), em
+                // vez de segurar o preço esperando o Cartaz (até 5 s).
+                return Result.success(it)
             }
         }
         // Sem cliente, o mercado está "não conectado" desde a abertura do
@@ -661,6 +784,29 @@ class MainActivity : AppCompatActivity() {
         }.getOrNull() ?: return gertec
         val plus = cartaz.price.plus ?: return gertec
         return gertec.copy(price = gertec.price.copy(plus = plus))
+    }
+
+    /** Plus do Gertec em background: o preço do terminal já foi mostrado;
+     *  o Plus (que vem do Cartaz) é anexado ao cartão do Redemarket
+     *  quando chegar. Só vale para a consulta atual (mesmo requestId e
+     *  mesmo código) e só se o cartão ainda for o do Gertec — o fallback
+     *  por nome pode ter trocado o resultado dele. A re-renderização é
+     *  só dos cartões (efeitosFinais = false): histórico, som, cesta e
+     *  item da lista não rodam de novo. */
+    private fun buscarPlusGertec(requestId: Int, codigo: String, gertec: PriceLookupResult) {
+        pool.execute {
+            val cfg = store.mercadoB()
+            val comPlus = anexarPlusDoCartaz(gertec, clientB, cfg, codigo)
+            if (comPlus.price.plus == null) return@execute
+            runOnUiThread {
+                if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+                if (codigo != consultaCodigo) return@runOnUiThread
+                val atual = consultaResB?.getOrNull() ?: return@runOnUiThread
+                if (!atual.viaGertec || atual.price.plus != null) return@runOnUiThread
+                consultaResB = Result.success(comPlus)
+                mostrarResultado(codigo, consultaResA, consultaResB, efeitosFinais = false)
+            }
+        }
     }
 
     /**
@@ -860,8 +1006,22 @@ class MainActivity : AppCompatActivity() {
         return tokens.take(3).joinToString(" ")
     }
 
-    private fun mostrarResultado(codigo: String, resA: Result<PriceLookupResult>?, resB: Result<PriceLookupResult>?) {
-        pararSkeletonDados()
+    /**
+     * Renderiza os cartões com o que já chegou. Na renderização parcial
+     * (efeitosFinais = false) o mercado que ainda não respondeu fica com
+     * o skeleton, sem texto de erro; na final (efeitosFinais = true) roda
+     * também tudo o que só pode acontecer uma vez por consulta (alerta de
+     * queda, histórico, som, cesta, item da lista e busca de foto em
+     * segundo plano). A ordenação, o selo e a diferença usam o PREÇO
+     * CHEIO: o Plus é condicional a ser cliente do clube, então é só
+     * exibição.
+     */
+    private fun mostrarResultado(
+        codigo: String,
+        resA: Result<PriceLookupResult>?,
+        resB: Result<PriceLookupResult>?,
+        efeitosFinais: Boolean = true
+    ) {
         val ma = store.mercadoA()
         val mb = store.mercadoB()
 
@@ -869,30 +1029,54 @@ class MainActivity : AppCompatActivity() {
         val okB = resB?.getOrNull()
         val precoValA = okA?.price?.amount
         val precoValB = okB?.price?.amount
+        // Mercado pendente (ainda sem resposta): fica por último na
+        // ordenação e mantém o skeleton até responder.
+        val pendenteA = resA == null
+        val pendenteB = resB == null
+        val aguardando = pendenteA || pendenteB
 
-        val codProduto = okA?.product?.code ?: okB?.product?.code ?: "-"
-        txtCodigo.text = if (codProduto == codigo) codigo else "$codProduto · $codigo"
-        txtProduto.text = bonito(limparDescricao(
-            okA?.product?.description ?: okB?.product?.description
-                ?: "Produto não encontrado nos mercados."))
-
-        // Ordena: o MENOR preço sempre fica em cima. A ordenação, o
-        // selo e a diferença usam o PREÇO CHEIO: o Plus é condicional
-        // a ser cliente do clube, então é só exibição.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?)
+        // Ordena: o MENOR preço sempre fica em cima.
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val pendente: Boolean = false)
         val itens = listOf(
             Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
-                okA?.price?.plus?.let { "R$ ${it.display}" }),
+                okA?.price?.plus?.let { "R$ ${it.display}" }, pendenteA),
             Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
-                okB?.price?.plus?.let { "R$ ${it.display}" })
-        ).sortedWith(compareBy({ it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
+                okB?.price?.plus?.let { "R$ ${it.display}" }, pendenteB)
+        ).sortedWith(compareBy({ it.pendente }, { it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
 
         val top = itens[0]
         val bottom = itens[1]
         val soUm = (precoValA != null) != (precoValB != null)
 
+        // Skeleton: na final, para tudo (como antes). Na parcial, para só
+        // o que já chegou — o cartão de cima é sempre um mercado que já
+        // respondeu; o de baixo só para quando ele também responder.
+        if (efeitosFinais) {
+            pararSkeletonDados()
+        } else {
+            val descricaoParcial = okA?.product?.description ?: okB?.product?.description
+            if (descricaoParcial != null) pararSkeletonDe(txtProduto)
+            if (!top.pendente) pararSkeletonDe(precoA)
+            if (!bottom.pendente) pararSkeletonDe(precoB)
+        }
+
+        val codProduto = okA?.product?.code ?: okB?.product?.code ?: "-"
+        txtCodigo.text = if (codProduto == "-") codigo
+            else if (codProduto == codigo) codigo else "$codProduto · $codigo"
+        val descricao = okA?.product?.description ?: okB?.product?.description
+        if (descricao != null) {
+            txtProduto.text = bonito(limparDescricao(descricao))
+        } else if (efeitosFinais) {
+            txtProduto.text = bonito(limparDescricao("Produto não encontrado nos mercados."))
+        }
+
         nomeA.text = top.nome
-        if (top.plusValor != null) {
+        if (top.pendente) {
+            // Mercado ainda não respondeu: o preço continua com o
+            // skeleton, sem texto de erro — a resposta chega depois.
+            precoA.visibility = View.VISIBLE
+            tagPlusA.visibility = View.GONE
+        } else if (top.plusValor != null) {
             // Com Plus: a etiqueta horizontal (modelo da gôndola) substitui
             // a linha do preço cheio — cheio na caixa vermelha, Plus na preta.
             precoA.visibility = View.GONE
@@ -906,7 +1090,10 @@ class MainActivity : AppCompatActivity() {
             precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
         }
         nomeB.text = bottom.nome
-        if (bottom.plusValor != null) {
+        if (bottom.pendente) {
+            precoB.visibility = View.VISIBLE
+            tagPlusB.visibility = View.GONE
+        } else if (bottom.plusValor != null) {
             precoB.visibility = View.GONE
             tagPlusB.visibility = View.VISIBLE
             cheioB.text = bottom.precoTxt
@@ -926,13 +1113,24 @@ class MainActivity : AppCompatActivity() {
         cardA.setBackgroundResource(
             if (top.valor != null) R.drawable.bg_card_vencedor else R.drawable.bg_card_normal
         )
-        seloA.visibility = if (top.valor != null) View.VISIBLE else View.INVISIBLE
+        // Sem selo enquanto o outro mercado não respondeu: o "MENOR
+        // PREÇO" só é verdade quando os dois preços já chegaram.
+        seloA.visibility = if (!aguardando && top.valor != null) View.VISIBLE else View.INVISIBLE
         seloA.text = if (soUm) "ÚNICO PREÇO" else "★ MENOR PREÇO"
 
         cardB.setBackgroundResource(R.drawable.bg_card_normal)
         seloB.visibility = if (top.valor != null && bottom.valor != null) View.VISIBLE else View.INVISIBLE
 
+        // Na renderização intermediária (os dois responderam, mas o
+        // fallback por nome ainda vai rodar), não afirmar "Só X tem": o
+        // outro mercado pode achar o produto pelo nome.
+        val fallbackPendente = !efeitosFinais && !aguardando && !consultaFinalizada &&
+            ((falhaPermiteFallback(resA?.exceptionOrNull()) && okB != null) ||
+                (falhaPermiteFallback(resB?.exceptionOrNull()) && okA != null))
+
         txtDiff.text = when {
+            aguardando -> "Aguardando o outro mercado…"
+            fallbackPendente -> "Verificando o outro mercado…"
             precoValA != null && precoValB != null -> {
                 val dif = (precoValA - precoValB).abs()
                 val venc = if (precoValA <= precoValB) ma.nome else mb.nome
@@ -943,19 +1141,24 @@ class MainActivity : AppCompatActivity() {
             else -> "Preço indisponível nos dois mercados."
         }
 
-        // Alerta de queda de preço (compara com o histórico local)
-        val alertas = mutableListOf<String>()
-        if (okA != null) alertas += alertaQueda(codigo, ma.nome, precoValA!!)
-        if (okB != null) alertas += alertaQueda(codigo, mb.nome, precoValB!!)
-        alertas.filter { it.isNotEmpty() }.forEach { txtDiff.append("\n" + it) }
-
-        // Grava o preço atual no histórico (para comparações futuras)
+        // Alerta de queda e histórico: uma única vez por consulta, na
+        // renderização final — senão o mesmo preço seria registrado e
+        // comparado várias vezes.
         val descHist = okA?.product?.description ?: okB?.product?.description ?: ""
-        val agora = System.currentTimeMillis()
-        if (okA != null) historicoStore.registrar(RegistroPreco(codigo, descHist, ma.nome, precoValA!!.toDouble(), agora))
-        if (okB != null) historicoStore.registrar(RegistroPreco(codigo, descHist, mb.nome, precoValB!!.toDouble(), agora))
+        if (efeitosFinais) {
+            // Alerta de queda de preço (compara com o histórico local)
+            val alertas = mutableListOf<String>()
+            if (okA != null) alertas += alertaQueda(codigo, ma.nome, precoValA!!)
+            if (okB != null) alertas += alertaQueda(codigo, mb.nome, precoValB!!)
+            alertas.filter { it.isNotEmpty() }.forEach { txtDiff.append("\n" + it) }
 
-        if (okA != null || okB != null) {
+            // Grava o preço atual no histórico (para comparações futuras)
+            val agora = System.currentTimeMillis()
+            if (okA != null) historicoStore.registrar(RegistroPreco(codigo, descHist, ma.nome, precoValA!!.toDouble(), agora))
+            if (okB != null) historicoStore.registrar(RegistroPreco(codigo, descHist, mb.nome, precoValB!!.toDouble(), agora))
+        }
+
+        if (efeitosFinais && (okA != null || okB != null)) {
             // som diferente quando a diferença entre mercados é significativa
             val temOferta = precoValA != null && precoValB != null &&
                 kotlin.math.abs(precoValA.subtract(precoValB).toDouble()) /
@@ -971,6 +1174,8 @@ class MainActivity : AppCompatActivity() {
                 okB?.product?.code?.let { eanCache["E:$it"] = codigo }
                 salvarEanCache()
             }
+        }
+        if (okA != null || okB != null) {
             // Foto prioriza: imagem já aprendida por descrição > EAN digitado > EAN aprendido > busca por nome
             val normA = okA?.product?.description?.let { normDesc(it) }
             val normB = okB?.product?.description?.let { normDesc(it) }
@@ -1000,7 +1205,11 @@ class MainActivity : AppCompatActivity() {
                 // rodava na thread da interface. O preço já aparece na
                 // hora; a foto chega depois, via mostrarImagem — que já
                 // preenche ultimoItem.imagem quando ela chega.
-                else -> imageLookupFuture = imagePool.submit { buscarImagemProduto(eanImagem, descHist) }
+                // Só começa na renderização final: na parcial ela
+                // disputaria com a foto direta do mercado que ainda vai
+                // responder (a foto do Cartaz e a aprendida já valem
+                // desde a primeira resposta, acima).
+                efeitosFinais -> imageLookupFuture = imagePool.submit { buscarImagemProduto(eanImagem, descHist) }
             }
         } else {
             // Nenhum mercado achou o produto: limpa a foto da consulta
@@ -1009,31 +1218,39 @@ class MainActivity : AppCompatActivity() {
         }
 
 
-        // Prepara o item para a lista de compras
-        val desc = okA?.product?.description ?: okB?.product?.description ?: ""
-        ultimoItem = when {
-            precoValA != null && precoValB != null -> {
-                val vencA = precoValA <= precoValB
-                ItemLista(
-                    descricao = desc, codigo = codigo,
-                    precoDisplay = "R$ ${(if (vencA) okA else okB)!!.price.display}",
-                    precoValor = (if (vencA) precoValA else precoValB).toDouble(),
-                    mercado = if (vencA) ma.nome else mb.nome,
-                    economiaDisplay = "R$ ${fmt((precoValA - precoValB).abs())}",
-                    economiaValor = (precoValA - precoValB).abs().toDouble(),
-                    imagem = ultimaImagem ?: ""
-                )
+        // Prepara o item para a lista de compras (uma única vez, na final)
+        if (efeitosFinais) {
+            val desc = okA?.product?.description ?: okB?.product?.description ?: ""
+            ultimoItem = when {
+                precoValA != null && precoValB != null -> {
+                    val vencA = precoValA <= precoValB
+                    ItemLista(
+                        descricao = desc, codigo = codigo,
+                        precoDisplay = "R$ ${(if (vencA) okA else okB)!!.price.display}",
+                        precoValor = (if (vencA) precoValA else precoValB).toDouble(),
+                        mercado = if (vencA) ma.nome else mb.nome,
+                        economiaDisplay = "R$ ${fmt((precoValA - precoValB).abs())}",
+                        economiaValor = (precoValA - precoValB).abs().toDouble(),
+                        imagem = ultimaImagem ?: ""
+                    )
+                }
+                precoValA != null -> ItemLista(desc, codigo, "R$ ${okA!!.price.display}",
+                    precoValA.toDouble(), ma.nome, "", 0.0, ultimaImagem ?: "")
+                precoValB != null -> ItemLista(desc, codigo, "R$ ${okB!!.price.display}",
+                    precoValB.toDouble(), mb.nome, "", 0.0, ultimaImagem ?: "")
+                else -> null
             }
-            precoValA != null -> ItemLista(desc, codigo, "R$ ${okA!!.price.display}",
-                precoValA.toDouble(), ma.nome, "", 0.0, ultimaImagem ?: "")
-            precoValB != null -> ItemLista(desc, codigo, "R$ ${okB!!.price.display}",
-                precoValB.toDouble(), mb.nome, "", 0.0, ultimaImagem ?: "")
-            else -> null
+            btnSalvar.visibility = if (ultimoItem != null) View.VISIBLE else View.GONE
         }
-        btnSalvar.visibility = if (ultimoItem != null) View.VISIBLE else View.GONE
 
-        txtStatus.text = "Conectado nos dois mercados. Escaneie um produto."
-        if (okA != null || okB != null) enquadrarResultado()
+        atualizarIndicadorConexao()
+        // Rola para o resultado uma única vez por consulta (na primeira
+        // resposta com preço); a etiqueta Plus que chega depois não rola
+        // a tela de novo.
+        if ((okA != null || okB != null) && !consultaEnquadrada) {
+            consultaEnquadrada = true
+            enquadrarResultado()
+        }
     }
 
     private fun enquadrarResultado() {

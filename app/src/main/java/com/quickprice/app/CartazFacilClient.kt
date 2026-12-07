@@ -15,7 +15,10 @@ import org.jsoup.Jsoup
 internal data class PriceLookupResult(
     val barcode: String,
     val product: CartazProduct,
-    val price: CartazPrice
+    val price: CartazPrice,
+    /** Veio do terminal Gertec (só o preço cheio): o Plus, quando há, é
+     *  buscado em background e anexado depois, sem segurar a exibição. */
+    val viaGertec: Boolean = false
 )
 
 internal open class CartazFacilException(message: String) : Exception(message)

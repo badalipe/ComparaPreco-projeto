@@ -148,7 +148,8 @@ internal object GertecClient {
                         amount = parsed.amount,
                         display = parsed.display,
                         effectiveDate = null
-                    )
+                    ),
+                    viaGertec = true
                 )
             )
         } catch (_: IOException) {
