@@ -561,19 +561,23 @@
 
   // Estratégia de login — dois caminhos, conforme o navegador:
   //
-  // No computador, a janela (popup) do Google funciona e nunca tira o
-  // usuário da página do painel.
+  // A regra geral é a janela (popup) do Google: ela funciona no computador
+  // e também nos navegadores de verdade do celular (Chrome, Firefox,
+  // Brave), sem tirar o usuário da página do painel. O redirecionamento
+  // (signInWithRedirect) foi tentado nesses navegadores e o retorno do
+  // Google falhava neles — a tela mostrava "O login não foi concluído".
   //
-  // No celular, o painel costuma abrir no navegador interno de um
-  // aplicativo (a aba que abre ao tocar no cartão). Esses navegadores não
+  // O redirecionamento fica só para o WebView embutido (o navegador interno
+  // de um aplicativo, cuja userAgent traz "; wv)"). Esses navegadores não
   // têm janelas separadas: o "popup" do Firebase vira uma navegação da
   // própria aba para a página do Firebase (firebaseapp.com/__/auth/handler).
   // Essa página espera responder à janela do painel; sem ela, mostra
   // "The requested action is invalid" e o usuário fica preso fora do
-  // painel — era esse o erro dos prints. Por isso, no celular o login é
-  // por redirecionamento (signInWithRedirect): a aba inteira vai ao
-  // Google e volta para o painel, que é o caminho que o próprio Firebase
-  // recomenda para navegadores de celular.
+  // painel — era esse o erro dos prints. No WebView, a aba inteira vai ao
+  // Google e volta para o painel.
+  //
+  // E se o popup for bloqueado ou não suportado num navegador de verdade,
+  // o doLogin() cai uma única vez para o redirecionamento (ver abaixo).
   var REDIRECT_FLAG = "cpLoginRedirect";
   var popupFallbackUsed = false;
 
@@ -591,13 +595,11 @@
 
   function prefersRedirect(){
     var ua = navigator.userAgent || "";
-    if (!/Android|iPhone|iPad|iPod/i.test(ua)) return false;
-    // WebView embutido (UA com "; wv)") nunca sustenta popup: redireciona.
-    if (/; wv\)/.test(ua)) return true;
-    // Celular com a página em nível superior (aba própria, Custom Tab,
-    // navegador do aparelho): redireciona. Dentro de um iframe, a janela
-    // do Google ainda é o caminho que funciona — fica o popup.
-    return window.self === window.top;
+    // Só o WebView embutido (UA com "; wv)") redireciona: ele não sustenta
+    // a janela do Google. Todo o resto — computador, Chrome, Firefox e
+    // Brave no celular, página em nível superior ou dentro de iframe —
+    // usa o popup (signInWithPopup), que é o caminho confiável neles.
+    return /; wv\)/.test(ua);
   }
 
   function googleProvider(){
@@ -693,7 +695,7 @@
         // Voltou do Google sem usuário: o navegador bloqueou o retorno do
         // login (acontece em navegador interno de aplicativo). Avisa aqui
         // na página em vez de deixar o usuário preso na tela do Firebase.
-        showAlert(loginError, "<strong>O login não foi concluído.</strong> O navegador não deixou o Google devolver o login para o painel. Abra o link do painel direto no Chrome, no Firefox ou no Brave e toque em “Entrar com Google” por lá.");
+        showAlert(loginError, "<strong>O login não foi concluído.</strong> O navegador não deixou o Google devolver o login para o painel. Toque em “Entrar com Google” de novo para tentar outra vez — só se voltar a falhar, abra o link do painel direto no Chrome, no Firefox ou no Brave e entre por lá.");
         loginPopupHint.classList.remove('hidden');
         resetLoginButton();
       }
