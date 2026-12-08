@@ -824,6 +824,13 @@ class MainActivity : AppCompatActivity() {
      * Erro de login ou de credenciais nunca entra aqui — esse precisa de
      * relogin, não de outra busca. Roda em background, antes de mostrar o
      * resultado, e qualquer falha aqui só mantém o erro original.
+     *
+     * P6: PriceNotFound também entra — o produto foi achado por EAN, mas
+     * sem preço. A descrição do produto achado vira a referência da busca
+     * por nome no mesmo mercado, para achar outro cadastro dele com preço
+     * (ex.: um segundo registro do mesmo EAN além do limite de 4
+     * candidatos da busca por código). Só vale um match com preço e com
+     * score aprovado, como no fallback normal.
      */
     private fun aplicarFallbackPorNome(
         codigo: String,
@@ -840,6 +847,16 @@ class MainActivity : AppCompatActivity() {
         }
         if (falhaPermiteFallback(resB.exceptionOrNull()) && okA != null) {
             buscarPrecoPorNome(clientB, codigo, okA.product.description)
+                ?.let { return resA to Result.success(it) }
+        }
+        // P6: produto achado por EAN mas sem preço — tenta por nome no
+        // mesmo mercado, usando a descrição do produto achado.
+        (resA.exceptionOrNull() as? PriceNotFoundException)?.product?.description?.let { desc ->
+            buscarPrecoPorNome(clientA, codigo, desc)
+                ?.let { return Result.success(it) to resB }
+        }
+        (resB.exceptionOrNull() as? PriceNotFoundException)?.product?.description?.let { desc ->
+            buscarPrecoPorNome(clientB, codigo, desc)
                 ?.let { return resA to Result.success(it) }
         }
         return resA to resB
@@ -878,11 +895,11 @@ class MainActivity : AppCompatActivity() {
         val refTamanho = tamanhoDe(descricaoReferencia)
         // Etapa 1: frase com os 3 primeiros termos.
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
-            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, termo)?.let { return it }
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia)?.let { return it }
         }
         // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
         marca?.let {
-            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, it)?.let { return it }
+            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, it, descricaoReferencia)?.let { return it }
         }
         return null
     }
@@ -895,7 +912,8 @@ class MainActivity : AppCompatActivity() {
         refTokens: List<String>,
         refTamanho: String?,
         marca: String?,
-        termo: String
+        termo: String,
+        refDescricao: String
     ): PriceLookupResult? {
         val candidatos = runCatching { client.searchProducts(termo, timeoutMs = 5000) }.getOrNull()
             ?: return null
@@ -903,7 +921,7 @@ class MainActivity : AppCompatActivity() {
             .mapNotNull { produto ->
                 val tokens = tokensRelevantes(produto.description)
                 if (tokens.isEmpty()) return@mapNotNull null
-                val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description))
+                val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description), refDescricao, produto.description)
                     ?: return@mapNotNull null
                 produto to score
             }.sortedByDescending { it.second }
@@ -916,22 +934,34 @@ class MainActivity : AppCompatActivity() {
 
     /** Critério de aceite do fallback por nome. Portas: a marca tem que
      *  bater, e o tamanho, quando os dois lados têm, tem que ser igual.
-     *  Depois conta quantos tokens além da marca batem (sabor, tipo):
-     *  exige pelo menos 2 — ou todos, quando só há 1 — e 50% ou mais.
-     *  Ex.: "Iogurte Chamyto Confeito 130g Morango Choc" aceita
-     *  "IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT" (iogurte~iog, choc~chocolat),
-     *  mas rejeita "IOG CHAMYTO 1+1 130G CEREAL COLORIDO" (só iogurte bate)
-     *  e qualquer outro tamanho (170g, 360g...). */
+     *  P2: "com" x "sem" também é porta — um lado "COM SAL" e o outro
+     *  "SEM SAL" (ou "C/ SAL" x "SEM SAL") são produtos diferentes, e o
+     *  mesmo vale para "sem glúten/lactose". Depois conta quantos tokens
+     *  além da marca batem (sabor, tipo): exige pelo menos 2 — ou todos,
+     *  quando só há 1 — e 50% ou mais. Ex.: "Iogurte Chamyto Confeito
+     *  130g Morango Choc" aceita "IOG CHAMYTO 1+1 130G CEREAL CHOCOLAT"
+     *  (iogurte~iog, choc~chocolat), mas rejeita "IOG CHAMYTO 1+1 130G
+     *  CEREAL COLORIDO" (só iogurte bate) e qualquer outro tamanho
+     *  (170g, 360g...). */
     private fun pontuarCandidato(
         refTokens: List<String>,
         refTamanho: String?,
         marca: String?,
         candTokens: List<String>,
-        candTamanho: String?
+        candTamanho: String?,
+        refDescricao: String,
+        candDescricao: String
     ): Double? {
         if (marca == null) return null
         if (!candTokens.any { tokensIguais(it, marca) }) return null
         if (refTamanho != null && candTamanho != null && refTamanho != candTamanho) return null
+        // P2: guarda de negação — rejeita quando um lado diz "com" e o
+        // outro diz "sem". Só há desacordo quando os dois lados têm
+        // marcador: se um lado omite o qualificador, não dá para afirmar
+        // que são produtos diferentes.
+        val sinalRef = sinalComSem(refDescricao)
+        val sinalCand = sinalComSem(candDescricao)
+        if (sinalRef != null && sinalCand != null && sinalRef != sinalCand) return null
         val demais = refTokens.filter { !tokensIguais(it, marca) }
         val acertos = demais.count { ref -> candTokens.any { tokensIguais(it, ref) } }
         val minimo = minOf(2, demais.size)
@@ -940,15 +970,44 @@ class MainActivity : AppCompatActivity() {
         return if (score >= 0.5) score else null
     }
 
+    /** Sinal com/sem da descrição: 'C' para "com" (ou "C/", ex. "C/ SAL",
+     *  "C/OVOS") e 'S' para "sem" (ou "S/", ex. "S/ SAL"). Quando os dois
+     *  marcadores aparecem na mesma descrição, vale o primeiro. Null
+     *  quando a descrição não traz nenhum dos dois. */
+    private fun sinalComSem(descricao: String): Char? {
+        val s = limparDescricao(descricao).lowercase()
+        val marcadores = listOf(
+            Regex("\\bsem\\b") to 'S',
+            Regex("\\bs/") to 'S',
+            Regex("\\bcom\\b") to 'C',
+            Regex("\\bc/") to 'C'
+        )
+        var melhor: Pair<Int, Char>? = null
+        for ((re, sinal) in marcadores) {
+            re.find(s)?.let { m ->
+                if (melhor == null || m.range.first < melhor!!.first) melhor = m.range.first to sinal
+            }
+        }
+        return melhor?.second
+    }
+
     /** Dois tokens batem quando são iguais depois de normalizar as
      *  abreviações mais comuns, ou quando um é prefixo do outro com pelo
-     *  menos 4 letras (choc ~ chocolat, nestl ~ nestle). */
+     *  menos 4 letras (choc ~ chocolat, nestl ~ nestle). P3: o plural
+     *  também é normalizado antes de comparar — "ovo" = "ovos",
+     *  "cereal" = "cereais" (só para tokens com 4+ letras). */
     private fun tokensIguais(a: String, b: String): Boolean {
-        if (a == b) return true
-        if (canonico(a) == canonico(b)) return true
-        val menor = minOf(a.length, b.length)
-        return menor >= 4 && (a.startsWith(b) || b.startsWith(a))
+        val na = singular(a)
+        val nb = singular(b)
+        if (na == nb) return true
+        if (canonico(na) == canonico(nb)) return true
+        val menor = minOf(na.length, nb.length)
+        return menor >= 4 && (na.startsWith(nb) || nb.startsWith(na))
     }
+
+    /** Singular de um token: remove o "s" final de tokens com 4+ letras. */
+    private fun singular(token: String): String =
+        if (token.length >= 4 && token.endsWith("s")) token.dropLast(1) else token
 
     /** Forma canônica das abreviações que cada mercado usa de um jeito. */
     private fun canonico(token: String): String = when (token) {
@@ -962,10 +1021,13 @@ class MainActivity : AppCompatActivity() {
         else -> token
     }
 
-    /** Tamanho da descrição (130g, 1l...), normalizado (130gr vira 130g). */
+    /** Tamanho da descrição (130g, 1l, 12un...), normalizado (130gr vira
+     *  130g). P5: "12un"/"6un" também é tamanho — protege a quantidade
+     *  de unidades (12un x 6un não é o mesmo produto) e tira o "12un"
+     *  dos tokens descritivos. */
     private fun tamanhoDe(descricao: String): String? =
         limparDescricao(descricao).lowercase().split(Regex("[^a-z0-9]+"))
-            .firstOrNull { it.matches(Regex("\\d+(g|gr|kg|ml|l|lt)")) }
+            .firstOrNull { it.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)")) }
             ?.replace(Regex("gr$"), "g")
             ?.replace(Regex("lt$"), "l")
 
@@ -975,19 +1037,26 @@ class MainActivity : AppCompatActivity() {
      *  que mudam de mercado para mercado (o Carlão escreve "Alimen Inf
      *  Neston", o Redemarket escreve "Cereal Neston") e, sem isso, o
      *  "alimen" era escolhido como marca e a busca por nome não achava
-     *  nada — foi o caso do Neston 210g 3 Cereais no Redemarket. */
+     *  nada — foi o caso do Neston 210g 3 Cereais no Redemarket. P4:
+     *  "emb", "sache" e "gar" também são stopwords de embalagem. */
     private fun tokensRelevantes(descricao: String): List<String> =
         limparDescricao(descricao).lowercase()
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
-                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil") &&
-                    !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt)"))
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar") &&
+                    !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)"))
             }
 
     /** Marca provável: primeiro token relevante que não seja palavra
      *  genérica de tipo de produto. Ex.: em "iogurte chamyto confeito"
-     *  a marca é "chamyto"; em "leite ninho 400g" é "ninho". */
+     *  a marca é "chamyto"; em "leite ninho 400g" é "ninho". P1: a lista
+     *  inclui as abreviaturas que os catálogos usam no lugar do tipo
+     *  ("deterg", "sabao", "lava", "roupa", "sobremesa", "forma"...),
+     *  senão a "marca" virava palavra de tipo e a busca no outro mercado
+     *  procurava a palavra errada — foi o caso do Tixan ("lava") e do
+     *  Omo ("deterg"). "tio" também é genérico, para "Tio João" virar
+     *  "joao", o token mais distintivo. */
     private fun marcaDaDescricao(descricao: String): String? {
         val genericos = setOf(
             "iog", "iogurte", "leite", "arroz", "feijao", "acucar", "oleo", "cafe",
@@ -996,7 +1065,10 @@ class MainActivity : AppCompatActivity() {
             "massa", "macarrao", "farinha", "manteiga", "queijo", "presunto",
             "frango", "carne", "peixe", "pao", "bolo", "sorvete", "petit", "suisse",
             "creme", "doce", "geleia", "molho", "tempero", "sal", "azeite", "vinagre",
-            "milho", "ervilha", "sardinha", "atum", "achocolatado", "cereal", "confeito"
+            "milho", "ervilha", "sardinha", "atum", "achocolatado", "cereal", "confeito",
+            "deterg", "sabao", "bisc", "achoc", "lava", "roupa", "tomate", "forma",
+            "ovo", "ovos", "sobremesa", "verde", "mandioca", "alcool", "tio",
+            "trad", "tradicional"
         )
         return tokensRelevantes(descricao).firstOrNull { it !in genericos }
     }

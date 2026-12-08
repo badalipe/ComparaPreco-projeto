@@ -27,7 +27,7 @@ internal open class CartazLoginException(message: String) : CartazFacilException
 internal class CartazBadCredentialsException(message: String) : CartazLoginException(message)
 internal class ProductNotFoundException : CartazFacilException("Produto não encontrado.")
 internal class AmbiguousProductException : CartazFacilException("O código encontrou mais de um produto. Confira no sistema.")
-internal class PriceNotFoundException : CartazFacilException("O produto foi encontrado, mas não há valor disponível.")
+internal class PriceNotFoundException(val product: CartazProduct? = null) : CartazFacilException("O produto foi encontrado, mas não há valor disponível.")
 internal class CartazTransientException(message: String) : CartazFacilException(message)
 
 /** Prioriza o código exacto e remove IDs repetidos sem descartar uma correspondência exacta. */
@@ -115,7 +115,10 @@ internal class CartazFacilClient(
             val found = lookupPriceForProduct(product, cleanBarcode, timeoutMs) ?: continue
             return found
         }
-        throw PriceNotFoundException()
+        // Nenhum dos candidatos tinha preço: o erro carrega o primeiro
+        // produto achado por EAN, para o fallback por nome (P6) tentar
+        // outro cadastro do mesmo produto com preço.
+        throw PriceNotFoundException(candidates.firstOrNull())
     }
 
     /** Preço de um produto já conhecido (usado pelo fallback por nome):
