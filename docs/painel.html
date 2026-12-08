@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Painel de Uso do ComparaPreco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f5f2;
+    --surface:#ffffff;
+    --surface-2:#eef1ec;
+    --surface-3:#e6eae3;
+    --text:#171a17;
+    --muted:#5c665c;
+    --faint:#8a948a;
+    --line:#dde2da;
+    --green:#166534;
+    --green-bright:#16a34a;
+    --green-soft:#dcfce7;
+    --red:#b91c1c;
+    --red-soft:#fee2e2;
+    --amber:#92400e;
+    --amber-soft:#fef3c7;
+    --black:#111311;
+    --radius:16px;
+    --radius-sm:10px;
+    --shadow:0 1px 2px rgba(20,30,20,.06), 0 8px 24px rgba(20,30,20,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101210;
+      --surface:#1a1d1a;
+      --surface-2:#222622;
+      --surface-3:#2a2f2a;
+      --text:#eef1ee;
+      --muted:#a7b0a7;
+      --faint:#7d877d;
+      --line:#2e332e;
+      --green:#4ade80;
+      --green-bright:#22c55e;
+      --green-soft:#14532d;
+      --red:#fca5a5;
+      --red-soft:#450a0a;
+      --amber:#fcd34d;
+      --amber-soft:#451a03;
+      --black:#eef1ee;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
+  button{font:inherit;cursor:pointer;min-height:44px}
+  a{min-height:32px;display:inline-flex;align-items:center}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 18px 48px}
+  @media(min-width:720px){.wrap{padding:32px 28px 64px}}
+
+  /* Header */
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .brand{display:flex;gap:13px;align-items:flex-start}
+  .mark{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:var(--black);color:var(--bg);display:grid;place-items:center}
+  @media(prefers-color-scheme: dark){.mark{background:#eef1ee;color:#111}}
+  .mark svg{width:24px;height:24px}
+  .brand h1{font-size:22px;line-height:1.15;margin:1px 0 3px;font-weight:800;letter-spacing:-.02em}
+  .brand p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.4;max-width:46ch}
+  .userbox{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-weight:800;font-size:14px;overflow:hidden;flex:0 0 36px}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .user-meta{display:none}
+  @media(min-width:640px){.user-meta{display:block;line-height:1.25}.user-meta strong{display:block;font-size:13px}.user-meta span{font-size:12px;color:var(--muted)}}
+  .btn-logout{background:var(--surface);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:999px;font-weight:700;font-size:13.5px}
+  .btn-logout:hover{border-color:var(--faint)}
+
+  /* Login */
+  .login-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:28px 22px;max-width:520px;margin:28px auto 0;text-align:left}
+  @media(min-width:640px){.login-card{padding:36px 34px;margin-top:48px}}
+  .login-card .icon{width:52px;height:52px;border-radius:14px;background:var(--green-soft);display:grid;place-items:center;margin-bottom:18px}
+  .login-card .icon svg{width:28px;height:28px;stroke:var(--green)}
+  .login-card h2{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em;font-weight:800}
+  .login-card p{color:var(--muted);font-size:15px;margin:0 0 14px}
+  .login-list{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:10px}
+  .login-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)}
+  .login-list li b{color:var(--text)}
+  .dot{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:12px}
+  .btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;background:var(--text);color:var(--bg);border:1px solid var(--text);border-radius:12px;padding:13px 16px;font-weight:800;font-size:15px}
+  @media(prefers-color-scheme: dark){.btn-google{background:#eef1ee;color:#111;border-color:#eef1ee}}
+  .btn-google:hover{opacity:.92}
+  .btn-google:disabled{opacity:.6;cursor:wait}
+  .btn-google .g{width:20px;height:20px;background:#fff;border-radius:50%;display:grid;place-items:center;flex:0 0 20px}
+  .btn-google .g svg{width:14px;height:14px}
+  .login-note{font-size:12.5px;color:var(--faint);text-align:center;margin-top:14px;line-height:1.5}
+  .login-status{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;font-size:13.5px;color:var(--muted);font-weight:600}
+  .login-status .spinner{width:18px;height:18px;flex:0 0 18px;border-width:2px}
+  .btn-retry{width:100%;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 16px;font-weight:700;margin-top:10px}
+
+  /* Alerts */
+  .alert{border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.55;margin-bottom:16px;display:none}
+  .alert.show{display:block}
+  .alert strong{display:block;margin-bottom:3px}
+  .alert-error{background:var(--red-soft);color:var(--red);border:1px solid color-mix(in srgb, var(--red) 25%, transparent)}
+  .alert-warn{background:var(--amber-soft);color:var(--amber);border:1px solid color-mix(in srgb, var(--amber) 25%, transparent)}
+  .alert code{font-family:"JetBrains Mono",monospace;font-size:12px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:5px;word-break:break-all}
+  @media(prefers-color-scheme: dark){.alert code{background:rgba(255,255,255,.1)}}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  @media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr);gap:14px}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 16px;box-shadow:var(--shadow)}
+  .stat.highlight{background:var(--black);color:var(--bg);border-color:var(--black)}
+  @media(prefers-color-scheme: dark){.stat.highlight{background:#eef1ee;color:#111;border-color:#eef1ee}}
+  .stat-label{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+  .stat-value{font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  @media(min-width:760px){.stat-value{font-size:42px}}
+  .stat-sub{font-size:12.5px;margin-top:7px;opacity:.75;line-height:1.4}
+
+  .grid2{display:grid;gap:14px;margin-bottom:14px}
+  @media(min-width:820px){.grid2{grid-template-columns:1.55fr 1fr;align-items:start}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 18px}
+  .panel h2{font-size:16px;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+  .panel .desc{font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+
+  /* Histogram */
+  .histo{display:grid;gap:7px}
+  .histo-row{display:grid;grid-template-columns:62px 1fr 28px;align-items:center;gap:10px;font-size:12.5px}
+  .histo-date{color:var(--muted);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .histo-date.today{color:var(--text);font-weight:800}
+  .histo-track{height:18px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+  .histo-bar{height:100%;background:var(--green-bright);border-radius:6px;min-width:0;transition:width .4s ease}
+  .histo-bar.zero{background:transparent}
+  .histo-count{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .histo-total{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .histo-total b{color:var(--text)}
+
+  /* Versions */
+  .ver-list{display:grid;gap:9px}
+  .ver-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-2);border-radius:10px;padding:11px 13px}
+  .ver-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .ver-badge{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:13px;background:var(--surface);border:1px solid var(--line);padding:4px 8px;border-radius:7px;white-space:nowrap}
+  .ver-share{height:6px;border-radius:99px;background:var(--surface-3);flex:1;min-width:40px;overflow:hidden}
+  .ver-share i{display:block;height:100%;background:var(--green-bright);border-radius:99px}
+  .ver-count{font-weight:800;font-variant-numeric:tabular-nums}
+  .ver-count span{font-weight:500;color:var(--muted);font-size:12px}
+
+  /* Table / device cards */
+  .table-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .updated{font-size:12.5px;color:var(--faint)}
+  .btn-refresh{background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;min-height:38px}
+  .device-table{width:100%;border-collapse:collapse;margin-top:6px}
+  .device-table th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--line)}
+  .device-table td{padding:13px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+  .device-table tr:last-child td{border-bottom:none}
+  .mono{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600}
+  .model{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;font-family:"Plus Jakarta Sans",sans-serif;font-weight:500;word-break:break-word}
+  .seen{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .seen small{display:block;color:var(--faint);font-size:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-soft);color:var(--green);white-space:nowrap;margin-top:5px}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green-bright)}
+  .pill.idle{background:var(--surface-2);color:var(--muted)}
+  .pill.idle::before{background:var(--faint)}
+  @media(max-width:640px){
+    .device-table thead{display:none}
+    .device-table,.device-table tbody,.device-table tr,.device-table td{display:block;width:100%}
+    .device-table tr{background:var(--surface-2);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+    .device-table td{border:none;padding:3px 0}
+    .device-table td::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-bottom:1px}
+    .device-table td:first-child::before{display:none}
+  }
+
+  /* Empty / loading */
+  .empty{text-align:center;padding:36px 18px}
+  .empty .big{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:26px}
+  .empty p{max-width:46ch;margin:0 auto;color:var(--muted);font-size:15px;line-height:1.6}
+  .empty p strong{color:var(--text);display:block;font-size:17px;margin-bottom:6px}
+  .loading{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;padding:22px 4px}
+  .spinner{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:3px solid var(--surface-3);border-top-color:var(--green-bright);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion: reduce){.spinner{animation:none}.histo-bar{transition:none}}
+  .hidden{display:none !important}
+  footer{margin-top:26px;color:var(--faint);font-size:12.5px;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+      </div>
+      <div>
+        <h1>Painel de Uso do ComparaPreco</h1>
+        <p>Instalações e uso do aplicativo pelos colaboradores — atualizado a cada abertura do painel.</p>
+      </div>
+    </div>
+    <div class="userbox hidden" id="userBox">
+      <div class="avatar" id="userAvatar">F</div>
+      <div class="user-meta"><strong id="userName">Felipe</strong><span id="userEmail"></span></div>
+      <button class="btn-logout" id="btnLogout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section id="loginView">
+    <div class="alert alert-error" id="loginError" role="alert"></div>
+    <div class="login-card">
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2>Acesso só seu</h2>
+      <p>Entre com a sua conta Google para ver os números. Sem login, nada aparece — o painel não mostra instalações, aparelhos nem versões.</p>
+      <ul class="login-list">
+        <li><span class="dot">1</span><span><b>Total de instalações</b> e aparelhos ativos hoje, em 7 e em 30 dias</span></li>
+        <li><span class="dot">2</span><span><b>Instalações por dia</b> nos últimos 30 dias</span></li>
+        <li><span class="dot">3</span><span><b>Lista de aparelhos</b> com versão, primeira abertura e última vez visto</span></li>
+      </ul>
+      <button class="btn-google" id="btnLogin" type="button">
+        <span class="g" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.6-5.2 3.6-8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.5 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4A7.2 7.2 0 0 1 5 12c0-.8.1-1.6.4-2.4V9.5H1.3a12 12 0 0 0 0 5l4.1-.1z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0A12 12 0 0 0 1.3 6.5l4.1 3.1C6.3 6.8 8.9 4.7 12 4.7z"/></svg></span>
+        <span id="btnLoginText">Entrar com Google</span>
+      </button>
+      <div class="login-status hidden" id="loginStatus" role="status"><span class="spinner" aria-hidden="true"></span><span>Concluindo o login com o Google…</span></div>
+      <p class="login-note hidden" id="loginPopupHint">Se o login não concluir, abra o link do painel direto no Chrome, no Firefox ou no Brave e entre por lá. Navegadores abertos dentro de outros aplicativos costumam bloquear o retorno do login do Google.</p>
+      <p class="login-note">Use a conta <strong>badalipe@gmail.com</strong>. Outras contas entram, mas as regras do banco de dados não liberam a leitura dos números para elas.</p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <main id="dashView" class="hidden">
+    <div class="alert alert-error" id="dashError" role="alert"></div>
+
+    <div id="loadingBox" class="panel"><div class="loading"><span class="spinner" aria-hidden="true"></span> Carregando os aparelhos registrados…</div></div>
+
+    <div id="emptyBox" class="panel empty hidden">
+      <div class="big" aria-hidden="true">📱</div>
+      <p><strong>Nenhum aparelho registrado ainda</strong> — os números aparecem quando os colaboradores abrirem a versão nova.</p>
+    </div>
+
+    <div id="contentBox" class="hidden">
+      <section class="stats" aria-label="Resumo">
+        <article class="stat highlight">
+          <div class="stat-label">Total de instalações</div>
+          <div class="stat-value" id="statTotal">—</div>
+          <div class="stat-sub">Aparelhos que já abriram a versão com registro</div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Ativos hoje</div>
+          <div class="stat-value" id="statToday">—</div>
+          <div class="stat-sub">Vistos desde a meia-noite de hoje</div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Ativos · 7 dias</div>
+          <div class="stat-value" id="stat7">—</div>
+          <div class="stat-sub">Vistos nos últimos 7 dias</div>
+        </article>
+        <article class="stat">
+          <div class="stat-label">Ativos · 30 dias</div>
+          <div class="stat-value" id="stat30">—</div>
+          <div class="stat-sub">Vistos nos últimos 30 dias</div>
+        </article>
+      </section>
+
+      <div class="grid2">
+        <section class="panel" aria-labelledby="histoTitle">
+          <h2 id="histoTitle">Instalações por dia</h2>
+          <p class="desc">Novos aparelhos por dia de primeira abertura, nos últimos 30 dias.</p>
+          <div class="histo" id="histo"></div>
+          <div class="histo-total" id="histoTotal"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="verTitle">
+          <h2 id="verTitle">Aparelhos por versão</h2>
+          <p class="desc">Em qual versão do aplicativo cada aparelho está agora.</p>
+          <div class="ver-list" id="verList"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="devTitle">
+        <div class="table-head">
+          <div>
+            <h2 id="devTitle">Aparelhos</h2>
+            <p class="desc" style="margin-bottom:0">Ordenados pela última vez visto — os mais recentes primeiro.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="updated" id="updatedAt"></span>
+            <button class="btn-refresh" id="btnRefresh" type="button">Atualizar</button>
+          </div>
+        </div>
+        <div style="overflow-x:visible">
+          <table class="device-table">
+            <thead><tr><th scope="col">Aparelho</th><th scope="col">Versão</th><th scope="col">Primeira vez visto</th><th scope="col">Última vez visto</th></tr></thead>
+            <tbody id="deviceBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>Painel privado do ComparaPreco · Os dados vêm da coleção <span class="mono" style="font-size:12px">installs</span> e são calculados no seu navegador.</footer>
+</div>
+
+<!-- Firebase (builds compatíveis / clássicos via CDN — funcionam sem módulos) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // Configuração do projeto comparapreco-app (projeto novo, na conta
+  // badalipe@gmail.com). O projeto antigo (comparapreco-bd517) pertencia a
+  // outra conta e não era acessível.
+  // Observação: o appId é opcional no SDK web, por isso ele fica de fora
+  // aqui e pode ser acrescentado depois.
+  var firebaseConfig = {
+    apiKey: "AIzaSyBMXjpY6uLSLS3ZlQs69bvkwlG8c98AjC8",
+    authDomain: "comparapreco-app.firebaseapp.com",
+    projectId: "comparapreco-app",
+    storageBucket: "comparapreco-app.firebasestorage.app",
+    messagingSenderId: "110825005918"
+    // appId: omitido de propósito — ver comentário acima.
+  };
+
+  var OWNER_EMAIL = "badalipe@gmail.com";
+
+  var loginView = document.getElementById('loginView');
+  var dashView = document.getElementById('dashView');
+  var userBox = document.getElementById('userBox');
+  var loginError = document.getElementById('loginError');
+  var dashError = document.getElementById('dashError');
+  var btnLogin = document.getElementById('btnLogin');
+  var btnLoginText = document.getElementById('btnLoginText');
+  var loginPopupHint = document.getElementById('loginPopupHint');
+  var loginStatus = document.getElementById('loginStatus');
+  var btnLogout = document.getElementById('btnLogout');
+  var btnRefresh = document.getElementById('btnRefresh');
+  var loadingBox = document.getElementById('loadingBox');
+  var emptyBox = document.getElementById('emptyBox');
+  var contentBox = document.getElementById('contentBox');
+
+  var auth = null, db = null, currentUser = null;
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function showAlert(el, html){ el.innerHTML = html; el.classList.add('show'); }
+  function hideAlert(el){ el.innerHTML = ""; el.classList.remove('show'); }
+
+  function authErrorMessage(err){
+    var code = (err && err.code) ? err.code : "";
+    var map = {
+      "auth/unauthorized-domain": "<strong>Domínio não autorizado no Firebase.</strong> Este endereço ainda não está na lista de domínios autorizados do Firebase Authentication. No console do Firebase, em Authentication → Settings → Authorized domains, adicione o domínio onde este painel está aberto e tente de novo." + "<span style='display:block;margin-top:10px;padding:10px 12px;background:rgba(0,0,0,.08);border-radius:8px;font-family:monospace;font-size:15px;font-weight:700;word-break:break-all;text-align:center'>" + esc(window.location.hostname || "") + "</span>",
+      "auth/popup-closed-by-user": "<strong>A janela do Google foi fechada antes de terminar.</strong> Toque em “Entrar com Google” e conclua a escolha da conta.",
+      "auth/popup-blocked": "<strong>O navegador bloqueou a janela de login.</strong> Permita pop-ups para esta página e toque em “Entrar com Google” de novo.",
+      "auth/web-storage-unsupported": "<strong>O navegador bloqueou o armazenamento que o login do Google usa.</strong> Isso é comum em navegadores abertos dentro de outros aplicativos. Abra o link do painel direto no Chrome e tente de novo.",
+      "auth/operation-not-supported-in-this-environment": "<strong>Este navegador não permite o login do Google.</strong> Abra o link do painel direto no Chrome e tente de novo.",
+      "auth/redirect-cancelled-by-user": "<strong>Login interrompido.</strong> Toque em “Entrar com Google” e conclua a escolha da conta.",
+      "auth/cancelled-popup-request": "<strong>Login interrompido.</strong> Tente novamente.",
+      "auth/network-request-failed": "<strong>Sem conexão com o Google.</strong> Confira a internet do aparelho e tente de novo.",
+      "auth/operation-not-allowed": "<strong>Login com Google não está ativado.</strong> No console do Firebase, em Authentication → Sign-in method, ative o provedor Google.",
+      "auth/account-exists-with-different-credential": "<strong>Essa conta já usa outro jeito de entrar.</strong> Use a mesma conta Google de sempre.",
+      "auth/internal-error": "<strong>Erro interno do login.</strong> Tente de novo em alguns instantes."
+    };
+    if (map[code]) return map[code];
+    var msg = (err && err.message) ? esc(err.message) : "Erro desconhecido.";
+    return "<strong>Não foi possível entrar.</strong> " + msg + (code ? " <code>" + esc(code) + "</code>" : "");
+  }
+
+  // ---------- Datas ----------
+  function toDate(v){
+    if (!v) return null;
+    if (typeof v.toDate === "function") { try { return v.toDate(); } catch(e){ return null; } }
+    if (typeof v.seconds === "number") return new Date(v.seconds * 1000);
+    if (v instanceof Date) return v;
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  var fmtDay = new Intl.DateTimeFormat('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' });
+  var fmtTime = new Intl.DateTimeFormat('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  var fmtShort = new Intl.DateTimeFormat('pt-BR', { day:'2-digit', month:'short' });
+  function fmtSeen(d){
+    if (!d) return { main: "Ainda não sincronizou", sub: "" };
+    var today = new Date(); today.setHours(0,0,0,0);
+    var day = new Date(d); day.setHours(0,0,0,0);
+    var diffDays = Math.round((today - day) / 86400000);
+    var label;
+    if (diffDays === 0) label = "Hoje";
+    else if (diffDays === 1) label = "Ontem";
+    else label = fmtDay.format(d);
+    return { main: label + " · " + fmtTime.format(d), sub: diffDays > 1 ? fmtShort.format(d) : "" };
+  }
+  function dayKey(d){
+    var y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), dd = String(d.getDate()).padStart(2,'0');
+    return y + "-" + m + "-" + dd;
+  }
+
+  // ---------- Render ----------
+  function render(docs){
+    loadingBox.classList.add('hidden');
+    if (!docs.length){
+      contentBox.classList.add('hidden');
+      emptyBox.classList.remove('hidden');
+      return;
+    }
+    emptyBox.classList.add('hidden');
+    contentBox.classList.remove('hidden');
+
+    var now = new Date();
+    var startToday = new Date(now); startToday.setHours(0,0,0,0);
+    var since7 = new Date(now.getTime() - 7*24*60*60*1000);
+    var since30 = new Date(now.getTime() - 30*24*60*60*1000);
+
+    var activeToday = 0, active7 = 0, active30 = 0;
+    docs.forEach(function(doc){
+      if (!doc.lastSeen) return;
+      if (doc.lastSeen >= startToday) activeToday++;
+      if (doc.lastSeen >= since7) active7++;
+      if (doc.lastSeen >= since30) active30++;
+    });
+
+    document.getElementById('statTotal').textContent = docs.length;
+    document.getElementById('statToday').textContent = activeToday;
+    document.getElementById('stat7').textContent = active7;
+    document.getElementById('stat30').textContent = active30;
+
+    // Histograma: últimos 30 dias por firstSeen
+    var days = [];
+    var counts = {};
+    for (var i = 29; i >= 0; i--){
+      var d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
+      var k = dayKey(d);
+      days.push({ key:k, date:new Date(d), isToday: i===0 });
+      counts[k] = 0;
+    }
+    var inWindow = 0;
+    docs.forEach(function(doc){
+      if (!doc.firstSeen) return;
+      var k = dayKey(doc.firstSeen);
+      if (Object.prototype.hasOwnProperty.call(counts, k)){ counts[k]++; inWindow++; }
+    });
+    var max = 0;
+    days.forEach(function(day){ if (counts[day.key] > max) max = counts[day.key]; });
+
+    var histo = document.getElementById('histo');
+    histo.innerHTML = days.map(function(day){
+      var c = counts[day.key];
+      var pct = max > 0 ? Math.round((c / max) * 100) : 0;
+      var label = day.isToday ? "Hoje" : fmtShort.format(day.date).replace('.', '');
+      return '<div class="histo-row">' +
+        '<span class="histo-date' + (day.isToday ? ' today' : '') + '">' + esc(label) + '</span>' +
+        '<span class="histo-track"><span class="histo-bar' + (c===0 ? ' zero' : '') + '" style="display:block;width:' + pct + '%"></span></span>' +
+        '<span class="histo-count">' + c + '</span></div>';
+    }).join('');
+    document.getElementById('histoTotal').innerHTML = "<b>" + inWindow + "</b> " + (inWindow === 1 ? "nova instalação" : "novas instalações") + " nos últimos 30 dias · <b>" + docs.length + "</b> no total";
+
+    // Por versão
+    var byVersion = {};
+    docs.forEach(function(doc){
+      var v = (doc.version && String(doc.version).trim()) ? String(doc.version).trim() : "Sem versão";
+      if (!byVersion[v]) byVersion[v] = { version: v, count: 0, code: (typeof doc.versionCode === 'number' ? doc.versionCode : -1) };
+      byVersion[v].count++;
+      if (typeof doc.versionCode === 'number' && doc.versionCode > byVersion[v].code) byVersion[v].code = doc.versionCode;
+    });
+    var versions = Object.keys(byVersion).map(function(k){ return byVersion[k]; });
+    versions.sort(function(a,b){ return (b.code - a.code) || (b.count - a.count); });
+    document.getElementById('verList').innerHTML = versions.map(function(v){
+      var pct = Math.round((v.count / docs.length) * 100);
+      return '<div class="ver-row"><div class="ver-left"><span class="ver-badge">v' + esc(v.version) + '</span></div>' +
+        '<span class="ver-share" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="ver-count">' + v.count + ' <span>(' + pct + '%)</span></span></div>';
+    }).join('');
+
+    // Tabela de aparelhos — ordenada por lastSeen (mais recente primeiro, sem data por último)
+    var sorted = docs.slice().sort(function(a,b){
+      var ta = a.lastSeen ? a.lastSeen.getTime() : -1;
+      var tb = b.lastSeen ? b.lastSeen.getTime() : -1;
+      return tb - ta;
+    });
+    document.getElementById('deviceBody').innerHTML = sorted.map(function(doc){
+      var shortId = String(doc.installId || "").slice(0,8) || "—";
+      var first = fmtSeen(doc.firstSeen);
+      var last = fmtSeen(doc.lastSeen);
+      var isActiveToday = doc.lastSeen && doc.lastSeen >= startToday;
+      var pill = doc.lastSeen ? '<span class="pill' + (isActiveToday ? '' : ' idle') + '">' + (isActiveToday ? 'Ativo hoje' : 'Visto há ' + Math.max(1, Math.round((startToday - new Date(doc.lastSeen).setHours(0,0,0,0)) / 86400000)) + 'd') + '</span>' : '';
+      // pill text for yesterday edge: if diff is 0 handled above; compute simpler when not today
+      return '<tr>' +
+        '<td data-label="Aparelho"><span class="mono">' + esc(shortId) + '</span>' + (doc.model ? '<span class="model">' + esc(doc.model) + '</span>' : '') + '</td>' +
+        '<td data-label="Versão"><span class="ver-badge">v' + esc(doc.version || "—") + '</span></td>' +
+        '<td data-label="Primeira vez visto"><span class="seen">' + esc(first.main) + '</span></td>' +
+        '<td data-label="Última vez visto"><span class="seen">' + esc(last.main) + '</span>' + pill + '</td>' +
+      '</tr>';
+    }).join('');
+
+    document.getElementById('updatedAt').textContent = "Atualizado às " + fmtTime.format(new Date());
+  }
+
+  function loadData(){
+    if (!db || !currentUser) return;
+    hideAlert(dashError);
+    loadingBox.classList.remove('hidden');
+    emptyBox.classList.add('hidden');
+    // Mantém o conteúdo visível em atualizações seguintes apenas se já houver dados;
+    // na primeira carga, contentBox começa oculto.
+    db.collection('installs').get().then(function(snap){
+      var docs = [];
+      snap.forEach(function(s){
+        var data = s.data() || {};
+        docs.push({
+          installId: data.installId || s.id,
+          firstSeen: toDate(data.firstSeen),
+          lastSeen: toDate(data.lastSeen),
+          version: data.version || "",
+          versionCode: (typeof data.versionCode === 'number' ? data.versionCode : null),
+          model: data.model || ""
+        });
+      });
+      render(docs);
+    }).catch(function(err){
+      loadingBox.classList.add('hidden');
+      var code = (err && err.code) ? err.code : "";
+      var email = currentUser && currentUser.email ? currentUser.email : "(sem e-mail)";
+      if (code === "permission-denied" || code === "firestore/permission-denied"){
+        showAlert(dashError,
+          "<strong>Leitura não liberada para esta conta.</strong>" +
+          "Você entrou como <code>" + esc(email) + "</code>, mas as regras do Firestore só liberam os números para <code>" + esc(OWNER_EMAIL) + "</code>. " +
+          "Saia e entre com essa conta — ou, se você é o dono e entrou com a conta certa, confira no console do Firebase se a regra da coleção <code>installs</code> já permite a leitura para esse e-mail.");
+      } else {
+        var msg = (err && err.message) ? esc(err.message) : "Erro desconhecido.";
+        showAlert(dashError, "<strong>Não foi possível carregar os aparelhos.</strong> " + msg + (code ? " <code>" + esc(code) + "</code>" : "") + " Toque em Atualizar para tentar de novo.");
+        contentBox.classList.add('hidden');
+      }
+    });
+  }
+
+  function setLoggedIn(user){
+    currentUser = user;
+    if (user){
+      loginView.classList.add('hidden');
+      dashView.classList.remove('hidden');
+      userBox.classList.remove('hidden');
+      document.getElementById('userEmail').textContent = user.email || "";
+      document.getElementById('userName').textContent = user.displayName || "Felipe";
+      var avatar = document.getElementById('userAvatar');
+      if (user.photoURL){
+        avatar.innerHTML = '<img src="' + esc(user.photoURL) + '" alt="">';
+      } else {
+        avatar.textContent = (user.displayName || user.email || "F").trim().charAt(0).toUpperCase();
+      }
+      loadData();
+    } else {
+      loginView.classList.remove('hidden');
+      dashView.classList.add('hidden');
+      userBox.classList.add('hidden');
+    }
+  }
+
+  // Estratégia de login — dois caminhos, conforme o navegador:
+  //
+  // No computador, a janela (popup) do Google funciona e nunca tira o
+  // usuário da página do painel.
+  //
+  // No celular, o painel costuma abrir no navegador interno de um
+  // aplicativo (a aba que abre ao tocar no cartão). Esses navegadores não
+  // têm janelas separadas: o "popup" do Firebase vira uma navegação da
+  // própria aba para a página do Firebase (firebaseapp.com/__/auth/handler).
+  // Essa página espera responder à janela do painel; sem ela, mostra
+  // "The requested action is invalid" e o usuário fica preso fora do
+  // painel — era esse o erro dos prints. Por isso, no celular o login é
+  // por redirecionamento (signInWithRedirect): a aba inteira vai ao
+  // Google e volta para o painel, que é o caminho que o próprio Firebase
+  // recomenda para navegadores de celular.
+  var REDIRECT_FLAG = "cpLoginRedirect";
+  var popupFallbackUsed = false;
+
+  // A flag é só estado passageiro da tentativa de login nesta sessão
+  // (saber, ao voltar do Google, que há um login para concluir).
+  function markRedirectPending(){
+    try { sessionStorage.setItem(REDIRECT_FLAG, String(Date.now())); } catch(e){}
+  }
+  function clearRedirectPending(){
+    try { sessionStorage.removeItem(REDIRECT_FLAG); } catch(e){}
+  }
+  function redirectPending(){
+    try { return !!sessionStorage.getItem(REDIRECT_FLAG); } catch(e){ return false; }
+  }
+
+  function prefersRedirect(){
+    var ua = navigator.userAgent || "";
+    if (!/Android|iPhone|iPad|iPod/i.test(ua)) return false;
+    // WebView embutido (UA com "; wv)") nunca sustenta popup: redireciona.
+    if (/; wv\)/.test(ua)) return true;
+    // Celular com a página em nível superior (aba própria, Custom Tab,
+    // navegador do aparelho): redireciona. Dentro de um iframe, a janela
+    // do Google ainda é o caminho que funciona — fica o popup.
+    return window.self === window.top;
+  }
+
+  function googleProvider(){
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return provider;
+  }
+
+  function resetLoginButton(){
+    if (!auth.currentUser){
+      btnLogin.disabled = false;
+      btnLoginText.textContent = "Entrar com Google";
+    }
+  }
+
+  function doRedirectLogin(){
+    markRedirectPending();
+    btnLogin.disabled = true;
+    btnLoginText.textContent = "Indo para o Google…";
+    try {
+      auth.signInWithRedirect(googleProvider()).catch(function(err){
+        clearRedirectPending();
+        showAlert(loginError, authErrorMessage(err));
+        if (err && (err.code === "auth/web-storage-unsupported" || err.code === "auth/operation-not-supported-in-this-environment")){
+          loginPopupHint.classList.remove('hidden');
+        }
+        resetLoginButton();
+      });
+    } catch(e) {
+      clearRedirectPending();
+      showAlert(loginError, authErrorMessage(e));
+      resetLoginButton();
+    }
+  }
+
+  function doLogin(){
+    hideAlert(loginError);
+    loginPopupHint.classList.add('hidden');
+    if (prefersRedirect()){ doRedirectLogin(); return; }
+    btnLogin.disabled = true;
+    btnLoginText.textContent = "Abrindo o Google…";
+    auth.signInWithPopup(googleProvider()).then(function(){
+      // Sucesso: quem troca para o painel é o onAuthStateChanged.
+    }).catch(function(err){
+      var code = err && err.code;
+      // Se este navegador não sustenta a janela do Google, tenta uma única
+      // vez o caminho do celular (redirecionamento) em vez de só avisar.
+      if (!popupFallbackUsed && (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment" || code === "auth/web-storage-unsupported")){
+        popupFallbackUsed = true;
+        doRedirectLogin();
+        return;
+      }
+      showAlert(loginError, authErrorMessage(err));
+      if (code === "auth/popup-blocked"){
+        loginPopupHint.classList.remove('hidden');
+      }
+    }).then(function(){
+      if (!redirectPending()) resetLoginButton();
+    });
+  }
+
+  // ---------- Boot ----------
+  try {
+    if (typeof firebase === "undefined"){
+      throw new Error("A biblioteca do Firebase não carregou. Confira a conexão e recarregue a página.");
+    }
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+
+    // Se a página acabou de voltar do login por redirecionamento (caminho
+    // do celular), mostra "concluindo o login" até o Firebase confirmar o
+    // usuário — sem isso, a tela de login pisca antes de o painel abrir.
+    var returningFromLogin = redirectPending();
+    if (returningFromLogin){
+      loginStatus.classList.remove('hidden');
+      btnLogin.disabled = true;
+      btnLoginText.textContent = "Concluindo o login…";
+      // Trava de segurança: se a confirmação não chegar, devolve o botão
+      // em vez de deixar a tela presa no "concluindo".
+      setTimeout(function(){
+        if (!auth.currentUser && redirectPending()){
+          clearRedirectPending();
+          loginStatus.classList.add('hidden');
+          resetLoginButton();
+        }
+      }, 20000);
+    }
+    auth.getRedirectResult().then(function(result){
+      clearRedirectPending();
+      loginStatus.classList.add('hidden');
+      if (returningFromLogin && (!result || !result.user) && !auth.currentUser){
+        // Voltou do Google sem usuário: o navegador bloqueou o retorno do
+        // login (acontece em navegador interno de aplicativo). Avisa aqui
+        // na página em vez de deixar o usuário preso na tela do Firebase.
+        showAlert(loginError, "<strong>O login não foi concluído.</strong> O navegador não deixou o Google devolver o login para o painel. Abra o link do painel direto no Chrome, no Firefox ou no Brave e toque em “Entrar com Google” por lá.");
+        loginPopupHint.classList.remove('hidden');
+        resetLoginButton();
+      }
+    }).catch(function(err){
+      clearRedirectPending();
+      loginStatus.classList.add('hidden');
+      if (err && err.code){
+        showAlert(loginError, authErrorMessage(err));
+        if (err.code === "auth/web-storage-unsupported" || err.code === "auth/operation-not-supported-in-this-environment"){
+          loginPopupHint.classList.remove('hidden');
+        }
+        resetLoginButton();
+      }
+    });
+
+    auth.onAuthStateChanged(function(user){ setLoggedIn(user); }, function(err){
+      showAlert(loginError, authErrorMessage(err));
+    });
+
+    btnLogin.addEventListener('click', doLogin);
+    btnLogout.addEventListener('click', function(){
+      auth.signOut().catch(function(){});
+    });
+    btnRefresh.addEventListener('click', loadData);
+  } catch(e){
+    showAlert(loginError, "<strong>Não foi possível iniciar o painel.</strong> " + esc(e.message || e));
+  }
+})();
+</script>
+</body>
+</html>
