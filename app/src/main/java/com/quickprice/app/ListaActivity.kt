@@ -355,6 +355,11 @@ class ListaActivity : AppCompatActivity() {
             (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
             return
         }
+        // Sem EAN válido, OFF e BeepScan não rodam: o código interno do
+        // mercado (ex.: "11215") não é um EAN e o BeepScan devolve a foto
+        // de outro produto qualquer para ele (o 28040 da Chandelle vira
+        // "manteiga" lá). O placeholder fica no lugar da foto errada.
+        if (!eanValido(barcode)) return
         imgPool.execute {
             // ANTES: OFF sequencial (8s) e depois BeepScan 3x (10s + 1,5s
             // de espera entre tentativas) = até 41s por item, numa fila
@@ -494,14 +499,19 @@ class ListaActivity : AppCompatActivity() {
 
     private fun limparDescricao(d: String): String {
         var s = d
-        s = Regex("\\s*[-|]\\s*Familia:.*$").replace(s, "")
+        // v2.27: mesmo conserto do MainActivity — "| - Kg Familia:" tem
+        // "Kg" entre o separador e o "Familia:", e o regex antigo não removia.
+        s = Regex("\\s*[-|][^-|]*Familia:.*$", RegexOption.IGNORE_CASE).replace(s, "")
         s = Regex("\\s+").replace(s, " ").trim()
         s = Regex("\\b(UN|KG|G|GR|ML|L|LT|CX|PCT|PT|UNID)\\s+(UN|KG|G|GR|ML|L|LT|CX|PCT|PT|UNID)\\b")
             .replace(s) { m -> m.groupValues[1] }
         s = Regex("\\s*-\\s*UN$", RegexOption.IGNORE_CASE).replace(s, "")
-        s = Regex("\\s*-\\s*$").replace(s, "")
+        s = Regex("\\s*[-|]\\s*$").replace(s, "")
         return s.trim()
     }
+
+    /** Código de barras válido: EAN-8, UPC-A (12) ou EAN-13. */
+    private fun eanValido(s: String) = s.length in setOf(8, 12, 13) && s.all { it.isDigit() }
 
     private fun bonito(d: String): String =
         d.lowercase().split(" ").joinToString(" ") { p ->

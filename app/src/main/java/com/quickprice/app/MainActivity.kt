@@ -575,8 +575,16 @@ class MainActivity : AppCompatActivity() {
         if (::rootContainer.isInitialized) rootContainer.requestFocus()
     }
 
-    /** Pesquisa por nome: consulta os dois mercados e mostra lista pra escolher o produto. */
-    private fun pesquisarPorNome(termo: String) = pesquisarComTermos(listOf(termo))
+    /** Pesquisa por nome: consulta os dois mercados e mostra lista pra escolher o produto.
+     *  v2.27: tenta o termo completo e, se ele não achar nada, só a primeira palavra —
+     *  a busca do Cartaz é por frase exata, e "tomate kg" não acha nada quando o outro
+     *  mercado escreve só "TOMATE". pesquisarComTermos para no primeiro termo que
+     *  achar produtos, então a palavra solta só roda quando a frase falhou. */
+    private fun pesquisarPorNome(termo: String) {
+        val termos = mutableListOf(termo)
+        termo.trim().split(Regex("\\s+")).takeIf { it.size > 1 }?.firstOrNull()?.let { termos += it }
+        pesquisarComTermos(termos)
+    }
 
     /** Pesquisa tentando vários termos (setores: usa sinônimos até achar produtos). */
     private fun pesquisarComTermos(termos: List<String>) {
@@ -605,6 +613,11 @@ class MainActivity : AppCompatActivity() {
                     ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
                 cb2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
                     ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
+                // Para no primeiro termo que achar produtos: os termos
+                // seguintes são fallback (ex.: a palavra solta de
+                // "tomate kg"), e não devem misturar resultados com a
+                // busca exata que já achou.
+                if (achados.isNotEmpty()) break
             }
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
@@ -624,14 +637,19 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    /** Limpa a descrição que vem do sistema: remove "Familia:", "UN UN", traços soltos. */
+    /** Limpa a descrição que vem do sistema: remove "Familia:", "UN UN", traços soltos.
+     *  v2.27: o sufixo de família pode vir como "| - Kg Familia:" — o separador
+     *  não está grudado no "Familia:" (tem "Kg" no meio), então o regex antigo
+     *  não removia nada e o nome exibido ficava "Tomate Kg | - Kg Familia:".
+     *  Agora remove a partir do primeiro separador ("|" ou "-") antes de
+     *  "Familia:", e o traço/pipe solto que sobrar no fim também sai. */
     private fun limparDescricao(d: String): String {
-        var s = Regex("\\s*[-|]\\s*Familia:.*$").replace(d, "")
+        var s = Regex("\\s*[-|][^-|]*Familia:.*$", RegexOption.IGNORE_CASE).replace(d, "")
         s = Regex("\\s+").replace(s, " ").trim()
         s = Regex("\\b(UN|KG|G|GR|ML|L|LT|CX|PCT|PT|UNID)\\s+(UN|KG|G|GR|ML|L|LT|CX|PCT|PT|UNID)\\b")
             .replace(s) { m -> m.groupValues[1] }
         s = Regex("\\s*-\\s*UN$", RegexOption.IGNORE_CASE).replace(s, "")
-        s = Regex("\\s*-\\s*$").replace(s, "")
+        s = Regex("\\s*[-|]\\s*$").replace(s, "")
         return s.trim()
     }
 
@@ -911,7 +929,12 @@ class MainActivity : AppCompatActivity() {
      *  bater marca + tamanho e pelo menos 2 tokens além da marca (ou todos,
      *  quando só há 1), com 50% ou mais deles — evita trazer o preço de
      *  outro sabor ou tamanho. Testa no máximo 2 candidatos com preço,
-     *  com timeout de 5 s por busca. */
+     *  com timeout de 5 s por busca.
+     *  v2.27 (hortifruti): produto sem marca ("Tomate Kg") tem 1 token só
+     *  e a marca é null — o fallback nem rodava. Agora o primeiro token
+     *  relevante vira a marca (a palavra do produto É o identificador) e
+     *  o fallback aceita 1 token de 4+ letras; com demais vazio o score
+     *  já é 1.0 no critério atual. */
     private fun buscarPrecoPorNome(
         client: CartazFacilClient?,
         codigo: String,
@@ -919,8 +942,9 @@ class MainActivity : AppCompatActivity() {
     ): PriceLookupResult? {
         if (client == null) return null
         val refTokens = tokensRelevantes(descricaoReferencia)
-        if (refTokens.size < 2) return null
-        val marca = marcaDaDescricao(descricaoReferencia)
+        if (refTokens.isEmpty() || (refTokens.size < 2 && refTokens[0].length < 4)) return null
+        // Hortifruti: sem marca, o primeiro token relevante vira a marca.
+        val marca = marcaDaDescricao(descricaoReferencia) ?: refTokens[0]
         val refTamanho = tamanhoDe(descricaoReferencia)
         // Etapa 1: frase com os 3 primeiros termos.
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
@@ -934,7 +958,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Avalia os candidatos de uma busca por nome e devolve o preço do
-     *  melhor deles, ou null se nenhum passar no critério. */
+     *  melhor deles, ou null se nenhum passar no critério.
+     *  Desempate (v2.27): em empate de score, prefere o candidato com menos
+     *  palavras a mais que a referência — o produto exato ("TOMATE KG",
+     *  zero extras) antes de um molho de tomate qualquer (vários extras).
+     *  Sem isso, com demais vazio todo candidato com "tomate" empata em 1.0
+     *  e a ordem da plataforma decidia (a busca por "tomate" devolve 512). */
     private fun avaliarCandidatos(
         client: CartazFacilClient,
         codigo: String,
@@ -952,9 +981,10 @@ class MainActivity : AppCompatActivity() {
                 if (tokens.isEmpty()) return@mapNotNull null
                 val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description), refDescricao, produto.description)
                     ?: return@mapNotNull null
-                produto to score
-            }.sortedByDescending { it.second }
-        for ((produto, _) in ordenados.take(2)) {
+                val extras = tokens.count { cand -> refTokens.none { tokensIguais(it, cand) } }
+                Triple(produto, score, extras)
+            }.sortedWith(compareByDescending<Triple<CartazProduct, Double, Int>> { it.second }.thenBy { it.third })
+        for ((produto, _, _) in ordenados.take(2)) {
             val achado = runCatching { client.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
             if (achado != null) return achado
         }
@@ -992,6 +1022,12 @@ class MainActivity : AppCompatActivity() {
         val sinalCand = sinalComSem(candDescricao)
         if (sinalRef != null && sinalCand != null && sinalRef != sinalCand) return null
         val demais = refTokens.filter { !tokensIguais(it, marca) }
+        // v2.27 (hortifruti): quando não há tokens além da marca (a
+        // referência é só a palavra do produto, ex. "tomate"), o
+        // candidato não pode ter palavra a mais — senão um molho de
+        // tomate pontuaria 1.0 para o tomate. O exato ("TOMATE KG")
+        // passa; "MOLHO DE TOMATE" e "TOMATE CEREJA" são rejeitados.
+        if (demais.isEmpty() && candTokens.any { !tokensIguais(it, marca) }) return null
         val acertos = demais.count { ref -> candTokens.any { tokensIguais(it, ref) } }
         val minimo = minOf(2, demais.size)
         if (acertos < minimo) return null
@@ -1468,7 +1504,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** EAN válido tem 8 a 14 dígitos (EAN-8, UPC-A, EAN-13/14). */
-    private fun eanValido(s: String) = s.length in 8..14 && s.all { it.isDigit() }
+    /** Código de barras válido para foto e aprendizado de EAN: EAN-8,
+     *  UPC-A (12) ou EAN-13. v2.27: antes valia qualquer tamanho de 8 a 14
+     *  dígitos — um código de 9, 10, 11 ou 14 dígitos não é EAN de produto
+     *  de prateleira e não pode alimentar OFF/OPF/BeepScan nem o cache. */
+    private fun eanValido(s: String) = s.length in setOf(8, 12, 13) && s.all { it.isDigit() }
 
     /** Descrição normalizada: limpa, tira stopwords e ORDENA os tokens
      *  (assim "Sagu Yoki Uva 250g" = "Sagu Yoki 250g Uva", de mercados diferentes). */
@@ -1514,7 +1554,10 @@ class MainActivity : AppCompatActivity() {
         return buscarOff(tokens) ?: buscarOff(tokens.take(3))
     }
 
-    /** Consulta o Open Food Facts e devolve a foto do MELHOR match (>= metade dos termos). */
+    /** Consulta o Open Food Facts e devolve a foto do MELHOR match (>= metade dos termos).
+     *  v2.27: o melhor match tem que conter o PRIMEIRO token (a palavra principal do
+     *  produto). Antes bastava metade dos termos: "tomate familia" aceitava qualquer
+     *  produto com "tomate" no nome (1 de 2) — e o tomate mostrou foto de farofa Yoki. */
     private fun buscarOff(tokens: List<String>): String? {
         return try {
             val url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" +
@@ -1534,6 +1577,7 @@ class MainActivity : AppCompatActivity() {
                 val img = p.optString("image_front_url")
                 if (nome.isEmpty() || img.isEmpty()) continue
                 val nomeNorm = semAcentos(nome).lowercase()
+                if (tokens.isNotEmpty() && tokens[0] !in nomeNorm) continue
                 val score = tokens.count { it in nomeNorm }.toDouble() / tokens.size
                 if (score > melhorScore) { melhorScore = score; melhorUrl = img }
             }
@@ -1547,10 +1591,14 @@ class MainActivity : AppCompatActivity() {
             .replace(Regex("\\p{Mn}+"), "")
 
     private fun limparPraBusca(d: String): String {
-        var s = Regex("\\s*[-|]\\s*Familia:.*$").replace(d, "")
+        // v2.27: mesmo conserto do limparDescricao — "| - Kg Familia:"
+        // tem "Kg" entre o separador e o "Familia:", e o regex antigo
+        // não removia; "familia" virava token da busca de foto.
+        var s = Regex("\\s*[-|][^-|]*Familia:.*$", RegexOption.IGNORE_CASE).replace(d, "")
         s = Regex("\\b(UN|UNID)\\b", RegexOption.IGNORE_CASE).replace(s, "")
         s = Regex("\\s+").replace(s, " ").trim()
-        return s
+        s = Regex("\\s*[-|]\\s*$").replace(s, "")
+        return s.trim()
     }
 
     /** Open Food Facts: foto frontal do produto por EAN (timeout 3s, payload minimo).
