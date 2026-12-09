@@ -80,6 +80,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cheioB: TextView
     private lateinit var valorPlusA: TextView
     private lateinit var valorPlusB: TextView
+    // Caixa preta do Plus (1ª linha da etiqueta) e caixas do ELO (verde
+    // escuro): boxEloA/B fica na 1ª linha quando só há ELO; linhaEloA/B
+    // é a 2ª linha, quando há Plus E ELO juntos.
+    private lateinit var boxPlusA: LinearLayout
+    private lateinit var boxPlusB: LinearLayout
+    private lateinit var boxEloA: LinearLayout
+    private lateinit var boxEloB: LinearLayout
+    private lateinit var valorEloA: TextView
+    private lateinit var valorEloB: TextView
+    private lateinit var linhaEloA: LinearLayout
+    private lateinit var linhaEloB: LinearLayout
+    private lateinit var valorElo2A: TextView
+    private lateinit var valorElo2B: TextView
     private lateinit var seloA: TextView
     private lateinit var seloB: TextView
     private lateinit var logoA: ImageView
@@ -189,6 +202,16 @@ class MainActivity : AppCompatActivity() {
         cheioB = findViewById(R.id.cheioB)
         valorPlusA = findViewById(R.id.valorPlusA)
         valorPlusB = findViewById(R.id.valorPlusB)
+        boxPlusA = findViewById(R.id.boxPlusA)
+        boxPlusB = findViewById(R.id.boxPlusB)
+        boxEloA = findViewById(R.id.boxEloA)
+        boxEloB = findViewById(R.id.boxEloB)
+        valorEloA = findViewById(R.id.valorEloA)
+        valorEloB = findViewById(R.id.valorEloB)
+        linhaEloA = findViewById(R.id.linhaEloA)
+        linhaEloB = findViewById(R.id.linhaEloB)
+        valorElo2A = findViewById(R.id.valorElo2A)
+        valorElo2B = findViewById(R.id.valorElo2B)
         seloA = findViewById(R.id.seloA)
         seloB = findViewById(R.id.seloB)
         logoA = findViewById(R.id.logoA)
@@ -500,11 +523,11 @@ class MainActivity : AppCompatActivity() {
     ) {
         if (requestId != lookupRequestId || isFinishing || isDestroyed) return
         if (ehB) consultaResB = resultado else consultaResA = resultado
-        // Preço do Gertec sem Plus: o Plus é buscado em background, sem
-        // segurar o preço que já está (ou vai entrar) na tela.
+        // Preço do Gertec sem Plus/ELO: o Plus e o ELO são buscados em
+        // background, sem segurar o preço que já está (ou vai entrar) na tela.
         if (ehB) {
             resultado.getOrNull()
-                ?.takeIf { it.viaGertec && it.price.plus == null }
+                ?.takeIf { it.viaGertec && (it.price.plus == null || it.price.elo == null) }
                 ?.let { buscarPlusGertec(requestId, codigo, it) }
         }
         val resA = consultaResA
@@ -762,13 +785,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Preço Plus no caminho Gertec: o terminal só devolve um preço
-     * (o cheio), então busca também o Cartaz para trazer o Plus da
-     * mesma consulta e anexá-lo ao resultado do Gertec. Qualquer falha
-     * (fora da loja sem sessão, Cartaz fora, produto sem segundo valor)
-     * devolve o resultado do Gertec sem Plus — o caminho rápido nunca
-     * quebra por causa do Plus. Timeout curto (5 s, igual ao do
-     * fallback por nome) e um único relogin se a sessão expirou.
+     * Preço Plus e ELO no caminho Gertec: o terminal só devolve um preço
+     * (o cheio), então busca também o Cartaz para trazer o Plus e o ELO
+     * da mesma consulta e anexá-los ao resultado do Gertec. Qualquer
+     * falha (fora da loja sem sessão, Cartaz fora, produto sem segundo
+     * valor) devolve o resultado do Gertec sem Plus/ELO — o caminho
+     * rápido nunca quebra por causa do Plus ou do ELO. Timeout curto
+     * (5 s, igual ao do fallback por nome) e um único relogin se a
+     * sessão expirou.
      */
     private fun anexarPlusDoCartaz(
         gertec: PriceLookupResult,
@@ -785,27 +809,32 @@ class MainActivity : AppCompatActivity() {
                 cliente.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
             }
         }.getOrNull() ?: return gertec
-        val plus = cartaz.price.plus ?: return gertec
-        return gertec.copy(price = gertec.price.copy(plus = plus))
+        // O ELO já vem no preço do Cartaz (parser anexa quando o registro
+        // está atualizado); sem Plus e sem ELO, não há nada para anexar.
+        val plus = cartaz.price.plus
+        val elo = cartaz.price.elo
+        if (plus == null && elo == null) return gertec
+        return gertec.copy(price = gertec.price.copy(plus = plus, elo = elo))
     }
 
-    /** Plus do Gertec em background: o preço do terminal já foi mostrado;
-     *  o Plus (que vem do Cartaz) é anexado ao cartão do Redemarket
-     *  quando chegar. Só vale para a consulta atual (mesmo requestId e
-     *  mesmo código) e só se o cartão ainda for o do Gertec — o fallback
-     *  por nome pode ter trocado o resultado dele. A re-renderização é
-     *  só dos cartões (efeitosFinais = false): histórico, som, cesta e
-     *  item da lista não rodam de novo. */
+    /** Plus e ELO do Gertec em background: o preço do terminal já foi
+     *  mostrado; o Plus e o ELO (que vêm do Cartaz) são anexados ao
+     *  cartão do Redemarket quando chegarem. Só vale para a consulta
+     *  atual (mesmo requestId e mesmo código) e só se o cartão ainda
+     *  for o do Gertec — o fallback por nome pode ter trocado o
+     *  resultado dele. A re-renderização é só dos cartões
+     *  (efeitosFinais = false): histórico, som, cesta e item da lista
+     *  não rodam de novo. */
     private fun buscarPlusGertec(requestId: Int, codigo: String, gertec: PriceLookupResult) {
         pool.execute {
             val cfg = store.mercadoB()
             val comPlus = anexarPlusDoCartaz(gertec, clientB, cfg, codigo)
-            if (comPlus.price.plus == null) return@execute
+            if (comPlus.price.plus == null && comPlus.price.elo == null) return@execute
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 if (codigo != consultaCodigo) return@runOnUiThread
                 val atual = consultaResB?.getOrNull() ?: return@runOnUiThread
-                if (!atual.viaGertec || atual.price.plus != null) return@runOnUiThread
+                if (!atual.viaGertec || (atual.price.plus != null && atual.price.elo != null)) return@runOnUiThread
                 consultaResB = Result.success(comPlus)
                 mostrarResultado(codigo, consultaResA, consultaResB, efeitosFinais = false)
             }
@@ -1081,6 +1110,55 @@ class MainActivity : AppCompatActivity() {
         return tokens.take(3).joinToString(" ")
     }
 
+    /** Etiqueta de desconto do cartão (Plus e/ou ELO): substitui a linha
+     *  do preço cheio. O cheio vai na caixa vermelha e cada desconto
+     *  ganha a sua caixa — preta "cliente plus", verde escura "elo".
+     *  Só Plus ou só ELO: as duas caixas lado a lado, no padrão da
+     *  etiqueta Plus. Os dois juntos: o ELO desce para a segunda linha
+     *  (o cheio aparece uma só vez). Sem desconto: volta o preço cheio
+     *  simples. Mercado pendente: mantém o skeleton, sem tocar no preço. */
+    private fun aplicarEtiquetaDesconto(
+        preco: TextView,
+        tag: LinearLayout,
+        cheio: TextView,
+        boxPlus: LinearLayout,
+        valorPlus: TextView,
+        boxElo1: LinearLayout,
+        valorElo1: TextView,
+        linhaElo: LinearLayout,
+        valorElo2: TextView,
+        precoTxt: String,
+        plusValor: String?,
+        eloValor: String?,
+        pendente: Boolean
+    ) {
+        if (pendente) {
+            // Mercado ainda não respondeu: o preço continua com o
+            // skeleton, sem texto de erro — a resposta chega depois.
+            preco.visibility = View.VISIBLE
+            tag.visibility = View.GONE
+            return
+        }
+        if (plusValor == null && eloValor == null) {
+            preco.visibility = View.VISIBLE
+            tag.visibility = View.GONE
+            preco.text = precoTxt
+            return
+        }
+        preco.visibility = View.GONE
+        tag.visibility = View.VISIBLE
+        cheio.text = precoTxt
+        val soElo = plusValor == null
+        boxPlus.visibility = if (plusValor != null) View.VISIBLE else View.GONE
+        if (plusValor != null) valorPlus.text = plusValor
+        // ELO sozinho ocupa o lugar do Plus na 1ª linha; com Plus junto,
+        // desce para a 2ª linha.
+        boxElo1.visibility = if (eloValor != null && soElo) View.VISIBLE else View.GONE
+        if (eloValor != null && soElo) valorElo1.text = eloValor
+        linhaElo.visibility = if (eloValor != null && !soElo) View.VISIBLE else View.GONE
+        if (eloValor != null && !soElo) valorElo2.text = eloValor
+    }
+
     /**
      * Renderiza os cartões com o que já chegou. Na renderização parcial
      * (efeitosFinais = false) o mercado que ainda não respondeu fica com
@@ -1088,8 +1166,8 @@ class MainActivity : AppCompatActivity() {
      * também tudo o que só pode acontecer uma vez por consulta (alerta de
      * queda, histórico, som, cesta, item da lista e busca de foto em
      * segundo plano). A ordenação, o selo e a diferença usam o PREÇO
-     * CHEIO: o Plus é condicional a ser cliente do clube, então é só
-     * exibição.
+     * CHEIO: o Plus e o ELO são condicionais (clube, cartão de crédito),
+     * então são só exibição.
      */
     private fun mostrarResultado(
         codigo: String,
@@ -1111,12 +1189,14 @@ class MainActivity : AppCompatActivity() {
         val aguardando = pendenteA || pendenteB
 
         // Ordena: o MENOR preço sempre fica em cima.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val pendente: Boolean = false)
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val eloValor: String?, val pendente: Boolean = false)
         val itens = listOf(
             Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
-                okA?.price?.plus?.let { "R$ ${it.display}" }, pendenteA),
+                okA?.price?.plus?.let { "R$ ${it.display}" },
+                okA?.price?.elo?.let { "R$ ${it.display}" }, pendenteA),
             Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
-                okB?.price?.plus?.let { "R$ ${it.display}" }, pendenteB)
+                okB?.price?.plus?.let { "R$ ${it.display}" },
+                okB?.price?.elo?.let { "R$ ${it.display}" }, pendenteB)
         ).sortedWith(compareBy({ it.pendente }, { it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
 
         val top = itens[0]
@@ -1146,38 +1226,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         nomeA.text = top.nome
-        if (top.pendente) {
-            // Mercado ainda não respondeu: o preço continua com o
-            // skeleton, sem texto de erro — a resposta chega depois.
-            precoA.visibility = View.VISIBLE
-            tagPlusA.visibility = View.GONE
-        } else if (top.plusValor != null) {
-            // Com Plus: a etiqueta horizontal (modelo da gôndola) substitui
-            // a linha do preço cheio — cheio na caixa vermelha, Plus na preta.
-            precoA.visibility = View.GONE
-            tagPlusA.visibility = View.VISIBLE
-            cheioA.text = top.precoTxt
-            valorPlusA.text = top.plusValor
-        } else {
-            precoA.visibility = View.VISIBLE
-            tagPlusA.visibility = View.GONE
-            precoA.text = top.precoTxt
+        aplicarEtiquetaDesconto(precoA, tagPlusA, cheioA, boxPlusA, valorPlusA, boxEloA, valorEloA, linhaEloA, valorElo2A, top.precoTxt, top.plusValor, top.eloValor, top.pendente)
+        if (!top.pendente && top.plusValor == null && top.eloValor == null) {
             precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
         }
         nomeB.text = bottom.nome
-        if (bottom.pendente) {
-            precoB.visibility = View.VISIBLE
-            tagPlusB.visibility = View.GONE
-        } else if (bottom.plusValor != null) {
-            precoB.visibility = View.GONE
-            tagPlusB.visibility = View.VISIBLE
-            cheioB.text = bottom.precoTxt
-            valorPlusB.text = bottom.plusValor
-        } else {
-            precoB.visibility = View.VISIBLE
-            tagPlusB.visibility = View.GONE
-            precoB.text = bottom.precoTxt
-        }
+        aplicarEtiquetaDesconto(precoB, tagPlusB, cheioB, boxPlusB, valorPlusB, boxEloB, valorEloB, linhaEloB, valorElo2B, bottom.precoTxt, bottom.plusValor, bottom.eloValor, bottom.pendente)
 
         // A logo acompanha o mercado (não o cartão)
         val urlTop = if (itens[0].nome == ma.nome) ma.baseUrl else mb.baseUrl

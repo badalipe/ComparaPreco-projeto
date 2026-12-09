@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Caixa do preço ELO na etiqueta: verde escuro do cartão ELO do
+     Redemarket ("DESCONTOS EXCLUSIVOS elo"), texto branco (borda sutil
+     para destacar do cartão escuro). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#00594F" />
+    <corners android:radius="10dp" />
+    <stroke android:width="1dp" android:color="#33FFFFFF" />
+</shape>
