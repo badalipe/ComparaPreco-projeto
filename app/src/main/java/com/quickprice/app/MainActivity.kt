@@ -120,6 +120,14 @@ class MainActivity : AppCompatActivity() {
     private var consultaResB: Result<PriceLookupResult>? = null
     private var consultaFinalizada = false
     private var consultaEnquadrada = false
+
+    /** Achado de busca por nome: o código interno vale SÓ no mercado
+     *  de origem — dois mercados podem reutilizar o mesmo código para
+     *  produtos diferentes (6231 é tomate no Carlão e farofa no
+     *  Redemarket). Por isso o seletor guarda o mercado junto com o
+     *  código, em vez de juntar tudo num mapa por código (o
+     *  putIfAbsent antigo descartava um dos dois). */
+    private data class Achado(val ehB: Boolean, val codigo: String, val descricao: String)
     private lateinit var listaStore: ListaComprasStore
     private lateinit var historicoStore: HistoricoStore
     private var ultimoItem: ItemLista? = null
@@ -163,6 +171,21 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         store = MarketStore(this)
         eanCache = carregarEanCache()
+        // v2.28: limpa as fotos aprendidas envenenadas pela colisão de
+        // código (6231: tomate no Carlão, farofa no Redemarket) — a foto
+        // da farofa foi gravada sob a chave do tomate e repetia em toda
+        // consulta. Só essas chaves + os "E:" antigos (código sem
+        // mercado, ambíguos por construção): o resto do cache aprendido
+        // é legítimo e continua valendo. Idempotente: sem as chaves,
+        // nada é removido e nada é regravado.
+        run {
+            val envenenadas = listOf("I:kg tomate", "I:kg kg tomate", "N:kg tomate", "N:kg kg tomate")
+            var mudou = false
+            envenenadas.forEach { if (eanCache.remove(it) != null) mudou = true }
+            eanCache.keys.filter { it.startsWith("E:") && !it.startsWith("E:A:") && !it.startsWith("E:B:") }
+                .toList().forEach { eanCache.remove(it); mudou = true }
+            if (mudou) salvarEanCache()
+        }
         userAgent = WebSettings.getDefaultUserAgent(applicationContext)
         soundPool = SoundPool.Builder()
             .setMaxStreams(1)
@@ -431,7 +454,10 @@ class MainActivity : AppCompatActivity() {
         if (::imgBackdrop.isInitialized) imgBackdrop.dispose()
     }
 
-    private fun consultar(codigo: String) {
+    /** Consulta por código. origemEhB = mercado de origem do código
+     *  (quando a consulta veio do seletor de busca por nome) ou null
+     *  (digitado/escaneado direto, sem origem conhecida). */
+    private fun consultar(codigo: String, origemEhB: Boolean? = null) {
         val limpo = codigo.trim()
         if (limpo.isEmpty()) return
         // Alguns teclados disparam ENTER + "pesquisar" juntos; ignora o duplo
@@ -478,8 +504,46 @@ class MainActivity : AppCompatActivity() {
         consultaResB = null
         consultaFinalizada = false
         consultaEnquadrada = false
-        lancarConsultaMercado(requestId, limpo, ehB = false, ca, configA)
-        lancarConsultaMercado(requestId, limpo, ehB = true, cb, configB)
+        when (origemEhB) {
+            // Consulta direta: os dois mercados pelo código, com a trava
+            // de colisão no final (ver resolverColisaoCodigo).
+            null -> {
+                lancarConsultaMercado(requestId, limpo, ehB = false, ca, configA)
+                lancarConsultaMercado(requestId, limpo, ehB = true, cb, configB)
+            }
+            // Veio do seletor: o código só vale no mercado de origem.
+            // O outro mercado recebe uma falha "não encontrado" de
+            // propósito e é resolvido pelo fallback por nome, com a
+            // descrição do produto de origem (ver
+            // aplicarFallbackPorNome) — nunca pelo mesmo código.
+            false -> {
+                lancarConsultaMercado(requestId, limpo, ehB = false, ca, configA)
+                lancarFalhaPorOrigem(requestId, limpo, ehB = true)
+            }
+            true -> {
+                lancarFalhaPorOrigem(requestId, limpo, ehB = false)
+                lancarConsultaMercado(requestId, limpo, ehB = true, cb, configB)
+            }
+        }
+    }
+
+    /** Consulta a partir do seletor de busca por nome: o código é do
+     *  mercado de origem da entrada escolhida. */
+    private fun consultarComOrigem(codigo: String, origemEhB: Boolean) {
+        edtCodigo.setText(codigo)
+        consultar(codigo, origemEhB)
+    }
+
+    /** Mercado que NÃO é a origem do código: não consulta por código
+     *  (o código interno é do outro mercado e pode ser outro produto
+     *  lá — 6231 é tomate no Carlão e farofa no Redemarket). Entrega
+     *  uma falha "não encontrado" para o fallback por nome resolver
+     *  esse mercado pela descrição do produto de origem. */
+    private fun lancarFalhaPorOrigem(requestId: Int, codigo: String, ehB: Boolean) {
+        runOnUiThread {
+            if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
+            receberResultadoMercado(requestId, codigo, ehB, Result.failure(ProductNotFoundException()))
+        }
     }
 
     /** Dispara a consulta de um mercado em background; quando o resultado
@@ -545,9 +609,15 @@ class MainActivity : AppCompatActivity() {
             val finais = runCatching {
                 aplicarFallbackPorNome(codigo, clientA, clientB, resA, resB)
             }.getOrElse { resA to resB }
+            // v2.28: trava de colisão de código interno — depois do
+            // fallback normal, confere se os dois mercados trouxeram o
+            // MESMO produto (ver resolverColisaoCodigo).
+            val semColisao = runCatching {
+                resolverColisaoCodigo(codigo, clientA, clientB, finais.first, finais.second)
+            }.getOrElse { finais }
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
-                finalizarConsulta(codigo, finais.first, finais.second)
+                finalizarConsulta(codigo, semColisao.first, semColisao.second)
             }
         }
     }
@@ -606,13 +676,18 @@ class MainActivity : AppCompatActivity() {
             // mercado reconectado durante a busca passa a valer nela.
             val ca2 = clientA ?: reconectarMercado(store.mercadoA()).getOrNull()
             val cb2 = clientB ?: reconectarMercado(store.mercadoB()).getOrNull()
-            val achados = LinkedHashMap<String, String>() // código -> descrição
+            // v2.28: cada achado carrega o mercado de origem — o mesmo
+            // código interno pode ser outro produto no outro mercado
+            // (6231 é tomate no Carlão e farofa no Redemarket), então
+            // nada de juntar por código: os dois aparecem, cada um com
+            // o seu mercado, e a consulta usa o código só na origem.
+            val achados = mutableListOf<Achado>()
             for (termo in termos) {
                 if (achados.size >= 40) break
                 ca2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
-                    ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
+                    ?.forEach { p -> achados += Achado(ehB = false, codigo = p.code, descricao = p.description) }
                 cb2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
-                    ?.forEach { p -> achados.putIfAbsent(p.code, p.description) }
+                    ?.forEach { p -> achados += Achado(ehB = true, codigo = p.code, descricao = p.description) }
                 // Para no primeiro termo que achar produtos: os termos
                 // seguintes são fallback (ex.: a palavra solta de
                 // "tomate kg"), e não devem misturar resultados com a
@@ -625,12 +700,19 @@ class MainActivity : AppCompatActivity() {
                 when {
                     achados.isEmpty() -> Toast.makeText(
                         this, "Nenhum produto encontrado nesse setor.", Toast.LENGTH_LONG).show()
-                    achados.size == 1 -> {
-                        val codigo = achados.keys.first()
-                        edtCodigo.setText(codigo)
-                        consultar(codigo)
+                    achados.size == 1 -> consultarComOrigem(achados[0].codigo, achados[0].ehB)
+                    else -> {
+                        // v2.28: se houver UM só produto de nome exato, vai
+                        // direto nele; com dois ou mais exatos, o seletor
+                        // mostra os exatos no topo e o usuário escolhe pelo
+                        // código — dois "TOMATE KG" podem ter preços
+                        // diferentes, então nunca colapsar por descrição.
+                        val termoBuscado = termos.firstOrNull().orEmpty()
+                        val exatos = achados.filter { ehNomeExato(it.descricao, termoBuscado) }
+                        if (exatos.size == 1) {
+                            consultarComOrigem(exatos[0].codigo, exatos[0].ehB)
+                        } else mostrarEscolhaProduto(achados, termoBuscado)
                     }
-                    else -> mostrarEscolhaProduto(achados)
                 }
             }
         }
@@ -679,8 +761,23 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** Mostra a lista de produtos encontrados com formatação limpa (nome em destaque, código discreto). */
-    private fun mostrarEscolhaProduto(achados: LinkedHashMap<String, String>) {
+    /** Nome exato: descrição limpa igual ao termo buscado, sem acentos
+     *  e sem maiúsculas/minúsculas. v2.28: o seletor de busca por nome
+     *  põe o produto exato primeiro — sem isso o "TOMATE KG" ficava
+     *  enterrado no meio dos molhos e parecidos. */
+    private fun ehNomeExato(descricao: String, termo: String): Boolean {
+        val norm = { s: String -> Regex("\\s+").replace(semAcentos(s).lowercase(), " ").trim() }
+        return norm(limparDescricao(descricao)) == norm(termo)
+    }
+
+    /** Mostra a lista de produtos encontrados com formatação limpa (nome em destaque, código discreto).
+     *  v2.28: os de nome exato (descrição limpa igual ao termo buscado) vão primeiro —
+     *  sem isso o produto certo ficava enterrado no meio dos parecidos. Os demais
+     *  mantêm a ordem em que vieram; nada é deduplicado por descrição (dois códigos
+     *  com o mesmo nome são produtos distintos e continuam aparecendo). Cada
+     *  entrada mostra o mercado de origem: o mesmo código interno pode ser
+     *  outro produto no outro mercado, e é o mercado que diz qual é qual. */
+    private fun mostrarEscolhaProduto(achados: List<Achado>, termo: String) {
         val conteudo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(6), dp(20), dp(6))
@@ -693,9 +790,16 @@ class MainActivity : AppCompatActivity() {
             .create()
         dialog.setCanceledOnTouchOutside(false) // digitar no campo não fecha mais a janela
 
-        achados.entries.take(25).forEach { (codigo, descricao) ->
+        // Exatos primeiro (ordenação estável: os demais mantêm a ordem
+        // em que vieram, e o take(25) passa a incluir os exatos mesmo
+        // quando a lista total é maior que 25).
+        val ordenados = achados.sortedByDescending { ehNomeExato(it.descricao, termo) }
+
+        ordenados.take(25).forEach { achado ->
+            val (ehB, codigo, descricao) = achado
+            val mercado = if (ehB) store.mercadoB().nome else store.mercadoA().nome
             val tv = TextView(this)
-            val texto = android.text.SpannableString("$descricao\nCód. $codigo")
+            val texto = android.text.SpannableString("$descricao\nCód. $codigo · $mercado")
             texto.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, descricao.length, 0)
             texto.setSpan(android.text.style.AbsoluteSizeSpan(16, true), 0, descricao.length, 0)
             texto.setSpan(android.text.style.ForegroundColorSpan(0xFFFFFFFF.toInt()), 0, descricao.length, 0)
@@ -705,8 +809,7 @@ class MainActivity : AppCompatActivity() {
             tv.setPadding(0, dp(12), 0, dp(12))
             tv.setOnClickListener {
                 dialog.dismiss()
-                edtCodigo.setText(codigo)
-                consultar(codigo)
+                consultarComOrigem(codigo, ehB)
             }
             conteudo.addView(tv, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             val div = View(this)
@@ -907,6 +1010,44 @@ class MainActivity : AppCompatActivity() {
                 ?.let { return resA to Result.success(it) }
         }
         return resA to resB
+    }
+
+    /** Trava de colisão de código interno (v2.28): códigos internos
+     *  (PLU) valem por mercado — o mesmo código pode ser outro produto
+     *  no outro mercado (6231 é tomate no Carlão e farofa no
+     *  Redemarket). Quando os dois mercados responderam com sucesso
+     *  mas as descrições não compartilham NENHUM token relevante, são
+     *  produtos diferentes e o preço do mercado B seria o de outro
+     *  produto. Nesse caso, mantém o resultado de A como referência
+     *  (escolha arbitrária: A é o primeiro mercado — heurística, não
+     *  verdade de catálogo) e resolve B de novo pelo nome, usando a
+     *  descrição de A; se o fallback não achar nada, B fica "Não
+     *  encontrado" em vez de mostrar o preço errado.
+     *  Não dispara quando as descrições são compatíveis (compartilham
+     *  a marca/token principal) — produtos normais, com o nome escrito
+     *  diferente em cada mercado, passam direto. */
+    private fun resolverColisaoCodigo(
+        codigo: String,
+        clientA: CartazFacilClient?,
+        clientB: CartazFacilClient?,
+        resA: Result<PriceLookupResult>,
+        resB: Result<PriceLookupResult>
+    ): Pair<Result<PriceLookupResult>, Result<PriceLookupResult>> {
+        val okA = resA.getOrNull() ?: return resA to resB
+        val okB = resB.getOrNull() ?: return resA to resB
+        if (!descricoesDivergentes(okA.product.description, okB.product.description)) return resA to resB
+        val reResolvido = buscarPrecoPorNome(clientB, codigo, okA.product.description)
+        return resA to (reResolvido?.let { Result.success(it) } ?: Result.failure(ProductNotFoundException()))
+    }
+
+    /** Duas descrições divergem quando não compartilham nenhum token
+     *  relevante (a marca/token principal tem que bater). Sem tokens
+     *  de um dos lados, não dá para afirmar divergência. */
+    private fun descricoesDivergentes(descA: String, descB: String): Boolean {
+        val tokA = tokensRelevantes(descA)
+        val tokB = tokensRelevantes(descB)
+        if (tokA.isEmpty() || tokB.isEmpty()) return false
+        return tokA.none { a -> tokB.any { b -> tokensIguais(a, b) } }
     }
 
     /** O fallback por nome também roda quando a busca por código falhou por
@@ -1333,10 +1474,13 @@ class MainActivity : AppCompatActivity() {
             if (precoValA != null) cestaA += precoValA.toDouble()
             if (precoValB != null) cestaB += precoValB.toDouble()
             atualizarCesta()
-            // Aprende o EAN dos códigos internos (foto funciona ao buscar pelo código do mercado)
+            // Aprende o EAN dos códigos internos (foto funciona ao buscar pelo código do mercado).
+            // v2.28: a chave leva o mercado junto ("E:A:6231" / "E:B:6231") — o código
+            // interno sozinho não identifica o produto (6231 é tomate no Carlão e
+            // farofa no Redemarket) e um E: antigo podia devolver o EAN errado.
             if (eanValido(codigo)) {
-                okA?.product?.code?.let { eanCache["E:$it"] = codigo }
-                okB?.product?.code?.let { eanCache["E:$it"] = codigo }
+                okA?.product?.code?.let { eanCache["E:A:$it"] = codigo }
+                okB?.product?.code?.let { eanCache["E:B:$it"] = codigo }
                 salvarEanCache()
             }
         }
@@ -1344,22 +1488,56 @@ class MainActivity : AppCompatActivity() {
             // Foto prioriza: imagem já aprendida por descrição > EAN digitado > EAN aprendido > busca por nome
             val normA = okA?.product?.description?.let { normDesc(it) }
             val normB = okB?.product?.description?.let { normDesc(it) }
-            val imagemCartaz = okB?.product?.imageUrl ?: okA?.product?.imageUrl
-            val imgAprendida = normA?.let { eanCache["I:$it"] }
-                ?: normB?.let { eanCache["I:$it"] }
+            // v2.28: as descrições divergem quando os dois mercados
+            // trouxeram produtos diferentes pelo mesmo código (colisão
+            // de PLU — 6231 é tomate no Carlão e farofa no Redemarket).
+            // Nesse caso a foto não pode vir do outro mercado: ela
+            // pertence a um dos dois produtos, não se sabe a qual.
+            val divergentes = okA != null && okB != null &&
+                descricoesDivergentes(okA.product.description, okB.product.description)
+            // A imagem da plataforma é de UM mercado só: aprende e
+            // mostra sob a descrição DESSE mercado. Antes, a imagem do
+            // B era aprendida sob a norma de A — numa colisão, a foto
+            // da farofa ficava gravada como foto do tomate e repetia em
+            // toda consulta seguinte.
+            val imagemCartaz: String?
+            val normImagem: String?
+            if (okB?.product?.imageUrl != null) {
+                imagemCartaz = okB.product.imageUrl
+                normImagem = normB
+            } else if (okA?.product?.imageUrl != null) {
+                imagemCartaz = okA.product.imageUrl
+                normImagem = normA
+            } else {
+                imagemCartaz = null
+                normImagem = null
+            }
+            // Foto aprendida: com descrições divergentes, só vale a do
+            // produto do título (normA); a do outro mercado é a foto de
+            // outro produto.
+            val normTitulo = normA ?: normB
+            val imgAprendida = if (divergentes) {
+                normTitulo?.let { eanCache["I:$it"] }
+            } else {
+                normA?.let { eanCache["I:$it"] }
+                    ?: normB?.let { eanCache["I:$it"] }
+            }
+            // v2.28: o mapa E: agora leva o mercado junto ("E:A:6231" /
+            // "E:B:6231") — o código interno sozinho não identifica o
+            // produto, e um E: antigo podia devolver o EAN da farofa
+            // numa consulta de tomate.
             val eanImagem = when {
                 eanValido(codigo) -> codigo
-                else -> eanCache["E:$codProduto"]
+                else -> eanCache["E:${if (okA?.product?.code != null) "A" else "B"}:$codProduto"]
                     ?: normA?.let { eanCache["N:$it"] }
                     ?: normB?.let { eanCache["N:$it"] }
                     ?: codigo
             }
             when {
-                !imagemCartaz.isNullOrBlank() -> {
-                    val norm = normA ?: normB
-                    if (!norm.isNullOrBlank()) {
-                        eanCache["I:$norm"] = imagemCartaz
-                        if (eanValido(codigo)) eanCache["N:$norm"] = codigo
+                !imagemCartaz.isNullOrBlank() && !divergentes -> {
+                    if (!normImagem.isNullOrBlank()) {
+                        eanCache["I:$normImagem"] = imagemCartaz
+                        if (eanValido(codigo)) eanCache["N:$normImagem"] = codigo
                         salvarEanCache()
                     }
                     mostrarImagem(imagemCartaz)
