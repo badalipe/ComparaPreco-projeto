@@ -155,7 +155,12 @@
   .device-table td{padding:13px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
   .device-table tr:last-child td{border-bottom:none}
   .mono{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600}
+  .person{display:flex;align-items:center;gap:9px}
+  .person-initial{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-weight:800;font-size:13px}
+  .person-name{display:block;font-size:15px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:var(--text)}
   .model{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;font-family:"Plus Jakarta Sans",sans-serif;font-weight:500;word-break:break-word}
+  .device-sub{display:block;font-size:12px;color:var(--faint);margin-top:1px;font-weight:500;word-break:break-word}
+  .device-sub .mono{font-size:11.5px}
   .seen{white-space:nowrap;font-variant-numeric:tabular-nums}
   .seen small{display:block;color:var(--faint);font-size:12px}
   .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--green-soft);color:var(--green);white-space:nowrap;margin-top:5px}
@@ -399,6 +404,31 @@
     return y + "-" + m + "-" + dd;
   }
 
+  // ---------- Nomes dos aparelhos (só neste painel) ----------
+  // Apelidos definidos por Felipe para facilitar a identificação.
+  // A correspondência é pelo modelo que o app grava em installs.model.
+  function nicknameForModel(model){
+    var raw = String(model || "").trim();
+    if (!raw) return "";
+    var lower = raw.toLowerCase();
+    var compact = lower.replace(/[^a-z0-9]/g, "");
+    // Felipe — SM-A546E (Galaxy A54)
+    if (compact.indexOf("a546e") !== -1 || compact.indexOf("sma546") !== -1) return "Felipe";
+    // Gerente Mateus — Redmi Note 12 (código 23028RA60L)
+    if (compact.indexOf("23028ra60l") !== -1 || lower.indexOf("redmi note 12") !== -1 || compact.indexOf("redminote12") !== -1) return "Gerente Mateus";
+    // Baixinho — Moto G20 / moto g(20)
+    if (compact.indexOf("motog20") !== -1 || lower.indexOf("moto g(20)") !== -1 || lower.indexOf("moto g20") !== -1) return "Baixinho";
+    return "";
+  }
+  function displayModel(model){
+    var raw = String(model || "").trim();
+    if (!raw) return "";
+    var lower = raw.toLowerCase();
+    var compact = lower.replace(/[^a-z0-9]/g, "");
+    if (compact.indexOf("23028ra60l") !== -1) return "Redmi Note 12 · " + raw;
+    return raw;
+  }
+
   // ---------- Render ----------
   function render(docs){
     loadingBox.classList.add('hidden');
@@ -487,9 +517,18 @@
       var last = fmtSeen(doc.lastSeen);
       var isActiveToday = doc.lastSeen && doc.lastSeen >= startToday;
       var pill = doc.lastSeen ? '<span class="pill' + (isActiveToday ? '' : ' idle') + '">' + (isActiveToday ? 'Ativo hoje' : 'Visto há ' + Math.max(1, Math.round((startToday - new Date(doc.lastSeen).setHours(0,0,0,0)) / 86400000)) + 'd') + '</span>' : '';
-      // pill text for yesterday edge: if diff is 0 handled above; compute simpler when not today
+      var nickname = nicknameForModel(doc.model);
+      var modelLabel = displayModel(doc.model);
+      var firstCell;
+      if (nickname){
+        var initial = nickname.trim().charAt(0).toUpperCase();
+        firstCell = '<span class="person"><span class="person-initial" aria-hidden="true">' + esc(initial) + '</span><span><span class="person-name">' + esc(nickname) + '</span>' +
+          '<span class="device-sub">' + (modelLabel ? esc(modelLabel) + ' · ' : '') + '<span class="mono">' + esc(shortId) + '</span></span></span></span>';
+      } else {
+        firstCell = '<span class="mono">' + esc(shortId) + '</span>' + (doc.model ? '<span class="model">' + esc(doc.model) + '</span>' : '');
+      }
       return '<tr>' +
-        '<td data-label="Aparelho"><span class="mono">' + esc(shortId) + '</span>' + (doc.model ? '<span class="model">' + esc(doc.model) + '</span>' : '') + '</td>' +
+        '<td data-label="Aparelho">' + firstCell + '</td>' +
         '<td data-label="Versão"><span class="ver-badge">v' + esc(doc.version || "—") + '</span></td>' +
         '<td data-label="Primeira vez visto"><span class="seen">' + esc(first.main) + '</span></td>' +
         '<td data-label="Última vez visto"><span class="seen">' + esc(last.main) + '</span>' + pill + '</td>' +
