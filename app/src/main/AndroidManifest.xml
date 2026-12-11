@@ -37,6 +37,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- v2.29: tela de Ajustes de verdade (as mensagens de erro já
+             mandavam "toque em Ajustes" sem a tela existir) -->
+        <activity
+            android:name=".AjustesActivity"
+            android:exported="false" />
+
         <!-- Atualização forçada: expõe o APK baixado para o instalador do sistema -->
         <provider
             android:name="androidx.core.content.FileProvider"

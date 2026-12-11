@@ -66,6 +66,16 @@
                     android:layout_height="40dp"
                     android:text="🛒 Lista (0)"
                     android:textSize="12sp" />
+
+                <!-- v2.29: entrada visível para a tela de Ajustes -->
+                <Button
+                    android:id="@+id/btnAjustes"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="Ajustes"
+                    android:text="⚙"
+                    android:textSize="18sp" />
             </LinearLayout>
 
             <!-- Indicador de conexão: sem nomes de mercado — só o estado.
@@ -245,6 +255,28 @@
                         android:textColor="#D7DBEA"
                         android:textSize="30sp"
                         android:textStyle="bold" />
+
+                    <!-- v2.29: R$/kg (ou R$/L) e menor/maior preço do histórico.
+                         Ficam abaixo do preço (ou da etiqueta Plus/ELO) e só
+                         aparecem quando há o que mostrar — nunca inventam
+                         unidade nem histórico. -->
+                    <TextView
+                        android:id="@+id/txtUnitarioA"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="#9AA4BF"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/txtMinMaxA"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="#9AA4BF"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
 
                     <!-- Etiqueta Plus/ELO: modelo da etiqueta de gôndola, em
                          horizontal — preço cheio na caixa vermelha, Plus na
@@ -472,6 +504,25 @@
                         android:textColor="#D7DBEA"
                         android:textSize="24sp"
                         android:textStyle="bold" />
+
+                    <!-- v2.29: R$/kg (ou R$/L) e menor/maior preço do histórico. -->
+                    <TextView
+                        android:id="@+id/txtUnitarioB"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="#9AA4BF"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/txtMinMaxB"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="#9AA4BF"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
 
                     <!-- Etiqueta Plus/ELO: modelo da etiqueta de gôndola, em
                          horizontal — preço cheio na caixa vermelha, Plus na

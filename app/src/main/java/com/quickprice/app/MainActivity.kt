@@ -65,6 +65,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtStatus: TextView
     private lateinit var txtStatusIcon: TextView
     private lateinit var statusSpinner: ProgressBar
+    private lateinit var statusRow: View
+    private lateinit var btnAjustes: Button
     private lateinit var txtProduto: TextView
     private lateinit var txtCodigo: TextView
     private lateinit var txtDiff: TextView
@@ -74,6 +76,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nomeB: TextView
     private lateinit var precoA: TextView
     private lateinit var precoB: TextView
+    // v2.29: R$/kg (ou R$/L) e menor/maior preço do histórico, abaixo do preço de cada cartão.
+    private lateinit var txtUnitarioA: TextView
+    private lateinit var txtUnitarioB: TextView
+    private lateinit var txtMinMaxA: TextView
+    private lateinit var txtMinMaxB: TextView
     private lateinit var tagPlusA: LinearLayout
     private lateinit var tagPlusB: LinearLayout
     private lateinit var cheioA: TextView
@@ -203,6 +210,14 @@ class MainActivity : AppCompatActivity() {
         txtStatus = findViewById(R.id.txtStatus)
         txtStatusIcon = findViewById(R.id.txtStatusIcon)
         statusSpinner = findViewById(R.id.statusSpinner)
+        statusRow = findViewById(R.id.statusRow)
+        btnAjustes = findViewById(R.id.btnAjustes)
+        // v2.29: a tela de Ajustes existe de verdade — o indicador de
+        // conexão abre ela (antes dizia "toque em Ajustes" sem ter para
+        // onde ir) e a engrenagem no topo também.
+        val abrirAjustesListener = View.OnClickListener { abrirAjustes() }
+        statusRow.setOnClickListener(abrirAjustesListener)
+        btnAjustes.setOnClickListener(abrirAjustesListener)
         txtCesta = findViewById(R.id.txtCesta)
         txtCesta.setOnLongClickListener {
             cestaA = 0.0; cestaB = 0.0
@@ -219,6 +234,10 @@ class MainActivity : AppCompatActivity() {
         nomeB = findViewById(R.id.nomeB)
         precoA = findViewById(R.id.precoA)
         precoB = findViewById(R.id.precoB)
+        txtUnitarioA = findViewById(R.id.txtUnitarioA)
+        txtUnitarioB = findViewById(R.id.txtUnitarioB)
+        txtMinMaxA = findViewById(R.id.txtMinMaxA)
+        txtMinMaxB = findViewById(R.id.txtMinMaxB)
         tagPlusA = findViewById(R.id.tagPlusA)
         tagPlusB = findViewById(R.id.tagPlusB)
         cheioA = findViewById(R.id.cheioA)
@@ -386,6 +405,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Abre a tela de Ajustes (v2.29) com o estado atual dos mercados.
+     *  Se o usuário pedir para reconectar por lá, a reconexão volta em
+     *  onActivityResult (REQ_AJUSTES). */
+    private fun abrirAjustes() {
+        val ma = store.mercadoA()
+        val mb = store.mercadoB()
+        val intent = Intent(this, AjustesActivity::class.java).apply {
+            putExtra("nomeA", ma.nome)
+            putExtra("urlA", ma.baseUrl)
+            putExtra("conectadoA", clientA != null)
+            putExtra("nomeB", mb.nome)
+            putExtra("urlB", mb.baseUrl)
+            putExtra("conectadoB", clientB != null)
+        }
+        startActivityForResult(intent, REQ_AJUSTES)
+    }
+
     /** Placeholder pulsante sem biblioteca externa: mantém a interface reativa durante a consulta. */
     private fun iniciarSkeleton(view: View) {
         view.visibility = View.VISIBLE
@@ -423,6 +459,12 @@ class MainActivity : AppCompatActivity() {
         // resultado chegar (mostrarResultado decide se mostra de novo).
         tagPlusA.visibility = View.GONE
         tagPlusB.visibility = View.GONE
+        // v2.29: as linhas extras (R$/kg, menor/maior) também são do
+        // produto anterior — esconde até o novo resultado chegar.
+        txtUnitarioA.visibility = View.GONE
+        txtUnitarioB.visibility = View.GONE
+        txtMinMaxA.visibility = View.GONE
+        txtMinMaxB.visibility = View.GONE
     }
 
     private fun pararSkeletonDados() {
@@ -832,6 +874,29 @@ class MainActivity : AppCompatActivity() {
         }
         val tipo = if (unidade in listOf("ML", "L", "LT", "LTS")) "L" else "kg"
         return String.format(Locale("pt", "BR"), "R$ %.2f/%s", preco.toDouble() / fator, tipo)
+    }
+
+    /** Menor/maior preço já visto deste produto neste mercado: usa o mesmo
+     *  histórico local do toque longo na lista (HistoricoStore) e inclui o
+     *  preço desta consulta — sem histórico anterior, não mostra nada.
+     *  Não cria um segundo armazenamento: a fonte é a mesma. */
+    private fun minMaxTexto(codigo: String, mercado: String, precoAtual: BigDecimal): String? {
+        val regs = historicoStore.historico(codigo, mercado)
+        if (regs.isEmpty()) return null
+        val atual = precoAtual.toDouble()
+        val menor = minOf(regs.minOf { it.preco }, atual)
+        val maior = maxOf(regs.maxOf { it.preco }, atual)
+        return String.format(Locale("pt", "BR"), "Menor R$ %.2f · Maior R$ %.2f", menor, maior)
+    }
+
+    /** Mostra (ou esconde) uma linha extra discreta do cartão. */
+    private fun aplicarLinhaExtra(tv: TextView, texto: String?) {
+        if (texto.isNullOrEmpty()) {
+            tv.visibility = View.GONE
+        } else {
+            tv.text = texto
+            tv.visibility = View.VISIBLE
+        }
     }
 
     /**
@@ -1366,14 +1431,18 @@ class MainActivity : AppCompatActivity() {
         val aguardando = pendenteA || pendenteB
 
         // Ordena: o MENOR preço sempre fica em cima.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val eloValor: String?, val pendente: Boolean = false)
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val eloValor: String?, val pendente: Boolean = false, val unitario: String? = null, val minMax: String? = null)
         val itens = listOf(
             Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
                 okA?.price?.plus?.let { "R$ ${it.display}" },
-                okA?.price?.elo?.let { "R$ ${it.display}" }, pendenteA),
+                okA?.price?.elo?.let { "R$ ${it.display}" }, pendenteA,
+                unitario = okA?.let { precoUnitario(it.product.description, precoValA!!) },
+                minMax = okA?.let { minMaxTexto(codigo, ma.nome, precoValA!!) }),
             Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
                 okB?.price?.plus?.let { "R$ ${it.display}" },
-                okB?.price?.elo?.let { "R$ ${it.display}" }, pendenteB)
+                okB?.price?.elo?.let { "R$ ${it.display}" }, pendenteB,
+                unitario = okB?.let { precoUnitario(it.product.description, precoValB!!) },
+                minMax = okB?.let { minMaxTexto(codigo, mb.nome, precoValB!!) })
         ).sortedWith(compareBy({ it.pendente }, { it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
 
         val top = itens[0]
@@ -1409,6 +1478,15 @@ class MainActivity : AppCompatActivity() {
         }
         nomeB.text = bottom.nome
         aplicarEtiquetaDesconto(precoB, tagPlusB, cheioB, boxPlusB, valorPlusB, boxEloB, valorEloB, linhaEloB, valorElo2B, bottom.precoTxt, bottom.plusValor, bottom.eloValor, bottom.pendente)
+
+        // v2.29: R$/kg (ou R$/L) e menor/maior preço do histórico — linhas
+        // discretas abaixo do preço (ou da etiqueta Plus/ELO) de cada
+        // cartão. Só aparecem quando há o que mostrar; mercado pendente
+        // ou sem preço não mostra nada.
+        aplicarLinhaExtra(txtUnitarioA, top.unitario)
+        aplicarLinhaExtra(txtMinMaxA, top.minMax)
+        aplicarLinhaExtra(txtUnitarioB, bottom.unitario)
+        aplicarLinhaExtra(txtMinMaxB, bottom.minMax)
 
         // A logo acompanha o mercado (não o cartão)
         val urlTop = if (itens[0].nome == ma.nome) ma.baseUrl else mb.baseUrl
@@ -2108,6 +2186,10 @@ class MainActivity : AppCompatActivity() {
             edtCodigo.setText(falado)
             if (falado.all { it.isDigit() }) consultar(falado) else pesquisarPorNome(falado)
         }
+        // v2.29: a tela de Ajustes pediu para tentar conectar de novo.
+        if (requestCode == REQ_AJUSTES && resultCode == RESULT_OK) {
+            if (data?.getBooleanExtra("reconectar", false) == true) conectarTudo()
+        }
     }
 
     /** Verifica se há versão nova no GitHub e, se houver, mostra a tela de
@@ -2406,6 +2488,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::listaStore.isInitialized) atualizarBadgeLista()
+        // v2.29: a tela de Ajustes pode ter apagado as fotos aprendidas
+        // e/ou o histórico — recarrega do disco para a limpeza valer de
+        // verdade. Sem isso, a memória desta activity ainda teria os dados
+        // antigos e o próximo salvar os devolveria ao disco.
+        if (::eanCache.isInitialized) eanCache = carregarEanCache()
+        if (::historicoStore.isInitialized) historicoStore.recarregar()
     }
 
     override fun onDestroy() {
@@ -2423,6 +2511,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val REQ_SCAN = 42
         private const val REQ_VOZ = 43
+        private const val REQ_AJUSTES = 44
         // Download da atualização: tentativas automáticas e intervalo entre elas.
         private const val MAX_TENTATIVAS_DOWNLOAD = 8
         private const val INTERVALO_TENTATIVA_DOWNLOAD_MS = 30_000L

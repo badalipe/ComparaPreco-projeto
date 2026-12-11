@@ -57,6 +57,21 @@ internal class HistoricoStore(context: Context) {
         escritor.execute { salvarNoDisco(retrato) }
     }
 
+    /** Apaga todo o histórico de preços (memória + disco). v2.29: usado
+     *  pelo botão "Limpar histórico de preços" da tela de Ajustes. */
+    fun limpar() {
+        synchronized(lock) { cache = emptyList() }
+        escritor.execute { prefs.edit().remove("registros").apply() }
+    }
+
+    /** Invalida a memória: a próxima leitura relê o disco. v2.29: a tela
+     *  de Ajustes apaga o histórico por outra instância desta classe — sem
+     *  isso, esta instância devolveria os registros antigos e o próximo
+     *  salvar os gravaria de volta no disco. */
+    fun recarregar() {
+        cache = null
+    }
+
     private fun lerDoDisco(): List<RegistroPreco> {
         return try {
             val arr = JSONArray(prefs.getString("registros", "[]") ?: "[]")
