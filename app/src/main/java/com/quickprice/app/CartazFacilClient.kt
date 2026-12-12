@@ -34,6 +34,23 @@ internal class CartazTransientException(message: String) : CartazFacilException(
 internal fun orderPriceCandidates(products: List<CartazProduct>, barcode: String): List<CartazProduct> =
     products.sortedByDescending { it.code == barcode }.distinctBy { it.id }
 
+/** Variante com/sem zero à esquerda de um código de barras: o scanner
+ *  lê um EAN-13 começando com zero (ex.: 0736532037916) como UPC-A de
+ *  12 dígitos (736532037916), e o cadastro do mercado pode estar na
+ *  outra forma — buscar só a forma lida dava "Não encontrado" nos dois
+ *  mercados (caso do Felipe, 2026-12-12). 12 dígitos → tenta também
+ *  "0"+código; 13 dígitos começando com "0" → tenta também sem o zero.
+ *  Qualquer outro tamanho (código interno curto, EAN-8) não tem
+ *  variante: devolve null e a busca segue como antes. */
+internal fun varianteZeroEsquerda(codigo: String): String? {
+    if (codigo.isEmpty() || !codigo.all { it.isDigit() }) return null
+    return when {
+        codigo.length == 12 -> "0$codigo"
+        codigo.length == 13 && codigo.startsWith("0") -> codigo.substring(1)
+        else -> null
+    }
+}
+
 internal class CartazFacilClient(
     private val userAgent: String,
     private val baseUrl: String = BASE_URL
@@ -98,8 +115,39 @@ internal class CartazFacilClient(
     }
 
     fun lookupPrice(barcode: String, timeoutMs: Int = TIMEOUT_MS): PriceLookupResult {
-        if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
         val cleanBarcode = barcode.trim()
+        try {
+            return lookupPriceOnce(cleanBarcode, timeoutMs)
+        } catch (e: ProductNotFoundException) {
+            return tentarVarianteZero(cleanBarcode, timeoutMs, e)
+        } catch (e: PriceNotFoundException) {
+            return tentarVarianteZero(cleanBarcode, timeoutMs, e)
+        }
+    }
+
+    /** Segunda tentativa da MESMA consulta por código, na variante
+     *  com/sem zero à esquerda (ver varianteZeroEsquerda), antes de
+     *  declarar não encontrado. Se a variante também falhar, relança
+     *  o erro que carrega o produto achado (quando há um), para o
+     *  fallback por nome continuar tendo a descrição para trabalhar;
+     *  sem produto em nenhum dos dois, vale o erro original. */
+    private fun tentarVarianteZero(
+        codigo: String,
+        timeoutMs: Int,
+        original: CartazFacilException
+    ): PriceLookupResult {
+        val variante = varianteZeroEsquerda(codigo) ?: throw original
+        try {
+            return lookupPriceOnce(variante, timeoutMs)
+        } catch (e: ProductNotFoundException) {
+            throw original
+        } catch (e: PriceNotFoundException) {
+            throw if (original is PriceNotFoundException && original.product != null) original else e
+        }
+    }
+
+    private fun lookupPriceOnce(cleanBarcode: String, timeoutMs: Int): PriceLookupResult {
+        if (!authenticated) throw CartazLoginException("Faça o login antes de consultar preços.")
         if (cleanBarcode.isEmpty()) throw CartazFacilException("O leitor não retornou um código de barras.")
 
         // A opção Todas Sessões usa uma sessão vazia na requisição que retorna os produtos.

@@ -2,6 +2,7 @@ package com.quickprice.app
 
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,5 +83,21 @@ class CartazFacilPriceLookupTest {
         assertEquals("12,99", prices.single().display)
         assertEquals("21/11/2026", prices.single().effectiveDate)
         assertTrue(prices.single().amount > BigDecimal.ZERO)
+    }
+
+    @Test
+    fun `variante zero a esquerda cobre 12 e 13 digitos e ignora o resto`() {
+        // Caso real (2026-12-12): impresso 0736532037916, scanner leu
+        // 736532037916 e os dois mercados deram "Não encontrado".
+        assertEquals("0736532037916", varianteZeroEsquerda("736532037916"))
+        assertEquals("736532037916", varianteZeroEsquerda("0736532037916"))
+        // EAN-13 comum, sem zero inicial: sem variante.
+        assertNull(varianteZeroEsquerda("7894900011517"))
+        // Código interno curto e EAN-8: sem variante.
+        assertNull(varianteZeroEsquerda("6231"))
+        assertNull(varianteZeroEsquerda("78910001"))
+        // Não numérico e vazio: sem variante.
+        assertNull(varianteZeroEsquerda("tomate kg"))
+        assertNull(varianteZeroEsquerda(""))
     }
 }

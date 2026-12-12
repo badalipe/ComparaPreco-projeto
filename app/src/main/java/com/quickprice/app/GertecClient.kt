@@ -84,7 +84,20 @@ internal object GertecClient {
                 is GertecOutcome.Found -> outcome.result
                 // "#nfound" é resposta válida (produto não existe lá):
                 // não é falha de transporte, não dispara o cooldown.
-                GertecOutcome.NotFound -> null
+                // Antes de desistir, tenta a variante com/sem zero à
+                // esquerda (scanner lê EAN-13 com zero inicial como
+                // 12 dígitos; o servidor pode ter a outra forma).
+                GertecOutcome.NotFound -> {
+                    val variante = varianteZeroEsquerda(ean) ?: return null
+                    when (val segunda = query(context, variante)) {
+                        is GertecOutcome.Found -> segunda.result
+                        GertecOutcome.NotFound -> null
+                        GertecOutcome.TransportFailure -> {
+                            lastTransportFailureMs = System.currentTimeMillis()
+                            null
+                        }
+                    }
+                }
                 GertecOutcome.TransportFailure -> {
                     lastTransportFailureMs = System.currentTimeMillis()
                     null
