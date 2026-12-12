@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -108,6 +110,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var imgBackdrop: ImageView
     private lateinit var imgProdutoGlow: ImageView
     private lateinit var edtCodigo: EditText
+    // v2.31: sugestões ao digitar na busca por nome (ver agendarSugestoes).
+    private lateinit var listaSugestoes: LinearLayout
+    private val sugestoesHandler = Handler(Looper.getMainLooper())
+    private var sugestoesRunnable: Runnable? = null
+    // Sequência das sugestões: cada tecla/esconder invalida a busca
+    // anterior, para um resultado velho nunca sobrescrever o novo.
+    private var sugestoesSeq = 0
+    // A tela rolou para mostrar as sugestões: ao consultar, volta ao
+    // topo para os cartões do resultado aparecerem.
+    private var sugestoesDeslocouTela = false
     private lateinit var btnScan: View
     private lateinit var btnSalvar: View
     private lateinit var btnLista: Button
@@ -262,6 +274,7 @@ class MainActivity : AppCompatActivity() {
         imgBackdrop = findViewById(R.id.imgBackdrop)
         imgProdutoGlow = findViewById(R.id.imgProdutoGlow)
         edtCodigo = findViewById(R.id.edtCodigo)
+        listaSugestoes = findViewById(R.id.listaSugestoes)
         btnScan = findViewById(R.id.btnScan)
         btnSalvar = findViewById(R.id.btnSalvar)
         btnLista = findViewById(R.id.btnLista)
@@ -296,6 +309,13 @@ class MainActivity : AppCompatActivity() {
                 true
             } else false
         }
+        // v2.31: sugestões ao digitar — só na busca por nome (texto não
+        // numérico); código de barras digitado não mostra nada.
+        edtCodigo.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) { agendarSugestoes() }
+        })
 
         val ma = store.mercadoA()
         val mb = store.mercadoB()
@@ -502,6 +522,7 @@ class MainActivity : AppCompatActivity() {
     private fun consultar(codigo: String, origemEhB: Boolean? = null) {
         val limpo = codigo.trim()
         if (limpo.isEmpty()) return
+        esconderSugestoes(voltarAoTopo = true)
         // Alguns teclados disparam ENTER + "pesquisar" juntos; ignora o duplo
         val agora = System.currentTimeMillis()
         if (limpo == ultimaConsulta && agora - ultimaConsultaHora < 1200) return
@@ -700,6 +721,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Pesquisa tentando vários termos (setores: usa sinônimos até achar produtos). */
     private fun pesquisarComTermos(termos: List<String>) {
+        esconderSugestoes(voltarAoTopo = true)
         cancelarBuscaImagem()
         pararSkeleton(imgSkeleton)
         encerrarEntrada()
@@ -859,6 +881,146 @@ class MainActivity : AppCompatActivity() {
             conteudo.addView(div, ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
         }
         dialog.show()
+    }
+
+    /** v2.31: agenda as sugestões ao digitar. Só para busca por nome:
+     *  texto numérico (código de barras sendo digitado) ou curto demais
+     *  esconde a lista e não consulta nada. Cada tecla cancela o
+     *  agendamento anterior (debounce) e invalida a busca em andamento
+     *  (sugestoesSeq), para o resultado velho nunca sobrescrever o novo. */
+    private fun agendarSugestoes() {
+        sugestoesRunnable?.let { sugestoesHandler.removeCallbacks(it) }
+        sugestoesRunnable = null
+        val seq = ++sugestoesSeq
+        val termo = edtCodigo.text.toString().trim()
+        if (termo.length < SUGESTOES_MIN_CHARS || termo.all { it.isDigit() }) {
+            listaSugestoes.visibility = View.GONE
+            listaSugestoes.removeAllViews()
+            return
+        }
+        val runnable = Runnable { buscarSugestoes(termo, seq) }
+        sugestoesRunnable = runnable
+        sugestoesHandler.postDelayed(runnable, SUGESTOES_DEBOUNCE_MS)
+    }
+
+    /** Esconde as sugestões e cancela o que estiver agendado/em voo.
+     *  Chamado ao buscar, escanear, escolher uma sugestão e na pesquisa
+     *  por nome (inclusive por voz, que preenche o campo antes). */
+    private fun esconderSugestoes(voltarAoTopo: Boolean = false) {
+        sugestoesRunnable?.let { sugestoesHandler.removeCallbacks(it) }
+        sugestoesRunnable = null
+        sugestoesSeq++
+        if (::listaSugestoes.isInitialized) {
+            listaSugestoes.visibility = View.GONE
+            listaSugestoes.removeAllViews()
+        }
+        // Se a tela tinha rolado para mostrar as sugestões, a consulta
+        // volta ao topo para os cartões do resultado aparecerem.
+        if (voltarAoTopo && sugestoesDeslocouTela) {
+            sugestoesDeslocouTela = false
+            if (::mainScrollView.isInitialized) {
+                mainScrollView.post { mainScrollView.fullScroll(View.FOCUS_UP) }
+            }
+        }
+    }
+
+    /** Busca as sugestões nos dois mercados em paralelo, reusando a
+     *  mesma searchProducts da pesquisa por nome. Sem reconexão aqui:
+     *  digitar não pode disparar login — mercado sem cliente só fica de
+     *  fora desta rodada de sugestões. */
+    private fun buscarSugestoes(termo: String, seq: Int) {
+        val ca = clientA
+        val cb = clientB
+        if (ca == null && cb == null) return
+        pool.execute {
+            val futuroA = CompletableFuture.supplyAsync({
+                ca?.let { runCatching { it.searchProducts(termo, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                    .orEmpty()
+                    .map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description) }
+            }, pool)
+            val futuroB = CompletableFuture.supplyAsync({
+                cb?.let { runCatching { it.searchProducts(termo, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                    .orEmpty()
+                    .map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description) }
+            }, pool)
+            // Exato primeiro, depois quem começa com o termo, depois quem
+            // só contém; ordenação estável mantém a ordem dos mercados
+            // dentro de cada grupo. Nada é deduplicado por descrição (o
+            // mesmo nome nos dois mercados são duas linhas, cada uma com
+            // o seu mercado); só some a repetição exata código+mercado.
+            val termoNorm = semAcentos(termo).lowercase()
+            val achados = (futuroA.join() + futuroB.join())
+                .distinctBy { it.ehB to it.codigo }
+                .sortedBy { achado ->
+                    val descNorm = semAcentos(limparDescricao(achado.descricao)).lowercase()
+                    when {
+                        descNorm == termoNorm -> 0
+                        descNorm.startsWith(termoNorm) -> 1
+                        descNorm.contains(termoNorm) -> 2
+                        else -> 3
+                    }
+                }
+                .take(SUGESTOES_MAX)
+            runOnUiThread {
+                if (seq != sugestoesSeq || isFinishing || isDestroyed) return@runOnUiThread
+                // O texto pode ter mudado sem passar pelo agendamento
+                // (ex.: preenchido por código): só mostra se ainda é o
+                // mesmo termo que foi buscado.
+                if (edtCodigo.text.toString().trim() != termo) return@runOnUiThread
+                mostrarSugestoes(achados)
+            }
+        }
+    }
+
+    /** Monta as linhas das sugestões no mesmo formato do seletor
+     *  (descrição em destaque + "Cód. X · Mercado"). Tocar numa linha é
+     *  o mesmo que escolher no seletor: consulta pelo código só no
+     *  mercado de origem. */
+    private fun mostrarSugestoes(achados: List<Achado>) {
+        listaSugestoes.removeAllViews()
+        if (achados.isEmpty()) {
+            listaSugestoes.visibility = View.GONE
+            return
+        }
+        val estavaEscondida = listaSugestoes.visibility != View.VISIBLE
+        achados.forEachIndexed { indice, achado ->
+            val (ehB, codigo, descricao) = achado
+            val mercado = if (ehB) store.mercadoB().nome else store.mercadoA().nome
+            val tv = TextView(this)
+            val texto = android.text.SpannableString("$descricao\nCód. $codigo · $mercado")
+            texto.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, descricao.length, 0)
+            texto.setSpan(android.text.style.AbsoluteSizeSpan(16, true), 0, descricao.length, 0)
+            texto.setSpan(android.text.style.ForegroundColorSpan(0xFFFFFFFF.toInt()), 0, descricao.length, 0)
+            texto.setSpan(android.text.style.AbsoluteSizeSpan(12, true), descricao.length + 1, texto.length, 0)
+            texto.setSpan(android.text.style.ForegroundColorSpan(0xFF9AA4BF.toInt()), descricao.length + 1, texto.length, 0)
+            tv.text = texto
+            tv.setPadding(dp(16), dp(10), dp(16), dp(10))
+            tv.setOnClickListener {
+                esconderSugestoes()
+                consultarComOrigem(codigo, ehB)
+            }
+            listaSugestoes.addView(tv, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            if (indice < achados.lastIndex) {
+                val div = View(this)
+                div.setBackgroundColor(0xFF2E3A66.toInt())
+                listaSugestoes.addView(div, ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            }
+        }
+        listaSugestoes.visibility = View.VISIBLE
+        // O campo fica no fim da tela rolável: sem rolar, a lista nasceria
+        // atrás do teclado. Rola só até o campo ficar no topo da área
+        // visível, com as sugestões logo abaixo dele — e só quando a
+        // lista aparece (não a cada tecla, para não brigar com a
+        // rolagem do usuário).
+        if (estavaEscondida) {
+            sugestoesDeslocouTela = true
+            mainScrollView.post {
+                val retangulo = android.graphics.Rect()
+                edtCodigo.getDrawingRect(retangulo)
+                mainScrollView.offsetDescendantRectToMyCoords(edtCodigo, retangulo)
+                mainScrollView.smoothScrollTo(0, maxOf(0, retangulo.top - dp(8)))
+            }
+        }
     }
 
     /** Extrai o peso/volume da descrição (ex: "200G", "1KG", "900ML") e calcula R$/kg ou R$/L. */
@@ -2169,6 +2331,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun abrirScanner() {
+        esconderSugestoes()
         startActivityForResult(Intent(this, ScannerActivity::class.java), REQ_SCAN)
     }
 
@@ -2512,6 +2675,13 @@ class MainActivity : AppCompatActivity() {
         private const val REQ_SCAN = 42
         private const val REQ_VOZ = 43
         private const val REQ_AJUSTES = 44
+        // Sugestões ao digitar (v2.31): espera após a última tecla,
+        // tamanho mínimo do termo, teto de linhas e timeout por mercado
+        // (o mesmo da busca extra do Plus: sugestão nunca segura a tela).
+        private const val SUGESTOES_DEBOUNCE_MS = 400L
+        private const val SUGESTOES_MIN_CHARS = 3
+        private const val SUGESTOES_MAX = 12
+        private const val SUGESTOES_TIMEOUT_MS = 5_000
         // Download da atualização: tentativas automáticas e intervalo entre elas.
         private const val MAX_TENTATIVAS_DOWNLOAD = 8
         private const val INTERVALO_TENTATIVA_DOWNLOAD_MS = 30_000L
