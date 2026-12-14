@@ -331,6 +331,7 @@
                                 android:paddingBottom="5dp">
 
                                 <TextView
+                                    android:id="@+id/rotuloPlusA"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center_horizontal"
@@ -577,6 +578,7 @@
                                 android:paddingBottom="5dp">
 
                                 <TextView
+                                    android:id="@+id/rotuloPlusB"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center_horizontal"

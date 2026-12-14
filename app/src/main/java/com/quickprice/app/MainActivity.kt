@@ -89,6 +89,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var cheioB: TextView
     private lateinit var valorPlusA: TextView
     private lateinit var valorPlusB: TextView
+    private lateinit var rotuloPlusA: TextView
+    private lateinit var rotuloPlusB: TextView
     // Caixa preta do Plus (1ª linha da etiqueta) e caixas do ELO (verde
     // escuro): boxEloA/B fica na 1ª linha quando só há ELO; linhaEloA/B
     // é a 2ª linha, quando há Plus E ELO juntos.
@@ -256,6 +258,8 @@ class MainActivity : AppCompatActivity() {
         cheioB = findViewById(R.id.cheioB)
         valorPlusA = findViewById(R.id.valorPlusA)
         valorPlusB = findViewById(R.id.valorPlusB)
+        rotuloPlusA = findViewById(R.id.rotuloPlusA)
+        rotuloPlusB = findViewById(R.id.rotuloPlusB)
         boxPlusA = findViewById(R.id.boxPlusA)
         boxPlusB = findViewById(R.id.boxPlusB)
         boxEloA = findViewById(R.id.boxEloA)
@@ -1560,6 +1564,13 @@ class MainActivity : AppCompatActivity() {
         return tokens.take(3).joinToString(" ")
     }
 
+    /** Nome do clube de cada mercado na caixa preta: o segundo preço
+     *  vem do sistema dos dois (Plus no Redemarket, Clube Carlão no
+     *  Carlão — confirmado em campo em 2026-12-14, a caixa já aparecia
+     *  no cartão do Carlão escrita "cliente plus"). */
+    private fun rotuloClube(baseUrl: String): String =
+        if (baseUrl.contains("carlao", ignoreCase = true)) "clube carlão" else "cliente plus"
+
     /** Etiqueta de desconto do cartão (Plus e/ou ELO): substitui a linha
      *  do preço cheio. O cheio vai na caixa vermelha e cada desconto
      *  ganha a sua caixa — preta "cliente plus", verde escura "elo".
@@ -1572,12 +1583,14 @@ class MainActivity : AppCompatActivity() {
         tag: LinearLayout,
         cheio: TextView,
         boxPlus: LinearLayout,
+        rotuloPlus: TextView,
         valorPlus: TextView,
         boxElo1: LinearLayout,
         valorElo1: TextView,
         linhaElo: LinearLayout,
         valorElo2: TextView,
         precoTxt: String,
+        rotuloPlusTxt: String,
         plusValor: String?,
         eloValor: String?,
         pendente: Boolean
@@ -1600,7 +1613,7 @@ class MainActivity : AppCompatActivity() {
         cheio.text = precoTxt
         val soElo = plusValor == null
         boxPlus.visibility = if (plusValor != null) View.VISIBLE else View.GONE
-        if (plusValor != null) valorPlus.text = plusValor
+        if (plusValor != null) { valorPlus.text = plusValor; rotuloPlus.text = rotuloPlusTxt }
         // ELO sozinho ocupa o lugar do Plus na 1ª linha; com Plus junto,
         // desce para a 2ª linha.
         boxElo1.visibility = if (eloValor != null && soElo) View.VISIBLE else View.GONE
@@ -1639,16 +1652,16 @@ class MainActivity : AppCompatActivity() {
         val aguardando = pendenteA || pendenteB
 
         // Ordena: o MENOR preço sempre fica em cima.
-        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val eloValor: String?, val pendente: Boolean = false, val unitario: String? = null, val minMax: String? = null)
+        data class Item(val nome: String, val precoTxt: String, val valor: BigDecimal?, val plusValor: String?, val eloValor: String?, val rotuloPlus: String, val pendente: Boolean = false, val unitario: String? = null, val minMax: String? = null)
         val itens = listOf(
             Item(ma.nome, okA?.let { "R$ ${it.price.display}" } ?: erroCurto(resA), precoValA,
                 okA?.price?.plus?.let { "R$ ${it.display}" },
-                okA?.price?.elo?.let { "R$ ${it.display}" }, pendenteA,
+                okA?.price?.elo?.let { "R$ ${it.display}" }, rotuloClube(ma.baseUrl), pendenteA,
                 unitario = okA?.let { precoUnitario(it.product.description, precoValA!!) },
                 minMax = okA?.let { minMaxTexto(codigo, ma.nome, precoValA!!) }),
             Item(mb.nome, okB?.let { "R$ ${it.price.display}" } ?: erroCurto(resB), precoValB,
                 okB?.price?.plus?.let { "R$ ${it.display}" },
-                okB?.price?.elo?.let { "R$ ${it.display}" }, pendenteB,
+                okB?.price?.elo?.let { "R$ ${it.display}" }, rotuloClube(mb.baseUrl), pendenteB,
                 unitario = okB?.let { precoUnitario(it.product.description, precoValB!!) },
                 minMax = okB?.let { minMaxTexto(codigo, mb.nome, precoValB!!) })
         ).sortedWith(compareBy({ it.pendente }, { it.valor == null }, { it.valor ?: BigDecimal.ZERO }))
@@ -1680,12 +1693,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         nomeA.text = top.nome
-        aplicarEtiquetaDesconto(precoA, tagPlusA, cheioA, boxPlusA, valorPlusA, boxEloA, valorEloA, linhaEloA, valorElo2A, top.precoTxt, top.plusValor, top.eloValor, top.pendente)
+        aplicarEtiquetaDesconto(precoA, tagPlusA, cheioA, boxPlusA, rotuloPlusA, valorPlusA, boxEloA, valorEloA, linhaEloA, valorElo2A, top.precoTxt, top.rotuloPlus, top.plusValor, top.eloValor, top.pendente)
         if (!top.pendente && top.plusValor == null && top.eloValor == null) {
             precoA.setTextColor(if (top.valor != null) 0xFF4ADE80.toInt() else 0xFFD7DBEA.toInt())
         }
         nomeB.text = bottom.nome
-        aplicarEtiquetaDesconto(precoB, tagPlusB, cheioB, boxPlusB, valorPlusB, boxEloB, valorEloB, linhaEloB, valorElo2B, bottom.precoTxt, bottom.plusValor, bottom.eloValor, bottom.pendente)
+        aplicarEtiquetaDesconto(precoB, tagPlusB, cheioB, boxPlusB, rotuloPlusB, valorPlusB, boxEloB, valorEloB, linhaEloB, valorElo2B, bottom.precoTxt, bottom.rotuloPlus, bottom.plusValor, bottom.eloValor, bottom.pendente)
 
         // v2.29: R$/kg (ou R$/L) e menor/maior preço do histórico — linhas
         // discretas abaixo do preço (ou da etiqueta Plus/ELO) de cada
