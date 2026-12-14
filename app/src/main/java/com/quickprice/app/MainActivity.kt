@@ -708,19 +708,45 @@ class MainActivity : AppCompatActivity() {
         if (::rootContainer.isInitialized) rootContainer.requestFocus()
     }
 
+    /** v2.32: palavra seguinte a "dona" no termo buscado ("dona benta"
+     *  -> "benta"), ou null quando o termo não tem "dona" seguida de
+     *  outra palavra. O Redemarket abrevia "Dona Benta" para "D BENTA"
+     *  no cadastro, então buscar "dona benta" lá não retorna nada
+     *  (confirmado em 2026-12-08) e as sugestões/pesquisa mostravam só
+     *  o Carlão. Buscar também só a palavra seguinte ("benta") acha o
+     *  Redemarket; os resultados são juntados sem duplicar
+     *  código+mercado. */
+    private fun termoAposDona(termo: String): String? {
+        val palavras = semAcentos(termo).lowercase()
+            .split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val indice = palavras.indexOf("dona")
+        if (indice < 0 || indice + 1 >= palavras.size) return null
+        return palavras[indice + 1].takeIf { it.length >= 3 }
+    }
+
     /** Pesquisa por nome: consulta os dois mercados e mostra lista pra escolher o produto.
      *  v2.27: tenta o termo completo e, se ele não achar nada, só a primeira palavra —
      *  a busca do Cartaz é por frase exata, e "tomate kg" não acha nada quando o outro
      *  mercado escreve só "TOMATE". pesquisarComTermos para no primeiro termo que
-     *  achar produtos, então a palavra solta só roda quando a frase falhou. */
+     *  achar produtos, então a palavra solta só roda quando a frase falhou.
+     *  v2.32: com "dona" no termo ("dona benta"), o termo completo e a
+     *  palavra seguinte ("benta") rodam combinados — o completo acha o
+     *  Carlão e o "benta" acha o Redemarket ("D BENTA"), sem parar no
+     *  primeiro que achar. */
     private fun pesquisarPorNome(termo: String) {
         val termos = mutableListOf(termo)
-        termo.trim().split(Regex("\\s+")).takeIf { it.size > 1 }?.firstOrNull()?.let { termos += it }
-        pesquisarComTermos(termos)
+        val aposDona = termoAposDona(termo)
+        if (aposDona != null) termos += aposDona
+        termo.trim().split(Regex("\\s+")).takeIf { it.size > 1 }?.firstOrNull()
+            ?.let { if (it !in termos) termos += it }
+        pesquisarComTermos(termos, combinarAte = if (aposDona != null) 2 else 1)
     }
 
-    /** Pesquisa tentando vários termos (setores: usa sinônimos até achar produtos). */
-    private fun pesquisarComTermos(termos: List<String>) {
+    /** Pesquisa tentando vários termos (setores: usa sinônimos até achar produtos).
+     *  v2.32: os primeiros [combinarAte] termos rodam sempre e os
+     *  resultados se juntam (caso "dona benta" + "benta"); os termos
+     *  seguintes continuam sendo fallback e só rodam se nada achou. */
+    private fun pesquisarComTermos(termos: List<String>, combinarAte: Int = 1) {
         esconderSugestoes(voltarAoTopo = true)
         cancelarBuscaImagem()
         pararSkeleton(imgSkeleton)
@@ -745,8 +771,8 @@ class MainActivity : AppCompatActivity() {
             // (6231 é tomate no Carlão e farofa no Redemarket), então
             // nada de juntar por código: os dois aparecem, cada um com
             // o seu mercado, e a consulta usa o código só na origem.
-            val achados = mutableListOf<Achado>()
-            for (termo in termos) {
+            var achados = mutableListOf<Achado>()
+            for ((indice, termo) in termos.withIndex()) {
                 if (achados.size >= 40) break
                 ca2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
                     ?.forEach { p -> achados += Achado(ehB = false, codigo = p.code, descricao = p.description) }
@@ -755,9 +781,15 @@ class MainActivity : AppCompatActivity() {
                 // Para no primeiro termo que achar produtos: os termos
                 // seguintes são fallback (ex.: a palavra solta de
                 // "tomate kg"), e não devem misturar resultados com a
-                // busca exata que já achou.
-                if (achados.isNotEmpty()) break
+                // busca exata que já achou. Exceção v2.32: os primeiros
+                // combinarAte termos rodam combinados ("dona benta" +
+                // "benta"), porque cada um acha um mercado diferente.
+                if (achados.isNotEmpty() && indice + 1 >= combinarAte) break
             }
+            // Termos combinados podem trazer o mesmo produto duas vezes:
+            // some só a repetição exata código+mercado, nunca por
+            // descrição (o mesmo nome nos dois mercados são duas linhas).
+            achados = achados.distinctBy { it.ehB to it.codigo }.toMutableList()
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 atualizarIndicadorConexao()
@@ -927,21 +959,29 @@ class MainActivity : AppCompatActivity() {
     /** Busca as sugestões nos dois mercados em paralelo, reusando a
      *  mesma searchProducts da pesquisa por nome. Sem reconexão aqui:
      *  digitar não pode disparar login — mercado sem cliente só fica de
-     *  fora desta rodada de sugestões. */
+     *  fora desta rodada de sugestões.
+     *  v2.32: com "dona" no termo, busca também só a palavra seguinte
+     *  ("dona benta" -> "benta") nos dois mercados e junta — o
+     *  Redemarket cadastra "D BENTA" e não retorna nada para
+     *  "dona benta". A junção usa o distinctBy código+mercado que já
+     *  existia, e a ordenação exato→prefixo→contém não muda. */
     private fun buscarSugestoes(termo: String, seq: Int) {
         val ca = clientA
         val cb = clientB
         if (ca == null && cb == null) return
+        val termosBusca = listOfNotNull(termo, termoAposDona(termo))
         pool.execute {
             val futuroA = CompletableFuture.supplyAsync({
-                ca?.let { runCatching { it.searchProducts(termo, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
-                    .orEmpty()
-                    .map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description) }
+                termosBusca.flatMap { t ->
+                    ca?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                        .orEmpty()
+                }.map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description) }
             }, pool)
             val futuroB = CompletableFuture.supplyAsync({
-                cb?.let { runCatching { it.searchProducts(termo, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
-                    .orEmpty()
-                    .map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description) }
+                termosBusca.flatMap { t ->
+                    cb?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                        .orEmpty()
+                }.map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description) }
             }, pool)
             // Exato primeiro, depois quem começa com o termo, depois quem
             // só contém; ordenação estável mantém a ordem dos mercados
@@ -1471,13 +1511,19 @@ class MainActivity : AppCompatActivity() {
      *  Neston", o Redemarket escreve "Cereal Neston") e, sem isso, o
      *  "alimen" era escolhido como marca e a busca por nome não achava
      *  nada — foi o caso do Neston 210g 3 Cereais no Redemarket. P4:
-     *  "emb", "sache" e "gar" também são stopwords de embalagem. */
+     *  "emb", "sache" e "gar" também são stopwords de embalagem.
+     *  v2.32: "dona" é stopword — o Redemarket cadastra "FARINHA D
+     *  BENTA TRIGO" (o "d" some pelo tamanho mínimo) e o Carlão
+     *  "FARINHA DONA BENTA TRIGO"; sem isso "dona" virava a marca da
+     *  referência e o candidato do Redemarket era rejeitado na porta
+     *  da marca. Com a stopword os dois lados viram [farinha, benta,
+     *  trigo] e a marca passa a ser "benta". */
     private fun tokensRelevantes(descricao: String): List<String> =
         limparDescricao(descricao).lowercase()
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
-                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar") &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "dona") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)"))
             }
 
