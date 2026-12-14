@@ -1,8 +1,15 @@
 package com.quickprice.app
 
+import android.content.Context
+import android.content.Intent
+import android.os.Environment
+import androidx.core.content.FileProvider
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /** Versão mais recente publicada no GitHub (arquivo version.json na main).
@@ -46,6 +53,74 @@ object UpdateChecker {
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /** Arquivo onde o APK da atualização é baixado (mesmo lugar para a
+     *  tela de atualização e para o download em segundo plano). */
+    fun arquivoApk(context: Context, info: UpdateInfo): File {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: context.cacheDir
+        return File(dir, "ComparaPreco-${info.versionName}.apk")
+    }
+
+    /** Intent que abre o instalador do sistema com o APK baixado. */
+    fun intentInstalar(context: Context, arquivo: File): Intent {
+        val uri = FileProvider.getUriForFile(
+            context, "${context.packageName}.fileprovider", arquivo
+        )
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    /** Baixa o APK com OkHttp. Devolve null quando baixou inteiro, ou a
+     *  causa da falha (ex.: "HTTP 404" enquanto o APK ainda sobe para o
+     *  GitHub). O readTimeout de 20 s detecta trava: sem byte por 20 s,
+     *  a leitura estoura e quem chamou decide o retry. */
+    fun baixarApk(
+        info: UpdateInfo,
+        destino: File,
+        onProgress: (baixado: Long, total: Long) -> Unit
+    ): Throwable? {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+        return try {
+            val req = Request.Builder().url(info.apkUrl)
+                .header("User-Agent", "ComparaPreco/${BuildConfig.VERSION_NAME} (atualizacao)")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return IOException("HTTP ${resp.code}")
+                val body = resp.body ?: return IOException("Resposta vazia")
+                val total = body.contentLength()
+                var baixado = 0L
+                body.byteStream().use { input ->
+                    FileOutputStream(destino).use { output ->
+                        val buf = ByteArray(32 * 1024)
+                        while (true) {
+                            val lidos = input.read(buf)
+                            if (lidos < 0) break
+                            output.write(buf, 0, lidos)
+                            baixado += lidos
+                            onProgress(baixado, total)
+                        }
+                        output.flush()
+                    }
+                }
+                if (total > 0 && baixado != total) {
+                    return IOException("Download incompleto ($baixado de $total bytes)")
+                }
+                null
+            }
+        } catch (e: Exception) {
+            runCatching { destino.delete() }
+            e
         }
     }
 }

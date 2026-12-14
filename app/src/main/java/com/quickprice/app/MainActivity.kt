@@ -330,6 +330,16 @@ class MainActivity : AppCompatActivity() {
         conectarTudo()
         verificarOfertasDoDia()
         verificarAtualizacao()
+        // v2.34: download automático em segundo plano + notificação.
+        UpdateWorker.agendar(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7001
+            )
+        }
         // Registro anônimo de uso para o painel (só conta quem entrou no
         // app depois do desbloqueio; nunca trava a abertura).
         UsageReporter.report(this)
@@ -2499,10 +2509,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Arquivo onde o APK da atualização é baixado. */
-    private fun arquivoApk(info: UpdateInfo): File {
-        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
-        return File(dir, "ComparaPreco-${info.versionName}.apk")
-    }
+    private fun arquivoApk(info: UpdateInfo): File =
+        UpdateChecker.arquivoApk(this, info)
 
     /** Baixa o APK com o OkHttp do próprio app e acompanha o progresso
      *  na tela. Na conclusão, abre o instalador.
@@ -2565,43 +2573,7 @@ class MainActivity : AppCompatActivity() {
         info: UpdateInfo,
         destino: File,
         onProgress: (baixado: Long, total: Long) -> Unit
-    ): Throwable? {
-        val client = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(DOWNLOAD_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
-            .build()
-        return try {
-            val req = Request.Builder().url(info.apkUrl)
-                .header("User-Agent", "ComparaPreco/${BuildConfig.VERSION_NAME} (atualizacao)")
-                .build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return IOException("HTTP ${resp.code}")
-                val body = resp.body ?: return IOException("Resposta vazia")
-                val total = body.contentLength()
-                var baixado = 0L
-                body.byteStream().use { input ->
-                    FileOutputStream(destino).use { output ->
-                        val buf = ByteArray(32 * 1024)
-                        while (true) {
-                            val lidos = input.read(buf)
-                            if (lidos < 0) break
-                            output.write(buf, 0, lidos)
-                            baixado += lidos
-                            onProgress(baixado, total)
-                        }
-                        output.flush()
-                    }
-                }
-                if (total > 0 && baixado != total) return IOException("Download incompleto ($baixado de $total bytes)")
-                null
-            }
-        } catch (e: Exception) {
-            runCatching { destino.delete() }
-            e
-        }
-    }
+    ): Throwable? = UpdateChecker.baixarApk(info, destino, onProgress)
 
     /** Abre o instalador do sistema com o APK baixado. Na primeira vez o
      *  Android pede para permitir "instalar apps desconhecidos" — nesse
