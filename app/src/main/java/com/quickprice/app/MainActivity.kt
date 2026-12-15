@@ -2280,8 +2280,11 @@ class MainActivity : AppCompatActivity() {
         // Falha recente (OFF + OPF + Beep não acharam foto há menos de 24 h):
         // não re-executa a busca para descobrir o mesmo. Antes cada
         // novo scan do produto pagava os 2,5 s de novo.
-        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras)) ||
-            (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
+        // v2.38: só a falha pelo CÓDIGO bloqueia. A falha pela descrição
+        // bloqueava produto que ganhou EAN pelo catálogo embutido
+        // (Brahma 473ml: foto existe no OFF, mas uma falha antiga da
+        // descrição segurava o placeholder por 24 h).
+        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras))) {
             imagemPreEmAndamento = false
             runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
             return
