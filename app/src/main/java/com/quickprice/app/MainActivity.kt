@@ -148,11 +148,19 @@ class MainActivity : AppCompatActivity() {
      *  Redemarket). Por isso o seletor guarda o mercado junto com o
      *  código, em vez de juntar tudo num mapa por código (o
      *  putIfAbsent antigo descartava um dos dois). */
-    private data class Achado(val ehB: Boolean, val codigo: String, val descricao: String)
+    private data class Achado(
+        val ehB: Boolean, val codigo: String, val descricao: String,
+        // v2.35: foto que a plataforma já mostra na linha da busca —
+        // era descartada, e sem EAN a consulta por nome ficava sem foto.
+        val imagem: String? = null
+    )
     private lateinit var listaStore: ListaComprasStore
     private lateinit var historicoStore: HistoricoStore
     private var ultimoItem: ItemLista? = null
     @Volatile private var ultimaImagem: String? = null
+    // v2.35: foto/descrição da entrada escolhida na busca por nome.
+    @Volatile private var fotoOrigemConsulta: String? = null
+    @Volatile private var descricaoOrigemConsulta: String? = null
 
     // Anti-disparo-duplo da busca
     private var ultimaConsulta = ""
@@ -543,6 +551,10 @@ class MainActivity : AppCompatActivity() {
         ultimaConsulta = limpo
         ultimaConsultaHora = agora
         val requestId = ++lookupRequestId
+        if (origemEhB == null) {
+            fotoOrigemConsulta = null
+            descricaoOrigemConsulta = null
+        }
         cancelarBuscaImagem()
         encerrarEntrada()
         if (!limpo.all { it.isDigit() }) { pesquisarPorNome(limpo); return }
@@ -609,6 +621,14 @@ class MainActivity : AppCompatActivity() {
     private fun consultarComOrigem(codigo: String, origemEhB: Boolean) {
         edtCodigo.setText(codigo)
         consultar(codigo, origemEhB)
+    }
+
+    /** v2.35: idem, guardando a foto que a plataforma já mostrava na
+     *  linha escolhida — sem EAN, é ela que preenche o cartão. */
+    private fun consultarComOrigem(achado: Achado) {
+        fotoOrigemConsulta = achado.imagem
+        descricaoOrigemConsulta = achado.descricao
+        consultarComOrigem(achado.codigo, achado.ehB)
     }
 
     /** Mercado que NÃO é a origem do código: não consulta por código
@@ -789,9 +809,9 @@ class MainActivity : AppCompatActivity() {
             for ((indice, termo) in termos.withIndex()) {
                 if (achados.size >= 40) break
                 ca2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
-                    ?.forEach { p -> achados += Achado(ehB = false, codigo = p.code, descricao = p.description) }
+                    ?.forEach { p -> achados += Achado(ehB = false, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
                 cb2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
-                    ?.forEach { p -> achados += Achado(ehB = true, codigo = p.code, descricao = p.description) }
+                    ?.forEach { p -> achados += Achado(ehB = true, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
                 // Para no primeiro termo que achar produtos: os termos
                 // seguintes são fallback (ex.: a palavra solta de
                 // "tomate kg"), e não devem misturar resultados com a
@@ -810,7 +830,7 @@ class MainActivity : AppCompatActivity() {
                 when {
                     achados.isEmpty() -> Toast.makeText(
                         this, "Nenhum produto encontrado nesse setor.", Toast.LENGTH_LONG).show()
-                    achados.size == 1 -> consultarComOrigem(achados[0].codigo, achados[0].ehB)
+                    achados.size == 1 -> consultarComOrigem(achados[0])
                     else -> {
                         // v2.28: se houver UM só produto de nome exato, vai
                         // direto nele; com dois ou mais exatos, o seletor
@@ -820,7 +840,7 @@ class MainActivity : AppCompatActivity() {
                         val termoBuscado = termos.firstOrNull().orEmpty()
                         val exatos = achados.filter { ehNomeExato(it.descricao, termoBuscado) }
                         if (exatos.size == 1) {
-                            consultarComOrigem(exatos[0].codigo, exatos[0].ehB)
+                            consultarComOrigem(exatos[0])
                         } else mostrarEscolhaProduto(achados, termoBuscado)
                     }
                 }
@@ -919,7 +939,7 @@ class MainActivity : AppCompatActivity() {
             tv.setPadding(0, dp(12), 0, dp(12))
             tv.setOnClickListener {
                 dialog.dismiss()
-                consultarComOrigem(codigo, ehB)
+                consultarComOrigem(achado)
             }
             conteudo.addView(tv, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             val div = View(this)
@@ -989,13 +1009,13 @@ class MainActivity : AppCompatActivity() {
                 termosBusca.flatMap { t ->
                     ca?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
                         .orEmpty()
-                }.map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description) }
+                }.map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
             }, pool)
             val futuroB = CompletableFuture.supplyAsync({
                 termosBusca.flatMap { t ->
                     cb?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
                         .orEmpty()
-                }.map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description) }
+                }.map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
             }, pool)
             // Exato primeiro, depois quem começa com o termo, depois quem
             // só contém; ordenação estável mantém a ordem dos mercados
@@ -1051,7 +1071,7 @@ class MainActivity : AppCompatActivity() {
             tv.setPadding(dp(16), dp(10), dp(16), dp(10))
             tv.setOnClickListener {
                 esconderSugestoes()
-                consultarComOrigem(codigo, ehB)
+                consultarComOrigem(achado)
             }
             listaSugestoes.addView(tv, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             if (indice < achados.lastIndex) {
@@ -1852,6 +1872,16 @@ class MainActivity : AppCompatActivity() {
                     mostrarImagem(imagemCartaz)
                 }
                 imgAprendida != null -> mostrarImagem(imgAprendida)
+                // v2.35: foto da linha escolhida na busca por nome (a
+                // plataforma já a mostrava; sem EAN não há OFF/OPF).
+                // Aprende sob a descrição de origem p/ repetir depois.
+                !fotoOrigemConsulta.isNullOrBlank() -> {
+                    descricaoOrigemConsulta?.let { desc ->
+                        eanCache["I:${normDesc(desc)}"] = fotoOrigemConsulta!!
+                        salvarEanCache()
+                    }
+                    mostrarImagem(fotoOrigemConsulta)
+                }
                 // Busca em segundo plano (imagePool): ANTES essa chamada
                 // travava a tela por até 2,5 s, porque o loop de espera
                 // rodava na thread da interface. O preço já aparece na
