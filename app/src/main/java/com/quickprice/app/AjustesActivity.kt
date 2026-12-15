@@ -32,17 +32,17 @@ class AjustesActivity : AppCompatActivity() {
 
         // Mercados: nome + estado no momento em que a tela foi aberta
         // (a MainActivity passa o estado; não há login novo aqui).
-        // v2.36: o endereço da fonte dos preços fica mascarado com
-        // asteriscos — usuário do app não precisa saber de onde vem.
+        // v2.36: sem endereço nenhum — só o nome do mercado e o
+        // estado. Usuário do app não precisa saber de onde vêm os preços.
         findViewById<TextView>(R.id.txtMercadoANome).text =
             intent.getStringExtra("nomeA") ?: "Super Carlão"
-        findViewById<TextView>(R.id.txtMercadoAUrl).text = "https://••••••••••••••••••••••"
+        findViewById<TextView>(R.id.txtMercadoAUrl).visibility = android.view.View.GONE
         txtMercadoAStatus = findViewById(R.id.txtMercadoAStatus)
         mostrarStatus(txtMercadoAStatus, intent.getBooleanExtra("conectadoA", false))
 
         findViewById<TextView>(R.id.txtMercadoBNome).text =
             intent.getStringExtra("nomeB") ?: "Redemarket"
-        findViewById<TextView>(R.id.txtMercadoBUrl).text = "https://••••••••••••••••••••••"
+        findViewById<TextView>(R.id.txtMercadoBUrl).visibility = android.view.View.GONE
         txtMercadoBStatus = findViewById(R.id.txtMercadoBStatus)
         mostrarStatus(txtMercadoBStatus, intent.getBooleanExtra("conectadoB", false))
 
