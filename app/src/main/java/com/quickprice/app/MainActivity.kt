@@ -307,6 +307,16 @@ class MainActivity : AppCompatActivity() {
 
         btnSalvar.setOnClickListener { salvarNaLista() }
         btnLista.setOnClickListener { startActivity(Intent(this, ListaActivity::class.java)) }
+        // v2.40: tela de ofertas dos clubes (lista publicada pelo robô
+        // fora do app; nenhum usuário precisa de conta nos clubes).
+        findViewById<Button>(R.id.btnClubes).setOnClickListener {
+            startActivity(Intent(this, OfertasClubesActivity::class.java))
+        }
+        // v2.40: tocar numa oferta com EAN volta para cá já consultando.
+        intent?.getStringExtra(EXTRA_CODIGO_CONSULTA)?.takeIf { it.isNotBlank() }?.let {
+            edtCodigo.setText(it)
+            consultar(it)
+        }
         atualizarBadgeLista()
 
         // Botões flutuantes: cada um arrasta separadamente
@@ -2808,7 +2818,20 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    // v2.40: volta da tela de ofertas dos clubes com um EAN para consultar
+    // (a MainActivity já aberta é reaproveitada via CLEAR_TOP|SINGLE_TOP).
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_CODIGO_CONSULTA)?.takeIf { it.isNotBlank() }?.let {
+            edtCodigo.setText(it)
+            consultar(it)
+        }
+    }
+
     companion object {
+        // v2.40: código de barras vindo da tela de ofertas dos clubes.
+        const val EXTRA_CODIGO_CONSULTA = "codigoConsulta"
         private const val REQ_SCAN = 42
         private const val REQ_VOZ = 43
         private const val REQ_AJUSTES = 44

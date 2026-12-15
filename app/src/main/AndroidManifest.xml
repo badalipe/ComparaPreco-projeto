@@ -45,6 +45,11 @@
             android:name=".AjustesActivity"
             android:exported="false" />
 
+        <!-- v2.40: ofertas dos clubes (JSON publicado pelo robô) -->
+        <activity
+            android:name=".OfertasClubesActivity"
+            android:exported="false" />
+
         <!-- Atualização forçada: expõe o APK baixado para o instalador do sistema -->
         <provider
             android:name="androidx.core.content.FileProvider"
