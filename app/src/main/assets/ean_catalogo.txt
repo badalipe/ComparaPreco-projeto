@@ -142,9 +142,9 @@
 01kg 1 20 amendoin c doce gibi mindy|7898646331182
 01kg 1 33 cacau chocolate melken po|7897077838376
 01kg 1 ajinomoto amaciante carne|7891132005888
-01kg 1 alho cepera gf molho|7896025802858
+01kg 1 alho cepera molho|7896025802858
 01kg 1 amaciante carne maggi|7891000085455
-01kg 1 amarela cepera gf mostarda|7896025802919
+01kg 1 amarela cepera mostarda|7896025802919
 01kg 1 amargo cobertura harald meio|7897077837225
 01kg 1 amendoim cebola crokissimo salsa|7896336009304
 01kg 1 amendoim crokissimo pimenta suave|7896336009311
@@ -162,7 +162,7 @@
 01kg 1 azeitona fat fertil sc vale vde|7896272004708
 01kg 1 bag burguer chinezinho molho|7896046601409
 01kg 1 bag caldo galinha knorr po|7891150087248
-01kg 1 barbecue cepera gf molho|7896025803206
+01kg 1 barbecue cepera molho|7896025803206
 01kg 1 bco choc cobertura harald|7897077837249
 01kg 1 bco choc confeipop forn recheio|7897077838482
 01kg 1 bd cr dois frades nestle npro pasta|7891000369463
@@ -175,7 +175,7 @@
 01kg 1 cascao flowpack goiabada predilecta|7896292300071
 01kg 1 catchup cepera pet trad|7896025801172
 01kg 1 cebola chinezinho creme|7896046605803
-01kg 1 cepera gf ingles molho|7896025802889
+01kg 1 cepera ingles molho|7896025802889
 01kg 1 chinezinho molho sc verde|7896046601379
 01kg 1 choc crocante granulado harald|7897077838406
 01kg 1 crocante mindy moleque pe|7898582411085
@@ -194,7 +194,7 @@
 02 39g bueno c choc kinder tradicional|80052760
 02 39g bueno c choc kinder white|80761761
 020kg 1 maionese quero sc|7896102509496
-025kg 1 amora convencional pct|7898623593664
+025kg 1 amora convencional|7898623593664
 02kg 1 acai palamaz polpa|7898381670300
 02kg 1 achoc orig po sc toddy|7892840814137
 02kg 1 bg ketchup predilecta trad|7896292315365
@@ -230,7 +230,7 @@
 1 10 5l amac bridgerton comfort conc segredos|7891150105850
 1 10 claris coloracao deluxe koleston lou|7898973417887
 1 100 40x0 70cm est floratta poliester toalha|7891709176478
-1 100 5kg c cx mindy pacoca rolha und|7898582411108
+1 100 5kg c mindy pacoca rolha und|7898582411108
 1 100fl c clean papel social toalha|7896914011576
 1 100ml 9 capilar em koleston oleo|7908946100576
 1 11 cor kit onix preto tintura ton|7896000724953
@@ -259,7 +259,7 @@
 1 1gts 5l 6 750ml brutc chandon espumante kit|7891083078016
 1 1kg alho cg desc foods golden|7898762080070
 1 1kg bacon caldo po prof sazon|7891132166046
-1 1kg brocolis cong lar pct|7896419720010
+1 1kg brocolis cong lar|7896419720010
 1 1kg caldo carne po prof sazon|7891132005840
 1 1kg caldo galinha po prof sazon|7891132005833
 1 1kg caldo legumes po prof sazon|7891132005857
@@ -274,7 +274,7 @@
 1 1l bem do laranja suco tp|7896005312414
 1 1l bem do maca suco tp|7896005312421
 1 1l bem do suco tp uva|7896005312407
-1 1l chinezinho gf ingles molho|7896046607241
+1 1l chinezinho ingles molho|7896046607241
 1 1l del laranja nectar tp valle|7894900610017
 1 1l del maca nectar tp valle|7894900612004
 1 1l del nectar tp uva valle|7894900611014
@@ -315,7 +315,7 @@
 1 240g fator fixador gel looks ny|7891350034929
 1 24cm 4l anti frigideira tramontina|7891112359802
 1 24cm ca5565 chazak face ralador|7908088829465
-1 250g gf iog milk mix morango|7897951615208
+1 250g iog milk mix morango|7897951615208
 1 25g aco brillo n palha|7891022849264
 1 2kg 4 bg puranata qjo requeijao|7896747800361
 1 2kg abacaxi hortela polpa sempre viva|7897032401959
@@ -355,9 +355,9 @@
 1 3 70g cd em esc fio good kit prem smiles soft|7908174102489
 1 3 85g em for men protex sb sport|7891024035320
 1 300g emana palatinose pura sc|7898215158226
-1 310ml 5lt bowl conj rose transp vd|7908871910738
+1 310ml 5l bowl conj rose transp vd|7908871910738
 1 350ml galiotto integ suco tto uva|7897344200325
-1 35l fe gf integ santa suco uva|7898154172673
+1 35l fe integ santa suco uva|7898154172673
 1 35ml 45n 50 c desc eletrico refil sbp suave|7891035990991
 1 36l cooler divisoria mor|7896020636229
 1 3717 80m azul branco e guarda mor sol|7896020637172
@@ -423,7 +423,7 @@
 1 5kg bg crem puranata requeijao|7896747800446
 1 5kg bg pizza pra requeijao|7896747800620
 1 5kg helena molecao pe sta|7896336000233
-1 5kg nuggets pct pop sadia trad|7891515623531
+1 5kg nuggets pop sadia trad|7891515623531
 1 5l 6311 assad nadir quad s sempre t|7891155021896
 1 5l a coca cola pet refri s|7894900701753
 1 5l acai banana dia split todo|7896594973966
@@ -472,9 +472,10 @@
 1 5l black pepsi pet refri|7892840820664
 1 5l brigadeiro moca nestle pt sorvete|7891000106808
 1 5l cantina da serra sv tto vinho|7896336800789
-1 5l cha gf leao limao matte|7891098040589
-1 5l cha gf leao limao reequilibra verde|7891098041883
+1 5l carioca sloop sorv|7898279711320
+1 5l cha leao limao matte|7891098040589
 1 5l cha leao limao matte pet zero|7891098040596
+1 5l cha leao limao reequilibra verde|7891098041883
 1 5l cha leao matte natural pet|7891098040565
 1 5l cha leao matte natural pet zer|7891098040572
 1 5l chocolate cremosissimo kibon sorv|7891150077263
@@ -487,14 +488,15 @@
 1 5l creme cremosissimo kibon sorv|7891150050235
 1 5l creme light pt sloop sorv|7898279710989
 1 5l creme nestle pt sorvete trad|7891000120507
+1 5l creme sloop sorv|7898279711344
 1 5l cremosissimo flocos kibon sorv|7891150050242
 1 5l cremosissimo kibon napolitano sorv|7891150055858
 1 5l cupuacu polpanorte sobert|7898181473057
 1 5l darkoff tradicional vodka|7896588700318
 1 5l decanter forum vidro|8593401849092
 1 5l del fresh laranja pet suco valle|7894900558111
-1 5l del frut gf limao suco valle|7894900551068
 1 5l del frut laranja pet refresco valle|7894900556063
+1 5l del frut limao suco valle|7894900551068
 1 5l del frut pet refresco uva valle|7894900550061
 1 5l diam lacta laka negro pt sorv|7899975800905
 1 5l doceria moca nestle pt sorvete|7899975800035
@@ -523,14 +525,12 @@
 1 5l integral plenno suco uva|7898638060366
 1 5l light napolitano pt sloop sorv|7898279710996
 1 5l manga marac polpanorte sobert|7898181473378
+1 5l morango sloop sorv|7898279711337
 1 5l napolitano nestle pt sorvete trad|7891000120071
 1 5l napolitano pt sloop sorv|7898279710897
 1 5l nestle passas pt rum sorvete trad|7899975800240
 1 5l pet refresco uvacamp|7898663420517
-1 5lt carioca sloop sorv|7898279711320
-1 5lt creme sloop sorv|7898279711344
-1 5lt morango sloop sorv|7898279711337
-1 5lt sloop sorv tapioca|7898279711610
+1 5l sloop sorv tapioca|7898279711610
 1 5m bagageiro elastico nedo|7896619850289
 1 6 c colgate dental escova harry potter smiles|7509546702452
 1 6112 8l assad c nadir ret sempre t|7891155022312
@@ -572,7 +572,7 @@
 1 75l desinf lavanda melaleu pinho sol|7509546662794
 1 75l desinf lavanda pinho sol|7891024037379
 1 75l desinf original pinho sol|7891024037362
-1 75l gf smirnoff vodka|7893218003634
+1 75l smirnoff vodka|7893218003634
 1 7kg bag cepera maionese trad|7896025805804
 1 7kg cepera molho pizza sc tomate|7896025803091
 1 7kg cepera molho sc tomate trad|7896025803145
@@ -1124,7 +1124,7 @@
 100g chamyto ferm leite morango pouch|7891000252819
 100g chamyto ferm leite pouch vitamina|7891000252833
 100g chandelle pudim sobremesa|7898755200027
-100g cheese cracker kalassi pct rice snack|7896053800468
+100g cheese cracker kalassi rice snack|7896053800468
 100g chef de microondas pipoca toque yoki|7891095006274
 100g chia farinha life natural|7896256041675
 100g chia kod semente|7896256041590
@@ -1158,8 +1158,8 @@
 100g colgate dental gel minions smiles|7509546069593
 100g copa fatiada sadia speciale|7893000290174
 100g costa da g molho ralada sardinha tomate|7891167830875
-100g cracker cream kalassi oni pct rice snack sour|7896053800451
-100g cracker kalassi original pct rice snack|7896053800444
+100g cracker cream kalassi oni rice snack sour|7896053800451
+100g cracker kalassi original rice snack|7896053800444
 100g creme crocante ovomaltine|7898331014406
 100g cupuacu polpa polpanorte|7898181470674
 100g defumado homus sabores veg vida|7898760040083
@@ -1400,9 +1400,9 @@
 10g laranja mid po refresco zero|7891132001002
 10g mid po refresco tangerina zero|7891132001057
 10g oregano quero sc temp|7898635645047
-10gprot 160g baunilha cp danone iog lac zr|7891025124597
-10gprot 160g cp danone iog lac morango zr|7891025124573
-10gprot 160g cp danone iog lac natural zr|7891025124603
+10gprot 160g baunilha danone iog lac zr|7891025124597
+10gprot 160g danone iog lac morango zr|7891025124573
+10gprot 160g danone iog lac natural zr|7891025124603
 10gprot 220ml coco danone iog lac zr|7891025124559
 10gprot 220ml danone iog lac morango zr|7891025124566
 10kg carvao guedes|7898912497925
@@ -1461,7 +1461,7 @@
 110g cereal kelloggs original sc sucrilhos|7896004007632
 110g conserva gengibre kenko vd|7896007872381
 110g dentastix pedigree pequenas petisco racas|7896029052334
-110g empanado pct presunto queijo recheado sadia|7891515644659
+110g empanado presunto queijo recheado sadia|7891515644659
 110g fgo pres queijo seara steak|7894904280001
 110g integral magic marilan toastlev torrada|7896003739343
 110g light magic marilan toastlev torrada|7896003739367
@@ -1502,13 +1502,13 @@
 112g bisc morango panco wafer|7891203057068
 112g bisc panco red velvet wafer|7891203061256
 112g burguer hamburguer seara texas tradicional|7894904535972
-112g choc choc cx lindor lindt suico trufa|7890130202817
+112g choc choc lindor lindt suico trufa|7890130202817
 112g no2 solmar vela|7897134400577
 112g no5 solmar vela|7897134400706
 1130 bca f34 lorenzetti tanque torneira uniao|7896451842305
 1131 bco brio f34 lorenzetti maq tanq torneira|7896451846228
 1132 bca f34 longa lorenzetti pia torneira|7896451842312
-113g bovino hamburguer pct sadia|7891515628215
+113g bovino hamburguer sadia|7891515628215
 114g arisco caldo carne tb|7891700080378
 114g arisco caldo galinha tb|7891700080439
 114g bacon caldo maggi tb|7891000251492
@@ -1531,10 +1531,10 @@
 1150g batavo iog liq morango pense zero|7891097103643
 1150g batavo iog liq probio2 trad|7891097107030
 1150g batavo iog morango probio2 zero|7891097108150
-1150g batido gf iog lact nestle zero|7898755200362
-1150g frutas gf iog liq nestle vitamina|7898755200430
-1150g gf iog lact morango nestle zero|7898755200331
-1150g gf iog liq morango nestle|7898755200461
+1150g batido iog lact nestle zero|7898755200362
+1150g frutas iog liq nestle vitamina|7898755200430
+1150g iog lact morango nestle zero|7898755200331
+1150g iog liq morango nestle|7898755200461
 1150g iog liq morango vigor|7896625212460
 1150g iog liq vigor vitamina|7896625212477
 1150ml ameixa iog lac liq nestle zero|7898755200485
@@ -1633,7 +1633,7 @@
 120g adocante fog forn po qual tal|7896569405775
 120g adocante fogao forno linea po|7896001210004
 120g agtal amendoim ovinhos|7896261405226
-120g alho frito marca pct sabor|7896269301629
+120g alho frito marca sabor|7896269301629
 120g amaciante carne maggi vd|7891000502303
 120g ameixa coco cookies integ jasmine zero|7896283001727
 120g amend castanha cookies integ jasmine zero|7896283001758
@@ -1655,7 +1655,7 @@
 120g azeitona c pramesa s sc verde|7898556010030
 120g azeitona fat pramesa sc verde|7898556010023
 120g bacon beef bov burger c cong friboi|7899567219139
-120g batavo c cereal cp iog morango|7891097104534
+120g batavo c cereal iog morango|7891097104534
 120g baunilha cookies mini native org|7898206500966
 120g bco cd dentes sorriso|7509546672021
 120g beef bov burger c cong friboi queijo|7899567209413
@@ -1779,7 +1779,7 @@
 125g batata frango grelhado lays sensacoes|7892840823436
 125g batata lays peito peru sensacoes|7892840824709
 125g batavo bob confeit esponja iog morango|7891097105203
-125g batavo c confeito cp iog trad|7891097104541
+125g batavo c confeito iog trad|7891097104541
 125g bdj berrygood mirtilo|7898935886010
 125g bio fermento fleischmann inst|7898409952128
 125g bisc bola cheetos chips elma|7892840823245
@@ -1865,7 +1865,7 @@
 13 5x2cm bw0007 mundiart rolha saca|7890865110234
 13 botijao p plastico suporte|7896779600137
 130g 27gprot fat fit mussar parmalat queijo|7891097107870
-130g abacaxi ana doce leite pct vovo|7898903024819
+130g abacaxi ana doce leite vovo|7898903024819
 130g adria amarg bisc choc meio mousse rech|7896085086526
 130g adria ao bisc choc leite mousse rech|7896085086496
 130g adria bisc c choc morango mousse rech|7896085086519
@@ -1874,15 +1874,15 @@
 130g alma brancas de flores flores sb|7891134006906
 130g alma de esse finissimas flores sb|7891134001710
 130g alma de flores jasmim sb|7891134001932
-130g ameixa ana doce leite pct vovo|7898903024550
+130g ameixa ana doce leite vovo|7898903024550
 130g ameixa calda lt ole|7891032016960
-130g amend ana doce leite molequ pct pe vovo|7898903024680
-130g amendoim ana doce leite pct vovo|7898903024567
-130g ana choc doce ital leite palha pct vovo|7898903024802
-130g ana chocolate doce leite pct vovo|7898903024642
-130g ana coco doce lascado leite pct vovo|7898903024673
-130g ana doce leite maracuja pct vovo|7898903024826
-130g ana doce leite pct tradicional vovo|7898666580157
+130g amend ana doce leite molequ pe vovo|7898903024680
+130g amendoim ana doce leite vovo|7898903024567
+130g ana choc doce ital leite palha vovo|7898903024802
+130g ana chocolate doce leite vovo|7898903024642
+130g ana coco doce lascado leite vovo|7898903024673
+130g ana doce leite maracuja vovo|7898903024826
+130g ana doce leite tradicional vovo|7898666580157
 130g anchova azeitona fertil rech vale vde|7896272005682
 130g azeitona azul fertil queijo rech vale vde|7896272005729
 130g azeitona fertil iberi presunto rech vale vrde|7896272005712
@@ -1986,6 +1986,7 @@
 140g alface baby bdj hig mimosa verde|7898938306188
 140g alface baby bdj hig romana|7898938306317
 140g alface baby bdj mimosa roxa|7898938306171
+140g alface baby crespa hig verde|7898938306133
 140g alface bdj crespa hig|7898938306003
 140g alface bdj hig lisa|7898938306010
 140g alface bdj hig mimosa roxa|7898938306034
@@ -1997,6 +1998,7 @@
 140g atum oleo pescador solido|7896114990213
 140g avela bisc cacau delice nesfit|7891000289709
 140g azeitona bruschetta la pastina ped preta|7896196061696
+140g baby bdj de folha hig mix|7898938306232
 140g baby bdj hig rucula|7898938306201
 140g bala festa s sam|7896707353197
 140g barla fresh talco|7896806791227
@@ -2004,6 +2006,7 @@
 140g barla original talco|7896806700076
 140g baunilha bisc panco rech|7891203063274
 140g baunilha completo desn iog pt yorgus|7898571521757
+140g bdj beterraba de folha hig|7898938306102
 140g bdj crocante hig salada|7898938316637
 140g bdj de fat folhas hig mix|7898938306072
 140g bdj espinafre hig|7898938306218
@@ -2046,9 +2049,6 @@
 140g gel pos sol sundown|7891010253288
 140g iog lacfree natural|7898205923902
 140g microondas pipoca stranger things yoki|7891095912100
-140gr alface baby crespa hig verde|7898938306133
-140gr baby bdj de folha hig mix|7898938306232
-140gr bdj beterraba de folha hig|7898938306102
 140ml bambu conc essencia folhas interiores ubon|7896221512537
 140ml branco cha conc essencia interiores ubon|7896221522239
 140ml citro conc essencia eucalipto ubon|7896221512438
@@ -2181,7 +2181,7 @@
 150g aloe naturals oliva palmolive sb|7891024110201
 150g amarg bco bombones cg choc franui|7798147780062
 150g ameixa lt ole seca|7891032017264
-150g amend ana cajuzinho doce leite pct vovo|7898903024611
+150g amend ana cajuzinho doce leite vovo|7898903024611
 150g amendoa carb farinha life low natural|7896256081428
 150g amendoim branco choc naked nuts pasta pt|742832328470
 150g amendoim cebol crokissimo sals|7896336003715
@@ -2193,8 +2193,8 @@
 150g amendoim crokissimo shoyu|7896336016326
 150g amendoim doce praline yoki|7891095002160
 150g amendoim mendorato|7896336016074
-150g ana coco doce leite moranguinh pct vovo|7898903024635
-150g ana coco doce leite paulista pct vovo|7898903024598
+150g ana coco doce leite moranguinh vovo|7898903024635
+150g ana coco doce leite paulista vovo|7898903024598
 150g angus bacon blend c hamburguer seara|7894904604074
 150g angus blend costela hamburguer seara|7894904604067
 150g angus blend fraldinha hamburguer seara|7894904604081
@@ -2273,7 +2273,7 @@
 150g choc crocante garotao tb|7891000395608
 150g choc garotao negresco tb|7891000395561
 150g chocolate po sorvete yoki|7891095009909
-150g coalhada cp vigor|7896625210718
+150g coalhada vigor|7896625210718
 150g coco flow pack razzo sabao|7896023408434
 150g coco po sorvete yoki|7891095009824
 150g completo desn iog morango sc yorgus|7898571521696
@@ -2469,8 +2469,8 @@
 15g 3coracoes 50g barra chocolate prot prot|7896045115686
 15g 3coracoes 50g barra classic prot prot|7896045115471
 15g 3coracoes 50g barra cookies cream n prot prot|7896045115488
-15g 500g gf iog morango proteina veg vida|7898760040038
-15g 500g gf iog natural proteina veg vida|7898760040021
+15g 500g iog morango proteina veg vida|7898760040038
+15g 500g iog natural proteina veg vida|7898760040021
 15g 55g barra bco choc morang nutrata prot yopro|7898599217687
 15g 55g barra chocolate nutrata prot yopro|7898599217694
 15g abacaxi fresh po refresco|7622210570031
@@ -2558,8 +2558,8 @@
 16 ae lata mantimentos n polida|7898906051591
 16 basic c esfrebom prendedor roupa|7896001035010
 160cm alum botafogo carioca guarda pvc sol tema|7908155400672
-160g 2 cp desn ing iog lacfree|7898205925609
-160g 2 cp ing integ iog lacfree|7898205925579
+160g 2 desn ing iog lacfree|7898205925609
+160g 2 ing integ iog lacfree|7898205925579
 160g aloe flow glic pack sabao vera ype|7896098906019
 160g amendoim banana danone iog lac pt yopro zero|7891025115304
 160g amora geleia ole premium vd|7891032019534
@@ -2606,14 +2606,14 @@
 160g cafe nescafe original soluvel vd|7891000284193
 160g capsula chococcino dlc gst nescafe|7891000355886
 160g caramelo coberta microondas pipoca yoki|7891095015290
-160g cen cp danone integral iog lar mel|7891025121251
+160g cen danone integral iog lar mel|7891025121251
 160g cenoura conserva fugini sc|7897517209452
 160g cereal leite mucilon sc|7891000470237
 160g chocolate coberta microondas pipoca yoki|7891095017553
 160g coco flow pack sabao ype|7896098905999
-160g cp danone integral iog natural|7891025120230
 160g dacolonia de fondat leite trad|7896181707646
 160g danone desnatado iog natural|7891025120223
+160g danone integral iog natural|7891025120230
 160g danone iog lac natural pt yopro zero|7891025116943
 160g desc gergelim real sesamo tost|7898269631546
 160g desnatado iog natural nestle|7891000073018
@@ -2635,7 +2635,7 @@
 160ml multibeneficio pantene pro queratina spray v|7500435240529
 162g bisc cracker integral piraque prem|7896024760999
 163g batata lays original stax|7892840225810
-165g ameixa cp frimesa iog zero|7896275970123
+165g ameixa frimesa iog zero|7896275970123
 165g aveia bran farelo oat quaker|7892840815776
 165g aveia farelo life natural|7896256081572
 165g aveia farinha integral quaker|7892840815783
@@ -2644,13 +2644,13 @@
 165g bauducco bisc cracker cream tradicional|7891962075228
 165g chambinho iog morango|7898755200041
 165g choc mini twix variedades|7896423438871
-165g cp desnatado frimesa iog|7896275983079
-165g cp frimesa integral iog natur|7896275960544
-165g cp frimesa iog lac natural zr|7896275984922
-165g cp frimesa iog laranja mamao zero|7896275970987
-165g cp frimesa iog mel|7896275960988
-165g cp frimesa iog morango|7896275970970
-165g cp frimesa iog morango zero|7896275970994
+165g desnatado frimesa iog|7896275983079
+165g frimesa integral iog natur|7896275960544
+165g frimesa iog lac natural zr|7896275984922
+165g frimesa iog laranja mamao zero|7896275970987
+165g frimesa iog mel|7896275960988
+165g frimesa iog morango|7896275970970
+165g frimesa iog morango zero|7896275970994
 165x6 5cm flutuador fun mor splash|7896020615521
 166 500g barilla fettuc gd mac renaissan|8076809523776
 167g batata cebola ruffles salsa|7892840254841
@@ -2699,10 +2699,10 @@
 170g ameixa comevap integ iog|7896112320524
 170g ameixa iog liq molico zero|7898755200218
 170g ameixa iog natural serramar|7897951670641
-170g atilatte baunilha cp integ iog|7897277703115
-170g atilatte cafe cp integ iog|7897277705270
-170g atilatte cp desn iog natural|7897277703030
-170g atilatte cp integ iog natural|7897277703023
+170g atilatte baunilha integ iog|7897277703115
+170g atilatte cafe integ iog|7897277705270
+170g atilatte desn iog natural|7897277703030
+170g atilatte integ iog natural|7897277703023
 170g atum azeit costa da g pate sc|7891167831667
 170g atum azeitona coqueiro pate sc|7896009301162
 170g atum coqueiro light solido|7896009301148
@@ -2765,15 +2765,13 @@
 170g cereal churros nestle snow|7891000466834
 170g cereal kelloggs l sucrilhos sugar|7896004009377
 170g cilindro parmesao queijo vigor|7896625213238
-170g coalhada comevap cp|7896112310327
-170g coalhada cp serramar|7897951610333
+170g coalhada comevap|7896112310327
+170g coalhada serramar|7897951610333
 170g colag iog morango serramar zr|7897951670962
 170g comevap ferm leite|7896112320364
 170g comevap integ iog mel|7896112320456
 170g comevap integ iog morango|7896112320463
 170g comevap integ iog natural|7896112320432
-170g cp legumes ole seleta|7891032012658
-170g cp milho ole verde|7891032013259
 170g dacolonia moleque pe pt|7896181710059
 170g danone frutas iog liq vit|7891025101161
 170g danone iog liq morango|7891025101376
@@ -2792,9 +2790,9 @@
 170g ferm frimesa leite|7896275980801
 170g frac gouda quata queijo|7898598750543
 170g frac gruyere quata queijo|7898598750550
-170g frimesa frut gf iog vermelhas|7896275970772
-170g frimesa gf iog morango|7896275970529
+170g frimesa frut iog vermelhas|7896275970772
 170g frimesa iog lact morango protein zero|7896275982645
+170g frimesa iog morango|7896275970529
 170g frutas iog liq vigor vitamina|7896625210473
 170g frutas iog nestle vitam|7891000241448
 170g fugini legumes sc seleta|7897517209674
@@ -2815,7 +2813,9 @@
 170g knorr lt milho verde|7891150058903
 170g legumes lt ole seleta|7891032012504
 170g legumes lt quero seleta|7896102500530
+170g legumes ole seleta|7891032012658
 170g lt milho quero verde|7896102500608
+170g milho ole verde|7891032013259
 170ml 200ml cond glicolico kit ox sh|7908324408737
 170ml 200ml cond hialuronico kit ox sh|7908324404760
 170ml 375ml cond kit lisos ox sh|7908324400861
@@ -2889,7 +2889,7 @@
 180g air alecrim evitamofo inspira|7896021627301
 180g air evitamofo floral inspira|7896021625079
 180g air evitamofo inspira lavanda|7896021625062
-180g ameixa gf iog liq milk mix|7897951615079
+180g ameixa iog liq milk mix|7897951615079
 180g amido choc cremogema milho|7891150068278
 180g amido cremogema gts50g milho tradicional|7891150071780
 180g amido cremogema milho morango|7891150068308
@@ -2956,7 +2956,7 @@
 180g cereal italac meu multicereais papa sc|7898080642837
 180g chandelle chocolate sobremesa|78936195
 180g chia native organica|7898206502250
-180g choc mini pct snickers sortido|7896423438826
+180g choc mini snickers sortido|7896423438826
 180g chocolate cookies glut gotas life natural s|7896256041187
 180g chocolate danette sobremesa|7891025110897
 180g chocolate frimesa lac sobremesa|7896275985523
@@ -2969,11 +2969,6 @@
 180g couve fat manteiga sc|7898938306126
 180g coz fat mignoneto sadia suino|7891515622633
 180g cozido fat presunto seara|7894904268511
-180g cp cremoso requeijao serramar|7897951610432
-180g cp ducopo framboesa geleia mocoto|7898394321084
-180g cp ducopo fruti geleia mocoto tuti|7898394321077
-180g cp ducopo geleia mocoto morango|7898394321060
-180g cp ducopo geleia mocoto natural|7898394321053
 180g creme ervas finas godam ricota|7898227281332
 180g creme galbani peru ricota|7891097108266
 180g creme galbani pesto ricota|7891097108273
@@ -2983,9 +2978,14 @@
 180g creme godam ricota trad|7898227281318
 180g creme light quata queijo|7898598750079
 180g creme quata queijo tradicional|7898598750062
+180g cremoso requeijao serramar|7897951610432
 180g def fat mortadela sadia|7891515598259
 180g dentastix m medias pedigree petisco racas|7896029052358
 180g doce frimesa lac leite sobremesa|7896275985530
+180g ducopo framboesa geleia mocoto|7898394321084
+180g ducopo fruti geleia mocoto tuti|7898394321077
+180g ducopo geleia mocoto morango|7898394321060
+180g ducopo geleia mocoto natural|7898394321053
 180g evitamofo floral orig secar|7896013403500
 180g evitamofo kids orig secar|7896013403517
 180g evitamofo lavanda orig secar|7896013403524
@@ -3000,13 +3000,13 @@
 180g fugini maionese sc verde|7897517200084
 180g fugini mostarda original sc|7897517207595
 180g gel hene jaborandi pouch rena|7896013504009
-180g gf iog liq milk mix morango|7897951615123
-180g gf iog liq milk mix vitamina|7897951614645
 180g gloss mascara ox repair scienc|7908324409871
 180g gluten leite life natural s sequilho|7896256065541
 180g granola integral jasmine pistache|7896283007750
 180g graos mix real sesamo vd|7898269632499
 180g grape org rdu red tomate|7898059859464
+180g iog liq milk mix morango|7897951615123
+180g iog liq milk mix vitamina|7897951614645
 180g iog mix morango yuc|7896112320272
 180g iog mix pessego yuc|7896112320258
 180g milho mucilon nestle sc|7891000319581
@@ -3088,8 +3088,8 @@
 18g morango po refresco tang|7622210571724
 18g po refresco tang tangerina|7622210571632
 18g po refresco tang uva|7622210571786
-18gprot 300g banana gf iog morango ultra yorgus|7898571520576
-18gprot 300g frutas gf iog silvestr ultra yorgus|7898571520583
+18gprot 300g banana iog morango ultra yorgus|7898571520576
+18gprot 300g frutas iog silvestr ultra yorgus|7898571520583
 18l 3627 cooler ice mor|7896020636274
 18l azul caixa mor preto termica|7898580992944
 18l azul caixa mor termica|7896020694434
@@ -3103,7 +3103,7 @@
 190g azap azeitona pramesa preta pt|7898920222816
 190g azeitona pramesa pt rech verde|7898920222748
 190g azeitona pramesa pt verde|7898920222724
-190g azul cp cr faixa parmesao qjo|7891999010216
+190g azul cr faixa parmesao qjo|7891999010216
 190g baly coco energ gelo leve|7898970731443
 190g barb bozzano espuma hidratante|7891350000092
 190g barb bozzano espuma pele sensivel|7891350025187
@@ -3124,12 +3124,12 @@
 190g coco gelo leve maracuja|7898996082215
 190g coco gelo leve mate xeque|7898970731191
 190g coco gelo leve morango|7898996082222
-190g cp danubio light requeijao|7896625211234
-190g cp danubio requeijao trad|7896625211227
-190g cp decorado extrato ole tomate|7891032015550
-190g cp extrato ole tomate trad|7891032015505
 190g crocante flocos ovomaltine|7898409951848
+190g danubio light requeijao|7896625211234
+190g danubio requeijao trad|7896625211227
+190g decorado extrato ole tomate|7891032015550
 190g elefante extrato sc tomate|7896036095645
+190g extrato ole tomate trad|7891032015505
 190g fp mostarda quero|7896102509144
 190g genovese grana la padano pastina pesto vd|7896196059006
 190g glow mascara ox pt trat vita|7908324405163
@@ -3201,9 +3201,9 @@
 1kg a barbecue costela seara suina|7894904070565
 1kg a chimarrao leao vacuo|7891098042507
 1kg a frango iqf passarinho seara|7894904197699
-1kg a frango passarinho pct sadia|7893000488526
-1kg a frango passarinho pct sadia temp|7893000488601
-1kg a frango passarinho pct seara|7894904985500
+1kg a frango passarinho sadia|7893000488526
+1kg a frango passarinho sadia temp|7893000488601
+1kg a frango passarinho seara|7894904985500
 1kg abacate cr skala trat|7897042005048
 1kg acachonados cr skala trat|7897042018093
 1kg achoc alpino nestle po sc|7891000251355
@@ -3236,8 +3236,8 @@
 1kg agraria deserto gr graca substrato|7899871400117
 1kg agraria gr max orqui substrato|7899871400100
 1kg agraria gr substrato suculenta|7899871400186
-1kg aji grosso pct sal|7891132080021
-1kg aji pct refinado sal sal|7891132080014
+1kg aji grosso sal|7891132080021
+1kg aji refinado sal sal|7891132080014
 1kg ajinomoto batata pure|7891132002504
 1kg ajinomoto cebola creme|7891132001651
 1kg aldente espaguete mac piraque|7896024762030
@@ -3245,7 +3245,7 @@
 1kg alho ami e sabor sal temp|7891132019052
 1kg alho angralho nat picado pt s sal|7898279490102
 1kg alho bom e gosto sal temp|7898061681626
-1kg alho descascado foz pct|736532303813
+1kg alho descascado foz|736532303813
 1kg alpo carn cer fgo filhote racao ve|7891000347263
 1kg amalia espaguete mac semola st|7896021300099
 1kg amalia mac noss padre semola st|7896021300532
@@ -3297,7 +3297,7 @@
 1kg arroz maximo parbo sabor tp1|7896401100547
 1kg arroz palmares parboilizado tp1|7897066791118
 1kg arroz premium sakura|7896007800957
-1kg asa assaf coxinha pct perdigao|7891515472757
+1kg asa assaf coxinha perdigao|7891515472757
 1kg asa aurora bdj coxinha|7891164018177
 1kg asa bdj coxinha sadia|7893000090019
 1kg asa bdj coxinha seara|7894904015092
@@ -3309,7 +3309,7 @@
 1kg asa coxinha fgo iqf seara temp|7894904769858
 1kg asa coxinha iqf sadia|7893000488878
 1kg asa iqf meio seara|7894904958610
-1kg asa meio pct sadia|7893000488953
+1kg asa meio sadia|7893000488953
 1kg asas bdj frango seara|7894904015061
 1kg ativador cachos kolene nutritivo oleos|7908324404623
 1kg atlantis jasmine marinho sal|7896283000164
@@ -3323,14 +3323,14 @@
 1kg babosao cr novex pentear super|7896013500568
 1kg babosao cr novex super trat|7896013567097
 1kg babosao gelatina novex super|7896013508427
-1kg bacon cubos em pct perdigao|7891515604820
+1kg bacon cubos em perdigao|7891515604820
 1kg bambu broto cr novex pentear|7896013500544
 1kg bambu broto cr novex trat|7896013548454
 1kg bambu broto gelatina novex|7896013508373
 1kg banana bomba cr skala trat|7897042012800
 1kg banha frimesa|7896275950316
 1kg banha seara|7894904008018
-1kg batata bolinha pct|7898953558029
+1kg batata bolinha|7898953558029
 1kg batata massa mezzani nhoque|7896216101166
 1kg baunilha max pro pt titanium whey|7898944774278
 1kg bb cr cream keraform pentear|7898658622230
@@ -3357,7 +3357,7 @@
 1kg benta d especial farinha trigo|7896005270622
 1kg big chicken perdigao queijo|7891515791179
 1kg big chicken perdigao tradicional|7891515786298
-1kg big frango pct sambiquira|7894904236121
+1kg big frango sambiquira|7894904236121
 1kg bio fgo file iqf peito sadia|7891515488536
 1kg bio fgo filezinho iqf peito sadia|7891515515324
 1kg bisc ideal provolone queijo|7895098699358
@@ -3392,15 +3392,15 @@
 1kg cachos cr mais skala trat|7897042012312
 1kg cachos gelatina skala|7897042018291
 1kg caju castanha granola integ jasmine|7896283007279
-1kg calabresa linguica pct sadia|7891515518424
+1kg calabresa linguica sadia|7891515518424
 1kg campista crua farinha mandioca|7898246560012
 1kg cancao chicken empanado fut|7897200607855
-1kg cancao cong fgo figado pct|7898208480242
+1kg cancao cong fgo figado|7898208480242
 1kg cancao cong mandioca tolete|7898208483748
-1kg cancao cong moela pct|7898208480259
+1kg cancao cong moela|7898208480259
 1kg cancao cong palito polenta|7898208483731
-1kg cancao cong pct sambiquira|7898208480945
-1kg cancao coxa file pct sobrecoxa|7898208487043
+1kg cancao cong sambiquira|7898208480945
+1kg cancao coxa file sobrecoxa|7898208487043
 1kg cancao fgo file iqf peito|7898208483847
 1kg canela e granola integ jasmine maca|7896283007286
 1kg canjiquinha granfino|7896016500084
@@ -3418,18 +3418,18 @@
 1kg castanhas granola kod nobres|7896256041866
 1kg catchup hemmer sqz trad|7891031409091
 1kg cebola creme maggi|7891000532805
-1kg cebola pct pirulito|7898953558050
+1kg cebola pirulito|7898953558050
 1kg ceramidas cr g3 skala trat|7897042004904
 1kg cereal kelloggs sucrilhos|7896004002767
 1kg cg dagranja fgo filezinho iqf|7894904686162
-1kg cg fgo figado pct perdigao|7891515531331
+1kg cg fgo figado perdigao|7891515531331
 1kg cheese cream danubio trad|7896068943730
 1kg chicken empanado mini perdigao|7891515544041
 1kg chileno mp oregano verde|9000000001060
 1kg chimarrao erva fontana mate|7896045030040
 1kg chimarrao erva gaucho mate|7896045030026
 1kg chocolate max pro pt titanium whey|7898944774254
-1kg cisne grosso pct sal|7896035210018
+1kg cisne grosso sal|7896035210018
 1kg cisne refinado sal tradicional|7896035210001
 1kg claybom crem manteiga margarina sabor|7891515574840
 1kg coco coco mais ralado umido|7896004400563
@@ -3449,13 +3449,13 @@
 1kg cong fgo file peito sadia temp|7891515486747
 1kg coquetel cr frutas skala trat|7897042005024
 1kg cor cr divina skala trat|7897042017782
-1kg coracao fgo pct seara|7894904018161
+1kg coracao fgo seara|7894904018161
 1kg coroas espec farinha tres trigo|7892020000992
 1kg coxa dagranja iqf seara|7894904685653
 1kg coxa fgo iqf seara temp|7894904761166
-1kg coxa fgo pct sadia|7893000005969
-1kg coxa fgo pct sadia temp|7891515486594
-1kg coxa file pct scoxa seara temp|7894904266760
+1kg coxa fgo sadia|7893000005969
+1kg coxa fgo sadia temp|7891515486594
+1kg coxa file scoxa seara temp|7894904266760
 1kg cozido fuba pre yoki|7891095200191
 1kg cr crespinho kids mais skala trat|7897042017829
 1kg cr de maca skala trat vinagre|7897042007066
@@ -3516,18 +3516,18 @@
 1kg fgo file iqf peito seara|7894904792306
 1kg fgo file iqf peito seara temp|7894904790098
 1kg fgo file marinado peito sadia|7891515531157
-1kg fgo file pct peito sadia zip|7893000005945
+1kg fgo file peito sadia zip|7893000005945
 1kg fgo filezinho iqf marinado sadia temp|7891515531164
 1kg fgo filezinho iqf seara|7894904197736
-1kg fgo filezinho pct sadia|7893000516083
+1kg fgo filezinho sadia|7893000516083
 1kg fgo iqf seara sobrecoxa|7894904197712
 1kg fgo iqf seara sobrecoxa temp|7894904766833
-1kg fgo moela pct perdigao|7891515194864
-1kg fgo moela pct seara|7894904018222
+1kg fgo moela perdigao|7891515194864
+1kg fgo moela seara|7894904018222
 1kg fgo padaria petisco seara temp|7894904769889
-1kg fgo pct perdigao tirinhas trad|7891515517786
-1kg fgo pct sadia sobrecoxa|7893000005976
-1kg fgo pct sadia sobrecoxa temp|7891515486587
+1kg fgo perdigao tirinhas trad|7891515517786
+1kg fgo sadia sobrecoxa|7893000005976
+1kg fgo sadia sobrecoxa temp|7891515486587
 1kg fino himalaia rosa sal smart|7898957617517
 1kg formosa mamao org|7892857005160
 1kg frango friskies racao|7891000077276
@@ -3579,7 +3579,7 @@
 1l 8gprot atd bebida castanha completo tp veg|7898692302457
 1l a ades amendoas bebida s tp|7894900084009
 1l a antissep hortel listerine melancia r s suave|7891010257514
-1l a atilatte gf integ leite tipo|7897277705133
+1l a atilatte integ leite tipo|7897277705133
 1l a baly cereja energetico pet s|7898080666291
 1l a baly energetico maca pet s verde|7898080666185
 1l a baly energetico melancia pet s|7898080666222
@@ -3617,7 +3617,7 @@
 1l agua brilhante sanitaria|7891038160308
 1l agua coco coco kero tp|7896828000239
 1l agua coco ducoco tp|7896016608766
-1l agua coco gf integ puri|7898960761023
+1l agua coco integ puri|7898960761023
 1l agua coco sococo tp|7896004401409
 1l agua crystal gas min s|7894900530025
 1l agua limpadua sanitaria|7898344030240
@@ -3626,6 +3626,7 @@
 1l aguas amac conc das loccitane ninfa ype|7896098903476
 1l ajax fresh limpador|7891024120712
 1l aji molho no pet sakura shoyu|7896007801022
+1l aladdin cont garrafa term|7891108035321
 1l alcool bicabornato lavanda multi tupi|7898917671627
 1l alcool bicabornato limao multi tupi|7898917671634
 1l alcool bicabornato multi tupi|7898917671498
@@ -3687,7 +3688,7 @@
 1l aveia bebida nude organica tp|7898994939726
 1l aveia bebida nude tudao|7898968764347
 1l azul garrafa mor term use|7896020696223
-1l b gf leite serramar tipo|7897951610128
+1l b leite serramar tipo|7897951610128
 1l barano caju conc liq suco|7898962076408
 1l barano conc goiaba liq suco|7898962076446
 1l barano conc liq manga suco|7898962076422
@@ -3725,7 +3726,7 @@
 1l bela conc ischia suco uva|7898063762668
 1l bela guarana ischia xarope|7898063767038
 1l bem c cha do limao mate tp|7896005312544
-1l bento casa gf integral suco uva|7891141023910
+1l bento casa integral suco uva|7891141023910
 1l bijou lava liq mon pretas roupas|7891022867046
 1l biopower conforto lava liq plush roupas|7896183306199
 1l biopower lava liq plush roupas tradicional|7896183304270
@@ -3779,6 +3780,7 @@
 1l clean doce erva liq sb tok|7898938090834
 1l clean frutas liq sb tok verm|7898938090186
 1l clean lavanda liq sb tok|7898938090858
+1l cloro clorolimp|7898344030233
 1l cloro prowater|7898293100100
 1l coca cola pet refri|7894900011715
 1l coca cola pet refri zero|7894900701715
@@ -3828,7 +3830,7 @@
 1l desn lac leite longa piracanjuba vida zr|7898215157830
 1l desn leite longa piracanjuba prote semi tp vida|7898215159018
 1l desn leite longa piracanjuba semi vida|7898215157229
-1l desnat gf leite leitissimo uht|7898939247039
+1l desnat leite leitissimo uht|7898939247039
 1l desnt leite longa molico prot vida zl|7898215157465
 1l doce limpador perfumado vida ype|7896098904145
 1l elege integral leite longa vida|7896079500151
@@ -3844,10 +3846,6 @@
 1l galiotto suave tto vinho|7897344201087
 1l garrafa mor preta term use|7896020696247
 1l garrafa mor term use vermelha|7896020696230
-1l gf integ lac leite leitissimo zr|7898939247022
-1l gf integ lac leite serramar zr|7897951610418
-1l gf integral leite leitissimo uht|7898939247015
-1l gf lac leite leitissimo semidesn zr|7898939247206
 1l gin lemon rocks sicilian|7896037918745
 1l gin rocks|7896037916123
 1l gin rocks strawberry|7896037918646
@@ -3861,7 +3859,10 @@
 1l int italac leite longa vida|7898080640611
 1l int leite longa piracanjuba vida|7898215157205
 1l int leite longa quata vida|7896183202187
+1l integ lac leite leitissimo zr|7898939247022
+1l integ lac leite serramar zr|7897951610418
 1l integ leite pasteur saq serramar|7897951610210
+1l integral leite leitissimo uht|7898939247015
 1l integral maca pergola suco|7896855901844
 1l integral pergola suco tinto uva|7896855907501
 1l intense lavende limpador sanol|7896183305604
@@ -3871,6 +3872,7 @@
 1l king limp mult removedor superficie|7896050505793
 1l king removedor|7896050503362
 1l kovak vodka|7896022670009
+1l lac leite leitissimo semidesn zr|7898939247206
 1l lac leite longa molico vida zr|7898215157458
 1l lac leite longa piracanjuba vida zr|7898215152811
 1l laminado limpador pro sanol|7896183311216
@@ -3899,8 +3901,6 @@
 1l pergola seco tinto vinho|7896855901400
 1l pergola suave tinto vinho|7896855901417
 1l tradicional vodka vorus|7896023012471
-1lt aladdin cont garrafa term|7891108035321
-1lt cloro clorolimp|7898344030233
 1un esponja limpeza limppano pesada|7896021622009
 1und ap c depil spa venus|7500435120920
 1x4 brilhus mop plastico spray|7896001020504
@@ -4029,7 +4029,7 @@
 2 baratas c inset iscas mata mortein pro und|7891035991035
 2 barbie basica boneca fashion praia|887961383249
 2 bolso boni kit marco masc pentes|7896025503090
-2 boni c marco pct plast touca|7896025520868
+2 boni c marco plast touca|7896025520868
 2 boni dente fino kit marco pente|7896025523685
 2 boni dente kit largo marco pente|7896025523661
 2 boni faces lixa marco p pes plana|7896025513440
@@ -4039,7 +4039,7 @@
 2 brite c esponja l manchas scotch|7891040354184
 2 c carvao colgate dental escova zigzag|7509546673042
 2 c carvao dental escova sorriso|7509546679273
-2 c casamia e limpa pano pct seca|7896025529106
+2 c casamia e limpa pano seca|7896025529106
 2 c colgate cuid dental escova macia pro sensitive|7509546695020
 2 c colgate dental escova gold macia slimsoft|7509546702018
 2 c colgate dental escova luminous macia|7509546695082
@@ -4187,9 +4187,9 @@
 200g batavo cond l pudim sobremesa|7891097000881
 200g bauducco bisc cracker integral levis|7891962026831
 200g bauducco bisc cracker levis tradicional|7891962014982
-200g bauducco bolo c cenoura choc pct|7891962076379
-200g bauducco bolo c choc laranja pct|7891962076355
-200g bauducco bolo chocolate duplo pct|7891962076362
+200g bauducco bolo c cenoura choc|7891962076379
+200g bauducco bolo c choc laranja|7891962076355
+200g bauducco bolo chocolate duplo|7891962076362
 200g bauducco briochine pao|7891962077321
 200g bauducco dog fermentacao hot nat pao|7891962069913
 200g bauducco fermentacao hamburguer nat pao|7891962069920
@@ -4273,7 +4273,7 @@
 200g caipira galinha maggi sopao|7891000049891
 200g caju castanha manteiga pt veg vida|7898958161590
 200g caju castanha manteiga tb veg vida|7898958161859
-200g caldas cp pocos requeijao trad|7898955617397
+200g caldas pocos requeijao trad|7898955617397
 200g california mix org rdu|7898537391127
 200g camom desplug emana esp marac sc suplemento|7898215158127
 200g camomila cond pom pom|7896012800706
@@ -4297,9 +4297,9 @@
 200g caranguejo costa kama kani sul|7896082500513
 200g caroco macieira passa preta pt s uva|7898947190624
 200g catchup quero sqz trad|7896102502763
-200g catupiry cp requeijao trad|7896353301184
 200g catupiry frango tortinha|7896353302556
 200g catupiry palmito tortinha|7896353302563
+200g catupiry requeijao trad|7896353301184
 200g cebola fritop salgadinho salsa|7898026322366
 200g cereal choco kelloggs krispis|7896004007205
 200g cereal chocolate g integ matin s vitalin|7898568901272
@@ -4309,7 +4309,7 @@
 200g cereal negresco nestle|7891000385791
 200g chantilly piracanjuba tp|7898215152170
 200g cheddar chinezinho molho sqz|7896046602543
-200g cheddar cp polenghi requeijao|7891143013186
+200g cheddar polenghi requeijao|7891143013186
 200g cheddar president pt requeijao|7891097107283
 200g cheese pizza seara stranger things|7894904608324
 200g chili chinezinho molho sweet|7896046605896
@@ -4338,14 +4338,6 @@
 200g couve flor florete org rdu|7898537390977
 200g couve kale organico|7898560420528
 200g coz presunto sadia soltissimo|7893000084339
-200g cp cremoso godam requeijao|7898227280205
-200g cp frimesa lact requeijao zero|7896275983994
-200g cp frimesa light requeijao|7896275960209
-200g cp frimesa requeijao trad|7896275960193
-200g cp light nestle requeijao|7891000084663
-200g cp mussarela polenghi requeijao|7891143014473
-200g cp nestle requeijao trad|7891000084649
-200g cp polenghi requeijao tradicional|7891143013193
 200g cr gloria leite tp|7896183210120
 200g cr gourmet leite piracanjuba tp|7898215151975
 200g cr italac lac leite tp zero|7898080641557
@@ -4363,6 +4355,7 @@
 200g creme president ricota trad|7891097000935
 200g creme ricota tirolez trad|7896030519628
 200g cremoso godam light requeijao|7898227280366
+200g cremoso godam requeijao|7898227280205
 200g cremoso pedra requeijao selada|78930599
 200g curau milho yoki|7891095290321
 200g da farinha flocada goma panko|7898960558128
@@ -4396,14 +4389,16 @@
 200g frac grana padano queijo rar|7908328200450
 200g frac queijo rembrandt|7898963213468
 200g frac queijo vincent|7898963213475
+200g frimesa lact requeijao zero|7896275983994
+200g frimesa light requeijao|7896275960209
 200g frimesa manteiga pt s sal|7896275981952
+200g frimesa requeijao trad|7896275960193
 200g fritop requeijao salgadinho|7898026322373
 200g frutas macieira mix pt secas|7898947190525
 200g funghi molho president tp|7891097106477
 200g galo lasanha mac semola|7896022203870
 200g garden org rdu salada|7898059851079
 200g gergelim life natural|7896256040265
-200g gf manteiga sertanorte|7898922466102
 200g gl granola s trad vitalin|7898568901104
 200g gl graos quinoa s vitalin|7898568901586
 200g gl mist panqueca s vitalin|7898568901258
@@ -4422,17 +4417,22 @@
 200g lact polenghi requeijao zero|7891143019065
 200g lasanha mac native organico|7898206502922
 200g lasanha massa petybon trad|7896005271377
+200g light nestle requeijao|7891000084663
 200g light requeijao tirolez|7896030518751
 200g light requeijao vigor|7891999144461
 200g liq milk nutri palmolive rf sb|7891024028995
 200g maionese quero sc|7896102509434
 200g manteiga president pt s sal|7891097001345
 200g manteiga president s sal tab|3228022910023
+200g manteiga sertanorte|7898922466102
+200g mussarela polenghi requeijao|7891143014473
+200g nestle requeijao trad|7891000084649
 200g org rdu salada tropical|7898059851130
 200g organica rucula|7898939010213
 200g paco seco tio tomate vd|7898174852401
 200g peito peru sadia soltissimo|7893000084322
 200g pepperoni pizza seara stranger things|7894904608331
+200g polenghi requeijao tradicional|7891143013193
 200g pom pom talco|7896012800874
 200g requeijao tirolez trad|7896030518027
 200g requeijao trad vigor|7891999144485
@@ -4520,7 +4520,7 @@
 200ml agua coco coco kero|7896828000017
 200ml agua coco ducoco tp|7896016601972
 200ml agua coco sococo|7896004400358
-200ml agua cp naturally plus|7897236902818
+200ml agua naturally plus|7897236902818
 200ml aguas colonia intense phytoderm|7891176117714
 200ml algodao francis hidrat locao|7908324406689
 200ml alivio anticaspa clear coceira men sh|7891150014107
@@ -4537,7 +4537,7 @@
 200ml amora framb liq naturals palmolive rf sb|7509546703923
 200ml andorinha azeite ext spr virg|5601216054969
 200ml anil colman liq|7891035012501
-200ml antarctica gf guarana refri|7891991014908
+200ml antarctica guarana refri|7891991014908
 200ml antarctica guarana refri zero|7891991016124
 200ml antarctica pet refri soda|7891991014984
 200ml anti baby johnson mosquito repelente|7891010913908
@@ -4995,7 +4995,7 @@
 215g defumad fininha linguica seara|7894904204557
 215g dijon maille mostarda orig vd|3036810201280
 215g heinz maionese sqz|7896102584189
-216g helena pacoquita pct st|7896336002237
+216g helena pacoquita st|7896336002237
 2191 460ml acucareiro cristal|7899809001911
 21cm 500ml bu0051 coqueteleira mundiart|7890865104103
 21cm aura decor fundo porcelana prato tramontina|7908538120838
@@ -5136,8 +5136,8 @@
 23g cha leaozinho marac morang|7891098041937
 23g meu pt sazon temp tomate toque|7891132165445
 23gprotein 250ml beb chocolate lactea yopro|7891025125167
-23x22 50 azul c guardanapo pct regina|7891175019033
-23x22 50 c guardanapo pct regina rosa|7891175019026
+23x22 50 azul c guardanapo regina|7891175019033
+23x22 50 c guardanapo regina rosa|7891175019026
 23x22cm 50fls a c dia dia guardanapo scott|7891172145124
 24 azul c ct palito regina vela|7891175415293
 24 branca c ct palito regina vela|7891175415309
@@ -5227,7 +5227,7 @@
 25 35cm c emb oitavada pizza|7898994562016
 25 45cm c emb oitavada pizza|7898930176147
 25 baby c canina chase curativo patrulha topz|7891800645781
-25 c casamia freg max pano pct x|7896025529120
+25 c casamia freg max pano x|7896025529120
 250 6g bombom favoritos grandes lacta sucesso|7622210596413
 250 bettanin escova multiuso novica|7896001002500
 250 c menta palito parana|7896080900070
@@ -5268,7 +5268,7 @@
 250g aji realcador rf sal|7891132081011
 250g alho org poro rdu|7898537390755
 250g alpino choc milk milka tb|7622202258091
-250g ameixa completo gf iog lact yorgus zr|7898571521207
+250g ameixa completo iog lact yorgus zr|7898571521207
 250g amendoim avela dr pasta peanut|618231410446
 250g amendoim bombom dr italiano pasta peanut|619205816424
 250g amendoim brownie dr pasta peanut|619205816493
@@ -5343,10 +5343,10 @@
 250g c margarina qualy sal vege|7891515586348
 250g c margarina qualy sal vita|7891515520625
 250g cacau granola native organica|7898206501116
-250g cafe capixaba gourmet melitta pct terras|7896348301441
-250g cafe cerrado gourmet melitta pct|7891021005609
+250g cafe capixaba gourmet melitta terras|7896348301441
+250g cafe cerrado gourmet melitta|7891021005609
 250g cafe de gourmet janeiro pimpinela rio|7896045102327
-250g cafe de gourmet melitta minas pct sul|7891021005586
+250g cafe de gourmet melitta minas sul|7891021005586
 250g cafe descafeinado melitta vac|7891021006309
 250g cafe ext forte native organico|7898206501161
 250g cafe extra farao forte vacuo|7896553800043
@@ -5355,7 +5355,7 @@
 250g cafe favorito vacuo|7896185800046
 250g cafe golden pimpinela|7896081800188
 250g cafe golden pimpinela vacuo|7896081800355
-250g cafe gourmet melitta mogiana pct|7891021005562
+250g cafe gourmet melitta mogiana|7891021005562
 250g cafe pilao trad vacuo|7896089012637
 250g cafe pilao tradicional|7896089011982
 250g cafe pimpinela trad vacuo|7896081800379
@@ -5377,10 +5377,10 @@
 250g chinezinho farofa temp tradicional|7896046603793
 250g chocolate cobertura kenko sqz|7896007866625
 250g chocolate fondue vigor|7891999006646
-250g chocolate gf growth kids shake veg vida|7898760040069
+250g chocolate growth kids shake veg vida|7898760040069
 250g cobertura kenko morango sqz|7896007866601
 250g comp lacteo lt molico proteinas|7891000309667
-250g completo gf iog lact morango yorgus zr|7898571521160
+250g completo iog lact morango yorgus zr|7898571521160
 250g costa da g oleo sardinha|7891167036871
 250g costa da g sardinha tomate|7891167036888
 250g cottage pt quata queijo|7896183202125
@@ -5405,12 +5405,12 @@
 250g frescatino light polengui queijo|7896207640056
 250g frescatino polengui queijo trad|7896207640049
 250g fruti iog ninho|7891000094396
-250g gf growth kids morango shake veg vida|7898760040076
 250g gluten lasanha mac s urbano|7896401183519
 250g goiabada ole pt|7891032018124
 250g granola integ jasmine trad|7896283000157
 250g granola native organica tradicional|7898206501109
 250g graos la manteiga mari motte president pt sal|3228021000084
+250g growth kids morango shake veg vida|7898760040076
 250g hellmanns maionese pt tradicional|7894000050027
 250g hig repolho roxo sc|7898938306294
 250g iog liq morango yopro|7891025123323
@@ -5451,8 +5451,8 @@
 250ml abacate beb lactea parmalat wheyfit|7891097106125
 250ml abacaxi baly energetico hortela lt|7898080665379
 250ml acai baly coco energetico lt|7898080664358
-250ml acai banana cp sloop|7898279711009
-250ml acai cp morango sloop|7898279711016
+250ml acai banana sloop|7898279711009
+250ml acai morango sloop|7898279711016
 250ml aceto balsamico di modena|7897974400645
 250ml aceto balsamico di modena ponti vinagre|8001010035688
 250ml aceto balsamico la pastina|7896196082189
@@ -5620,7 +5620,6 @@
 250ml francis lilas liq sb|7908324402544
 250ml francis liq rosa sb|7908324402568
 250ml francis liq sb verde|7897664171923
-250ml gf monin tangerina xarope|3052911376405
 250ml gin schweppes tonica vd|7894900184006
 250ml granado liq rf sb tradicional|7896512922373
 250ml hialuroni liq protex sb serum|7509546692050
@@ -5635,15 +5634,16 @@
 250ml lola morte rep spray subita total|7899572806621
 250ml lola morte sh subita|7899572805358
 250ml lola rapunzel rejuvenescedor sh|7899572802272
+250ml monin tangerina xarope|3052911376405
 2515 espatula lisa mozcada silicone sortida|7908192501868
 252 500g cafe graus pilao vacuo|7896089013849
 252g bombom prestigio sortido|7891000388792
 255g heinz mostarda sqz|7896102503715
-255ml ac gf guarana refri wewi zero|7898950338402
-255ml agua classica gf organic tonica wewi|7898950338457
-255ml agua gf organic rose tonica wewi|7898950338464
-255ml agua gf organic tangerina tonica wewi|7898950338495
-255ml gf guarana organic refri wewi|7898950338396
+255ml ac guarana refri wewi zero|7898950338402
+255ml agua classica organic tonica wewi|7898950338457
+255ml agua organic rose tonica wewi|7898950338464
+255ml agua organic tangerina tonica wewi|7898950338495
+255ml guarana organic refri wewi|7898950338396
 257g bisc doritos nacho queijo|7892840825331
 25cm 50 c espeto palito regina|7891175007146
 25cm aco ca0075 chazak cozinha faca|7898652939037
@@ -5721,14 +5721,14 @@
 260g bisc chips elma marinho sal tostitos tq|7892840823573
 260g bisc chips elma mexi pimenta tostitos tq|7892840823597
 260g comp lac lacteo lt molico zero|7891000251638
-260g cp decorado extrato ole tomate|7891032015659
-260g cp extrato ole tomate trad|7891032015604
 260g creme crocante ovomaltine|7898331014420
+260g decorado extrato ole tomate|7891032015659
 260g desn gloria leite lt po|7896183210045
 260g desn gloria leite po sc|7896183210175
 260g drinks easy espuma gengibre moscow mule|7898951400177
 260g drinks easy espuma grapefruitc moscow mule ti|7898951400375
 260g drinks easy espuma limao moscow mule sicilian|7898951400290
+260g extrato ole tomate trad|7891032015604
 260g fat l mussarela president queijo z|7891097108402
 260g gloria leite lt po semidesn|7896183210052
 260g molho pomarola tomate tp trad|7896036095096
@@ -5840,11 +5840,11 @@
 270g orig pao pronto ta tortilha|7896066303185
 270ml aurora conj copo j116 nadir|7891155065838
 270ml be0014 caneca ceramica mundiart|7890950100034
-270ml beb canela cappucc gf lactea nescafe|7891000389225
-270ml beb cappuccino gf lactea nescafe|7891000110829
-270ml beb chococino gf lactea nescafe|7891000389300
+270ml beb canela cappucc lactea nescafe|7891000389225
+270ml beb cappuccino lactea nescafe|7891000110829
+270ml beb chococino lactea nescafe|7891000389300
 270ml beb fast lactea nescau nestle|7891000101926
-270ml beb gf lactea latte nescafe|7891000389171
+270ml beb lactea latte nescafe|7891000389171
 270ml cr extremo liso pantene trat|7500435142236
 270ml cr hidrata pantene trat|7500435142229
 270ml cr molecul pantene reconst trat|7500435259132
@@ -5864,7 +5864,7 @@
 275g dino formatos seara tekitos|7894904607204
 275g elefante extrato tomate tp|7896036000809
 275g fgo netflix pipoquinha seara|7894904603633
-275g nuggets pct pop sadia trad|7891515623524
+275g nuggets pop sadia trad|7891515623524
 275g nuggets sadia tal trad veg vegetal|7891515580827
 275g solmar vela|7897134400867
 275ml 51 alc balada beb ice ln mista|7896002111034
@@ -5884,13 +5884,13 @@
 275ml cabare ice limao ln|7898377661848
 275ml cachaca coqueiro gabriela|7898365530224
 275ml cerv imperio ln ultra|7898915949957
-275ml chopp draft gf moon pink red vinho|7896336811471
+275ml chopp draft moon pink red vinho|7896336811471
 275ml chopperol ln spritz|7896336811709
 275ml citrus classic cooler keep|7891141022791
 275ml classic cooler keep morango|7891141022876
 275ml classic cooler keep pessego|7891141022814
 275ml classic cooler keep uva|7891141023019
-275ml frisante gf moon pink rose|7896336811327
+275ml frisante moon pink rose|7896336811327
 275ml ice kovak limao vodka|7896022670016
 275ml ice lemon ln syn vodka zero|7896336811587
 275ml ice ln morango pessego syn vodka|7896336811600
@@ -5944,7 +5944,7 @@
 284g adria torrada tradicional|7896085075964
 285g c solmar suporte vela votiva|7897134400072
 285g do estrela mar media vela vot|7897134400300
-285ml camp cp guarana refresco|7898917681022
+285ml camp guarana refresco|7898917681022
 288g bisc club integral social tradicional|7622300992330
 288g bisc club original social|7622300990749
 28cm 3 3l bege fd frigideira tramontina|7891112359895
@@ -5973,19 +5973,19 @@
 290g fugini madeira molho sc|7897517206765
 290g fugini molho sc strogonoff|7897517206819
 290ml 4 c conj diamond mr275 taca|6223014150095
-290ml acai cp guaraplus refresco|7896466400484
+290ml acai guaraplus refresco|7896466400484
 290ml c cha gas ice leao limao lt matte tea|7891098041647
 290ml c cha gas ice leao limao lt preto tea|7891098041630
 290ml cachos la la tra umidificador|7896115703591
 290ml classic del limonada lt suco valle|7894900664003
-290ml cp guarana guaraplus refresco|7896466400019
-290ml cp guaravita refresco|7898923217031
 290ml del goiaba lt suco valle|7894900660265
 290ml del limonada lt pink suco valle|7894900664010
 290ml del limonada lt suco tropical valle|7894900664027
 290ml del lt maracuja suco valle|7894900660302
 290ml del lt pessego suco valle|7894900660319
 290ml del lt suco uva valle|7894900660333
+290ml guarana guaraplus refresco|7896466400019
+290ml guaravita refresco|7898923217031
 29cmx7 5m manteiga papel rolo wida|7898930672694
 29g choc chocolate trento|7896306625237
 29g choc de limao torta trento|7896306625374
@@ -6016,7 +6016,7 @@
 2kg arroz branco palmares tp1|7897066791026
 2kg arroz fantastico g nobres tp1|7896584300055
 2kg asa cong coxinha empanado sadia|7891515535568
-2kg auroggets aurora pct tradicional|7891164110734
+2kg auroggets aurora tradicional|7891164110734
 2kg azapa azeitona bd fertil pta vale|7896272001868
 2kg azeitona bd fertil media vale vde|7896272003015
 2kg batata batata bem brasil cong mais|7898921567121
@@ -6084,7 +6084,7 @@
 2l baly energetico morango pessego pet|7898080665010
 2l baly energetico pet tradicional|7898080662668
 2l baly energetico pet tropical|7898080664112
-2l bebida citrus gf mista plus|609963576906
+2l bebida citrus mista plus|609963576906
 2l black pepsi pet refri zero|7892840813444
 2l bodegao chopp pet vinho|7896588700639
 2l bodegao suave tinto vinho|7896588700462
@@ -6097,6 +6097,7 @@
 2l chopp moon pet pink vinho|7896336809997
 2l citronela dog eliminador odores sanol|7896183301378
 2l citrus desinf lysoform|7894650010013
+2l cloro clorolimp|7898344030042
 2l cloro prowater|7898293100018
 2l coca cola pet refri|7894900027013
 2l coca cola pet refri retornavel|7894900027082
@@ -6158,7 +6159,6 @@
 2l pergola suave tinto vinho|7896855901080
 2l pet refri sukita uva|7891149102808
 2l plastico regador sanremo|7896359004898
-2lt cloro clorolimp|7898344030042
 2o 32 45n 9ml des inset l2p50 no raid rf|7894650004029
 2p benjamin nedo reforcado terra|7896619803605
 2p benjamin nedo simples terra|7896619803469
@@ -6199,7 +6199,7 @@
 3 500g caseir mac ovo renata talharim|7896022204143
 3 500g galo mac ninho semola|7896022200695
 3 5kg big catchup cepera fr|7896025802674
-3 5l acai cx hora origem toda|7898181474115
+3 5l acai hora origem toda|7898181474115
 3 600g cereal cereias neston sc|7891000288474
 3 60cap dha epa omega puravida|7898581077039
 3 6kg acai bd original split|7898945186070
@@ -6233,7 +6233,7 @@
 3 brite c microfibra pano scotch|7891040166091
 3 c cab colher inox pto treviso|7896211856153
 3 c cabo cart garfo inox mesa p pto|7896211856160
-3 c casamia limpa pano pct tudo|7896025529168
+3 c casamia limpa pano tudo|7896025529168
 3 c cerdas dentlimp protetor|7908174100232
 3 c churrasco facas jogo simonaggio|7896211871545
 3 c clean dental escova kit klin macia soft|7896025531468
@@ -6488,11 +6488,11 @@
 300g fat prato president queijo|7891097103858
 300g fatiado fertil pepino vale vd|7896272010440
 300g fatiado repolho verde|7896982131190
-300g feijoada menu meu pct perdigao|7891515631161
+300g feijoada menu meu perdigao|7891515631161
 300g feijoada menu meu perdigao pt|7891515639433
 300g feijoada panelinha seara|7894904296323
 300g fertil inteiro pepino vale vd|7896272003961
-300g fgo pct perdigao tirinhas trad|7891515517779
+300g fgo perdigao tirinhas trad|7891515517779
 300g flow fugini goiabada pack|7897517200015
 300g flow glace marrom ole pack|7891032018414
 300g flow goiabada ole pack|7891032018216
@@ -6517,8 +6517,8 @@
 300g glicolico mascara ox pt trat|7908324408720
 300g gluten graos pao s wickbold|7896066301402
 300g gluten pao s tradicional wickbold|7896066301396
-300g goiabada pct predilecta tdm|7896292300347
-300g goiabada pct predilecta tdm zero|7896292300330
+300g goiabada predilecta tdm|7896292300347
+300g goiabada predilecta tdm zero|7896292300330
 300g gourmet pao queijo seara|7894904270071
 300g granola kod light|7896256040807
 300g granola kod maca mel|7896256040470
@@ -6549,7 +6549,7 @@
 300g org quiabo sv|7898939010626
 300g palmito picado pramesa pupunha|7898556015004
 300g passata predilecta rustica sc|7896292334137
-300g pct peixe seara tirinhas|7894904264247
+300g peixe seara tirinhas|7894904264247
 300g polpa pramesa sc tomate|7898920224780
 300ml 401 bolinha pulverizador|7897659604016
 300ml 5909 aspen caneca diam nadir|7891155029809
@@ -6559,11 +6559,11 @@
 300ml 7700 copo cylinder nadir|7891155005032
 300ml 7709 chopp munich nadir taca|7891155003229
 300ml 7732 floripa nadir taca|7891155017424
-300ml agua c gas gf min minalba|7896065880052
 300ml agua c gas lourenco min sao|7896062801203
-300ml agua coco gf integ puri|7898960761016
-300ml agua gas gf min minalba s|7896065880021
+300ml agua c gas min minalba|7896065880052
+300ml agua coco integ puri|7898960761016
 300ml agua gas lourenco min s sao|7896062801227
+300ml agua gas min minalba s|7896065880021
 300ml alc beb ice lemon mista one|7896588700516
 300ml ativa espuma radium sapolio|7891022859911
 300ml ativador cachinhos cachos kids kolene|7908324404494
@@ -6603,8 +6603,8 @@
 300ml calendula granado liq rf sb terapeutico|7896512949899
 300ml calendula granado liq sb terapeutico|7896512911070
 300ml ceramidas cr pentear seda sos|7891037144705
-300ml cha gf leao matte natural|7891098040671
 300ml cha leao limao matte pet|7891098040732
+300ml cha leao matte natural|7891098040671
 300ml classico cond neutrox|7891176117646
 300ml classico cr neutrox pentear|7897664169791
 300ml clor flv higienizador qually|742832514491
@@ -6963,9 +6963,9 @@
 330ml alc cerv itaipava ln pilsen s|7897395000905
 330ml artois cerv gold ln pure stella|7891991304870
 330ml artois cerv ln stella|7891991015462
-330ml black cerv gf gold princess|7897395000769
+330ml black cerv gold princess|7897395000769
 330ml branco hermet oikos pote retang vd|7898673989950
-330ml budweiser cerv gf one way|7891991014762
+330ml budweiser cerv one way|7891991014762
 330ml cero cerv corona ln sunbrew|7891991304184
 330ml cerv corona extra ln|7891149108718
 330ml cerv fish flying ln pilsen|7891991307833
@@ -6979,16 +6979,16 @@
 330ml cerv ln michelob ultra|7891991299619
 330ml cerv ln sol|78934115
 330ml copos fino jogo porto short vidro|7908871910752
-330ml cranberry gf monin xarope|7900314000723
+330ml cranberry monin xarope|7900314000723
 330ml desodorizador lavanda sanol|7896183302337
-330ml framboesa gf monin xarope|7900314000747
-330ml gengibre gf monin xarope|7900314000754
-330ml gf glasco limao monin xarope|7900314000792
-330ml gf maca monin verde xarope|7900314000716
-330ml gf maracuja monin xarope|7900314000761
-330ml gf monin morango xarope|7900314000785
-330ml gf monin tangerina xarope|7900314000730
-330ml gf monin toranja xarope|7900314000778
+330ml framboesa monin xarope|7900314000747
+330ml gengibre monin xarope|7900314000754
+330ml glasco limao monin xarope|7900314000792
+330ml maca monin verde xarope|7900314000716
+330ml maracuja monin xarope|7900314000761
+330ml monin morango xarope|7900314000785
+330ml monin tangerina xarope|7900314000730
+330ml monin toranja xarope|7900314000778
 335g alho hellmanns maionese sqz|7891150096462
 335g amanteig bauducco bisc chocolate|7891962068022
 335g amanteig bauducco bisc chocolate gotas|7891962068046
@@ -7451,7 +7451,7 @@
 370g cenoura estar iogurte leve pao wickbold|7896066336626
 370g creme l p ricota tirolez|7896030521676
 370g creme light ricota tirolez|7896030521683
-370g def linguica paio pct perdigao|7891515892401
+370g def linguica paio perdigao|7891515892401
 370g linguica paio sadia|7893000906204
 370g linguica paio seara|7894904966172
 370ml amino dove reconst sh|7891150102637
@@ -7598,8 +7598,8 @@
 3degraus alum banqueta botafogo laranja|7908155403093
 3em1 500ml acao claread limpador sqz uau|7891242211186
 3flor 3ht c f min p11 spathiphyllum|7890291202527
-3g 48 acid berry chicle gamers gf trident|7622202309106
-3g 48 chicle citrus gamers gf mix trident|7622202281464
+3g 48 acid berry chicle gamers trident|7622202309106
+3g 48 chicle citrus gamers mix trident|7622202281464
 3g 68 cone kat kit nestle sorv|5900130040028
 3g 74 caipira galinha inst mac predilecta|7896292339828
 3g 74 galinha inst mac predilecta|7896292339811
@@ -7712,7 +7712,7 @@
 4 b c dental escova gold oral purific|7500435170352
 4 basic c dental escova kit klin macia soft|7896025531482
 4 black c colgate dental escova slimsoft|7509546657240
-4 boni c classic kit marco pct prendedores|7896025540330
+4 boni c classic kit marco prendedores|7896025540330
 4 boni colors kit marco pentes|7896025500129
 4 c carvao colgate dental escova zigzag|7509546080864
 4 c ct estrela palito regina vela|7891175031530
@@ -7727,7 +7727,7 @@
 40 bege c care cremer curativo|7891800341935
 40 c c carefree diario original perf prot|7891010009618
 40 c care cremer curativo transp|7891800341942
-40 c care cremer desc fralda hiper magic pct xxg|7898133019807
+40 c care cremer desc fralda hiper magic xxg|7898133019807
 40 c carefree dia diario p prot s t|7891010039783
 40 c carefree diario flexi l p p prot s|7891010618773
 40 c diario ind intimus prot troca|7896007552931
@@ -7794,11 +7794,11 @@
 400g angus bassi hamburguer|7899638343923
 400g angus gourmet hamburguer seara|7894904727636
 400g ant blindagem cr trat tresemme|7891150100350
-400g apimentada asa coxinha empanado pct sadia|7891515562854
+400g apimentada asa coxinha empanado sadia|7891515562854
 400g arrabbiata barilla molho tomate vd|8076809513388
 400g arrabiata cecco de molho sugo|8001250219145
-400g asa coxinha empanado pct seara trad|7894904285709
 400g asa coxinha empanado sadia|7891515534110
+400g asa coxinha empanado seara trad|7894904285709
 400g aurora inst integ leite po sc|7891164027681
 400g aveia finos flocos jasmine|7896283000058
 400g aveia flocos jasmine|7896283000065
@@ -7877,7 +7877,7 @@
 400g caja polpa sempre viva|7897032400044
 400g caju polpa sempre viva|7897032400327
 400g calabresa defum linguica sadia|7891515620981
-400g calabresa fina gabriel linguica pct sao|7898903372163
+400g calabresa fina gabriel linguica sao|7898903372163
 400g calabresa linguica perdigao|7891515977511
 400g calabresa linguica seara|7894904009862
 400g calabresa pizza rezende|7894904255818
@@ -7935,7 +7935,7 @@
 400g confeitarte dori granulado tijolinho|7896058502022
 400g cong cubos fgo o p peito s s sadia|7891515521394
 400g cong fgo o p peito s s sadia tiras|7891515521400
-400g cong file pct sadia tilapia|7891515587772
+400g cong file sadia tilapia|7891515587772
 400g cong frutas pratico vermelhas|7892011003001
 400g cong morango pratico|7892013003009
 400g coquetel de forno minas pao queijo|7896074601068
@@ -8231,7 +8231,7 @@
 410g godam light pt requeijao|7898227280120
 410g godam pt requeijao trad|7898227280496
 414g bisc delicita vitarella|7896213005771
-417 6g kat kit mini nestle pct|7891000443071
+417 6g kat kit mini nestle|7891000443071
 41g avela bar barra coco power prot protein|7899941203457
 41g bala c caramelo fruit leit tella|7895144025117
 41g bala c creme fruit morango tella|7895144028019
@@ -8685,16 +8685,16 @@
 4pcs bambu copos jogo mozcada porta|7908192501295
 4x500ml limpador multiuso pack ype|7896098906880
 4x60 clean pack premium toalha tok umed und|7898738160256
-4x80g acai cremoso cx frooty tubes|7896594974420
-5 50 6 amarelo balao c liso pct regina|7891175128780
-5 50 6 azul balao c claro liso pct regina|7891175257220
-5 50 6 azul balao c liso pct regina|7891175128797
-5 50 6 balao branco c liso pct regina|7891175128803
-5 50 6 balao c limao liso pct regina verde|7891175257237
-5 50 6 balao c liso pct preto regina|7891175128810
-5 50 6 balao c liso pct regina rosa|7891175128827
-5 50 6 balao c liso pct regina sortido|7891175128834
-5 50 6 balao c liso pct regina vermelho|7891175128858
+4x80g acai cremoso frooty tubes|7896594974420
+5 50 6 amarelo balao c liso regina|7891175128780
+5 50 6 azul balao c claro liso regina|7891175257220
+5 50 6 azul balao c liso regina|7891175128797
+5 50 6 balao branco c liso regina|7891175128803
+5 50 6 balao c limao liso regina verde|7891175257237
+5 50 6 balao c liso preto regina|7891175128810
+5 50 6 balao c liso regina rosa|7891175128827
+5 50 6 balao c liso regina sortido|7891175128834
+5 50 6 balao c liso regina vermelho|7891175128858
 5 500g espaguet mac n semola todeschini|7896022205775
 5 500g furadinho galo mac semola|7896022200794
 5 500ml ativo cloro limpador sqz uau|7891242211551
@@ -8713,7 +8713,7 @@
 5 bucha c c gancho n6 nedo|7896619800901
 5 bucha c c gancho n8 nedo|7896619800918
 5 bucha c c n6 nedo parafusos|7896619812157
-5 c casamia freg pano pct x|7896025529113
+5 c casamia freg pano x|7896025529113
 5 c color dental escova jadefrog popmax|7897217403860
 5 c colors dental escova kit klin macia|7896025538382
 5 c esfrebom multiuso pano verde|7896001049079
@@ -8791,8 +8791,8 @@
 500g ad leite ninho po sc semidesn|7891000399026
 500g aerada margarina qualy|7893000084360
 500g airfryer batata crinkle mccain|7896105801276
-500g aji grosso pct sal|7891132080038
 500g aji grosso pt sal|7891132161249
+500g aji grosso sal|7891132080038
 500g aji parrilla pt sal sal|7891132082988
 500g ajinomoto realcador sabor|7891132014019
 500g aka misso sakura|7896007857203
@@ -8802,8 +8802,8 @@
 500g alfabeto amalia c mac ovos st|7896021303106
 500g alho angralho pt|7891430290047
 500g alho aurora e ervas linguica lombo premium|7891164004736
-500g alho bom gosto grosso pct sal|7898061680568
-500g alho descascado pct|7897570158940
+500g alho bom gosto grosso sal|7898061680568
+500g alho descascado|7897570158940
 500g alho grosso marca sabor sal temp|7896269300349
 500g almondega bov cong friboi|7896031216298
 500g almondega montana perdigao|7891515641559
@@ -8848,7 +8848,7 @@
 500g amendoim du rio|7898915487152
 500g amendoim granfino|7896016501869
 500g amendoim helena original pasta st zr|7896336016722
-500g amendoim pct yoki|7891095011605
+500g amendoim yoki|7891095011605
 500g amendopower c cacau dacolonia lac pt z|7896181710387
 500g amendopower crunchy dacolonia lac pt z|7896181711162
 500g amendopower dacolonia lac pt z|7896181710202
@@ -8876,7 +8876,7 @@
 500g artesano integral pao plusvita|7896002303477
 500g assolan neutro pastoso sabao|7896055501103
 500g atilatte coco integ iog liq|7897277702323
-500g atilatte cr fresco gf leite|7897277700510
+500g atilatte cr fresco leite|7897277700510
 500g atilatte integ iog liq maracuja|7897277702309
 500g ativador line salon sos umidificador|7898524344372
 500g audlimp caustica soda|7898344031049
@@ -8934,7 +8934,7 @@
 500g barilla integrale mac penne rigate|8076809529433
 500g barilla integrale mac spaghett|8076809529419
 500g barilla mac renaissance risoni|8076800315264
-500g baroa batata pct|7898247380053
+500g baroa batata|7898247380053
 500g barra coco minuano sabao|7897664120105
 500g barra coco pastoso sabao|7897510300101
 500g barra coco po sabao sc|7897510300194
@@ -8991,12 +8991,12 @@
 500g bom chimichur gosto grosso sal|7898061681930
 500g bom chimichurri gosto parrilla pt sal|7898061682173
 500g bom colorifico gosto|7898061680636
-500g bom completo gosto grosso pct sal|7898061680230
-500g bom ervas finas gosto grosso pct sal|7898061680766
+500g bom completo gosto grosso sal|7898061680230
+500g bom ervas finas gosto grosso sal|7898061680766
 500g bom ervas finas gosto parrilla pt sal|7898061682180
-500g bom especial gosto grosso pct sal|7898061680575
+500g bom especial gosto grosso sal|7898061680575
 500g bom gosto parrilla pimenta pt sal|7898061682159
-500g bom gosto pct tapioca|7898061682524
+500g bom gosto tapioca|7898061682524
 500g bomba line mascara salon sos|7898623951082
 500g bond cr kolene nutri trat|7908324409765
 500g borboleta c mac ovos piraque|7896024733443
@@ -9056,7 +9056,7 @@
 500g calabresa empadao perdigao|7891515647360
 500g calabresa grosso marca pim sabor sal temp|7896269300332
 500g calopsita racao supramix|7898556060356
-500g campo cr fresco gf leite verde|7898205920222
+500g campo cr fresco leite verde|7898205920222
 500g campo iog morango verde|7898205924787
 500g canarios racao supramix|7898556060394
 500g canjica milho vapza|7897122600521
@@ -9067,12 +9067,12 @@
 500g carioca cozido feijao org vapor vapza|7897122600071
 500g carioca feijao korin org|7893753602842
 500g carioquinha chinezinho feijao|7896046600747
-500g carne cong friboi moida pct|7899567209536
+500g carne cong friboi moida|7899567209536
 500g casa crem damasco iog lac ovelha zr|7898311851595
 500g casa crem iog lac mirtilo ovelha zr|7898311851625
 500g casa crem iog lac morango ovelha zr|7898311851649
 500g casa crem iog lac natural ovelha zr|7898311851571
-500g casa cx panettone|7898934472016
+500g casa panettone|7898934472016
 500g casa panettone saco|7898921176415
 500g caseira hemmer maionese pt|7891031412176
 500g cast frut graos nutrella pao supreme|7896002300377
@@ -9092,7 +9092,7 @@
 500g chinezinho feijao mulatinho|7896046600419
 500g chinezinho feijao vermelho|7896046609085
 500g chocolate dori granulado|7896058505504
-500g chocottone cx dacasa|7898934472023
+500g chocottone dacasa|7898934472023
 500g chocottone dacasa saco|7898921176422
 500g cisne light refinado sal|7896035210087
 500g cisne saleiro|7896035271538
@@ -9106,7 +9106,7 @@
 500g concha galo mac semola|7896022200312
 500g cong frango iogurte sadia torta|7893000012547
 500g cong lombo salmao seara|7894904254965
-500g coracao fgo nabras pct perd|7891515592820
+500g coracao fgo nabras perd|7891515592820
 500g couscous divella marroquino|8005121218206
 500g couscous la pastina|7896196061467
 500g cozida feijoada vapza|7897122600576
@@ -9217,9 +9217,9 @@
 500g gluten mac pena renata s|7896022207557
 500g gnocchi la massa molisana|8004690203002
 500g goiabada ole pt|7891032018148
-500g goiabada pct predilecta zero|7896292350052
 500g goiabada pratica predilecta pt|7896292300057
 500g goiabada predilecta pt|7896292315952
+500g goiabada predilecta zero|7896292350052
 500g gordura primor vegetal|7894904271191
 500g granfino granulada tapioca|7896016501753
 500g granfino kibe trigo|7896016501098
@@ -9229,13 +9229,13 @@
 500g hellmanns light maionese pt|7894000050720
 500g hellmanns limao maionese pt|7894000050539
 500g hellmanns maionese pt trad|7894000050034
-500g inst mac nissin pct yakissoba|7891079011515
+500g inst mac nissin yakissoba|7891079011515
 500g integ life marinho natural sal|7896256081589
 500g integrale mac penne renata|7896022203634
 500g iog lacfree morango|7898205923650
 500g istambul lt pasta tahine|7896028700090
 500g jasmine proteina soja|7896283003059
-500g kibe montana pct perdigao|7891515640514
+500g kibe montana perdigao|7891515640514
 500g kibe sadia|7893000122116
 500g kibe seara|7894904575374
 500g la mac molisana no20 penne rigate|8004690052044
@@ -9244,7 +9244,7 @@
 500g legumes mix org rdu sopao|7898537390045
 500g leite panco pao|7891203010100
 500g lentilha tp2 yoki|7891095910939
-500g linguica pct pernil queijo seara|7894904612444
+500g linguica pernil queijo seara|7894904612444
 500g mac n padre semola todeschini|7896022207359
 500g mac parafuso semola todeschini|7896022206017
 500g mac pena semola todeschini|7896022206031
@@ -9279,11 +9279,11 @@
 500ml abacaxi maguary suco|7896000557056
 500ml abre esport facil garrafa sanremo|7896359042975
 500ml abrilhantador sanol vet|7896183302122
-500ml acai banana cp sloop|7898279711023
-500ml acai cp morango sloop|7898279711030
-500ml acai cp natural sloop|7898279710712
+500ml acai banana sloop|7898279711023
 500ml acai cremoso frooty original super|7896594974499
 500ml acai ginseng guaracamp pet refresco zero|7898663420142
+500ml acai morango sloop|7898279711030
+500ml acai natural sloop|7898279710712
 500ml acao detefon inset liq total|7891035651700
 500ml acerola conc imbiara suco|7896859100717
 500ml aconchego amac ype|7896098900406
@@ -9307,7 +9307,7 @@
 500ml alcool c limpador max multiuso urca|7896056405738
 500ml alcool c limpador multiuso ype|7896098900178
 500ml alfazema amac conc downy|7500435252195
-500ml alma cerv gf hocus pocus ter|7898961748429
+500ml alma cerv hocus pocus ter|7898961748429
 500ml aluminio brilha lipex|7896671000806
 500ml aluminio limpador mix|7896506000018
 500ml alvejante liq max ref vanish|7891035041006
@@ -9385,7 +9385,7 @@
 500ml ativador line reconstrucao salon sos|7898524345300
 500ml ativo cloro gtl limpador uau|7891242211384
 500ml ativo cloro limo limpa ype|7896098909935
-500ml aura cerv gf hocus pocus ter|7898961748894
+500ml aura cerv hocus pocus ter|7898961748894
 500ml aurora casa limpador oriente perf selecoes|7896040710244
 500ml aurora integ suco tp uva|7891141039478
 500ml aurora integ suco uva vd|7891141007477
@@ -9395,7 +9395,7 @@
 500ml aveia barista baunilh bebida nude tp|7898968764316
 500ml aveia hidramais hidratante|7896369126016
 500ml azeite badenes ext finca virg|8436006960765
-500ml azeite beira da gf misto oleo soja|7898965505585
+500ml azeite beira da misto oleo soja|7898965505585
 500ml azeite berio ext filippo virg|8002210129238
 500ml azeite borges ext vd virg|8410179100036
 500ml azeite casalobos ext vd virg|8436544135014
@@ -9428,7 +9428,7 @@
 500ml bebe lava liq ola roupas|7891024128510
 500ml beira composto da oleo oliva soja vd|7898969350129
 500ml bela casa flore limpador perfume|7896040704632
-500ml belgin cerv gf hocus pocus|7898961748016
+500ml belgin cerv hocus pocus|7898961748016
 500ml bem passe pulverizador|7891035032004
 500ml berry blue gatorade pet|7892840822019
 500ml berry goji hidramais hidratante|7896369161390
@@ -9479,10 +9479,10 @@
 500ml cena conic inglesa oxford tigela|7891361221837
 500ml cera liq rapida rodabrill|7898275014371
 500ml cerejeira flor hidramais liq sb|7896369163509
-500ml cerv dunkel gf therezopolis|7896371000199
-500ml cerv gf hocus orange pocus sunshine|7898961748214
-500ml cerv gf ipa therezopolis|7896371000212
-500ml cerv gf therezopolis weiss|7896371000205
+500ml cerv dunkel therezopolis|7896371000199
+500ml cerv hocus orange pocus sunshine|7898961748214
+500ml cerv ipa therezopolis|7896371000212
+500ml cerv therezopolis weiss|7896371000205
 500ml chantilly finale fleisch gran|7898331013195
 500ml cif coz deseng limpador sqz|7891150071643
 500ml cif derrete desengord gord gt|7891150090743
@@ -9526,15 +9526,15 @@
 500ml coco leite sococo vd|7896004400082
 500ml colageno hidramais hidratante|7896369126115
 500ml composto lt maria oleo trad|7896036092934
-500ml conc gf goiaba imbiara suco|7896859100649
-500ml conc gf imbiara manga suco|7896859100663
+500ml conc goiaba imbiara suco|7896859100649
+500ml conc imbiara manga suco|7896859100663
 500ml conc imbiara maracuja suco|7896859100601
 500ml conc imbiara suco uva|7896859100700
 500ml conc lav lava omo perf roupas|7891150061415
 500ml cond dog neutro sanol|7896183305086
 500ml cond dog revitalizante sanol|7896183301132
 500ml cond keraform l leve solto|7898658620915
-500ml coqueiro fino gabriela gf licor|7898365530361
+500ml coqueiro fino gabriela licor|7898365530361
 500ml coqueiro fino licor milho verde|7898365530606
 500ml coz des laranja limpador pulv veja|7891035216107
 500ml coz desengord limao sqz uau|7891242630512
@@ -9612,7 +9612,7 @@
 500ml flores limpador perfumes uau vermelha|7891242457058
 500ml flowe green int limpador sanol|7896183301057
 500ml fruta hidramais hidratante vermelhas|7896369126719
-500ml frutas gf hydro moving protein vermelha zr|7896050201886
+500ml frutas hydro moving protein vermelha zr|7896050201886
 500ml frutas isotonico pet powerade tropical|7894900508024
 500ml fus laranja limp m power sqz uso veja|7891035990557
 500ml fus limao limp limp pesada pow veja|7891035002540
@@ -9626,11 +9626,6 @@
 500ml gatorade pet tangerina|7892840808044
 500ml gatorade pet uva|7892840808051
 500ml gatos sanol sh vet|7896183305048
-500ml gf hydro limao melancia moving protein zr|7896050202166
-500ml gf hydro limao moving protein zr|7896050201749
-500ml gf hydro moving protein tangerina zr|7896050201756
-500ml gf hydro moving protein uva zr|7896050201763
-500ml gf la maca pastina vinagre|7896196068978
 500ml ginseng guaracamp guarana pet refresco zero|7898663420128
 500ml ginseng guaraviton pet refresco|7898923217017
 500ml goiaba maguary suco|7896000559265
@@ -9644,6 +9639,10 @@
 500ml hidramais lavanda liq sb|7896369163493
 500ml hidramais liq morango sb|7896369126733
 500ml horse whisky white|5000265101042
+500ml hydro limao melancia moving protein zr|7896050202166
+500ml hydro limao moving protein zr|7896050201749
+500ml hydro moving protein tangerina zr|7896050201756
+500ml hydro moving protein uva zr|7896050201763
 500ml int limpador petala rose sanol|7896183305833
 500ml int pergola suco tinto uva|7896855901783
 500ml isotonico laranja pet powerade|7894900503029
@@ -9661,6 +9660,7 @@
 500ml king lavanda oleo peroba|7896050502280
 500ml king oleo peroba tradicional|7896050500040
 500ml king vaselina|7896050505212
+500ml la maca pastina vinagre|7896196068978
 500ml lava liq macia roupas vida|7896040701389
 500ml lava liq ola original roupas|7891024128503
 500ml lavanda limpador multiuso sqz uau|7891242211506
@@ -9695,10 +9695,10 @@
 50fls a dia dia kleenex lenco papel|7891172161162
 50g 8x8 c cabeca nedo prego|7896619812003
 50g acafrao da quero sc temp terra|7898635644958
-50g acop bloco cx hippo lavanda sanit|7896013404965
-50g acop bloco cx hippo marine sanit|7896013404972
-50g acoplada azul cx fresh harpic tablete|7891035146008
-50g acoplada cx harpic pinho tablete verde|7891035142420
+50g acop bloco hippo lavanda sanit|7896013404965
+50g acop bloco hippo marine sanit|7896013404972
+50g acoplada azul fresh harpic tablete|7891035146008
+50g acoplada harpic pinho tablete verde|7891035142420
 50g acoplada lipex pedra sanit|7896671000233
 50g alecrim flor proteico sa snack zaytas|7898929160454
 50g algodao apolo|7896224410120
@@ -9830,7 +9830,7 @@
 50x20g helena pacoquita quad st|7896336006631
 50x30 conf descart grande mp p saco|7898607040092
 50x70 impermeavel matelado porta sort travesseiro|7898334427531
-51 740ml alc bebida c gf limao mel|7896002111416
+51 740ml alc bebida c limao mel|7896002111416
 51 965ml aguardente ouro pirassununga|7896002110921
 51 965ml cachaca pirassununga|7896002100014
 510g ameixa batavo iog pense zero|7891097107726
@@ -9868,7 +9868,7 @@
 510ml bambu pantene pro sh v|7500435260367
 510ml bond cond mol pantene pro repair science v|7500435260282
 5182 amassador batata p vison|7898907775182
-52 c care cremer desc fralda hiper magic pct xg|7898064036454
+52 c care cremer desc fralda hiper magic xg|7898064036454
 5205 forma misto n2 p vison|7898907775205
 520g brioche hamb pao plusvita|7896002304191
 520g molho pen quero ref tomate tp|7896102502657
@@ -9999,7 +9999,7 @@
 58g classic clinical creme des rexona woman|75076818
 58g de flor marca moedor sabor sal|7896269301070
 58x38cm sortido tapete top|7908871905031
-591ml agua gas gf min s smart water|7894900524000
+591ml agua gas min s smart water|7894900524000
 59g cond leite moca nestle picole|7899975800028
 5cm 5cmx4 bca cremer fita microp|7891800662139
 5cm 7 ercaplast funil|7899809001768
@@ -10061,8 +10061,8 @@
 5kg cubos em gelo is loroza|7898950137388
 5kg cubos em gelo piragelo sc|7898341620017
 5kg gelo polar|7935731897526
-5l acai cx hora origem toda|7898181474122
 5l acai dia original split todo|7896594974031
+5l acai hora origem toda|7898181474122
 5l aconchego amac ype|7896098905401
 5l agua crystal gas min s|7894900530056
 5l agua gas min minalba s|7896065810592
@@ -10132,7 +10132,7 @@
 6 bdj branco c keroovos ovos|7897967905003
 6 boni c colors elastico kit marco|7896025540248
 6 boni c kit marco shine tac tic|7896025540200
-6 boni c lixa marco p pct unhas|7896025500402
+6 boni c lixa marco p unhas|7896025500402
 6 c casa fiat fosforo lux|7896007942213
 6 c dental escova interdental klin pack|7896025538559
 6 c eferv jogou limpou marine pato tablete|7894650015803
@@ -10143,7 +10143,7 @@
 60 baby c desc fralda g pampers shark superseq|7500435250207
 60 bio cap puravida suplemento trimag|7898581077015
 60 c c carefree diario ext long perf prot|7891010257644
-60 c care cremer desc fralda g hiper magic pct|7898064036447
+60 c care cremer desc fralda g hiper magic|7898064036447
 60 c confortsec desc fralda g pampers|7500435106672
 60 dias feltrin repolho semente|7896061731198
 600g abobora bdj org paulista|7892857004750
@@ -10200,7 +10200,7 @@
 600g cast nutrella pao para quino supreme|7896002302845
 600g cereais mucilon multi nestle sc|7891000086131
 600g chimichurri churrasco linguica sadia suina|7891515659325
-600g chimichurri linguica pct seara|7894904605613
+600g chimichurri linguica seara|7894904605613
 600g comum emb jfc pepino|7898267256048
 600g crocantes flocos ovomaltine|7898409951572
 600g dacolonia moca pe pt|7896181711858
@@ -10220,16 +10220,16 @@
 600g lasanha presunto queijo rezende|7894904678761
 600g lasanha presunto queijo seara|7894904072439
 600g linguica nbrasa perdigao queijo|7891515485139
-600g linguica pct seara suina termo|7894904605088
-600g linguica pct seara toscana|7894904605071
 600g linguica pernil seara|7894904605101
+600g linguica seara suina termo|7894904605088
+600g linguica seara toscana|7894904605071
 600g lt marmelada ole|7891032018353
 600g mandioca|7896982131565
 600g sadia yakisoba|7893000902633
 600ml a coca cola pet refri s|7894900701609
 600ml abacate cond kit regefort ricino sh|7898658624630
-600ml ale baden cerv gf gold|7898230710201
-600ml american baden cerv gf ipa|7898230715558
+600ml ale baden cerv gold|7898230710201
+600ml american baden cerv ipa|7898230715558
 600ml amino cond dove reconst|7891150102583
 600ml antarctica guarana pet refri|7891991002646
 600ml antarctica guarana refri zer|7891991002684
@@ -10237,8 +10237,8 @@
 600ml azuma kirin sake seco|7896299101077
 600ml b badra branco coquetel e|7896731303663
 600ml babado babosa cond kit regefort sh|7898658624647
-600ml baden cerv cristal gf pilsen|7898230710102
-600ml baden cerv gf witbier|7898230715213
+600ml baden cerv cristal pilsen|7898230710102
+600ml baden cerv witbier|7898230715213
 600ml bambu cr pantene trat|7500435154291
 600ml barone degustacao nadir taca|7891155042594
 600ml bodegao chopp pet vinho|7896588700608
@@ -10251,8 +10251,8 @@
 600ml cachinhos cond kit meus novex sh vitay|7896013562306
 600ml carmesim fanta refri xbox|7894900097009
 600ml ceramidas cond naturals palmolive|7509546699912
-600ml cerv gf malte puro spaten|7891991297547
 600ml cerv heineken one way|78905498
+600ml cerv malte puro spaten|7891991297547
 600ml chopp moon pet pink vinho|7896336809942
 600ml coca cola pet refri|7894900011609
 600ml coco cond kit oleo regefort sh|7898658624623
@@ -10451,7 +10451,7 @@
 630 cristal ercaplast farinheiro|7898264716309
 63g bisc chocolate chocowafer piraque|7896024760852
 64g carnes marca sabor temp vd|7896269301360
-650g banha gosto na pct tira torresmo|7898970995029
+650g banha gosto na tira torresmo|7898970995029
 650g creme ferrero nutella|7898024396529
 650g milho pipoca premium sup yoki|7891095022625
 650ml acai frooty pt zero|7896594972006
@@ -10515,7 +10515,7 @@
 672g frango hamburguer seara|7894904005741
 672g hamburguer misto rezende|7894904500253
 67g azeite cup inst legumes mac nissin noodles|7891079013090
-68 c care cremer desc fralda m magic pct|7898133019579
+68 c care cremer desc fralda m magic|7898133019579
 680g c don manjericao passata ravello rustica|602883421400
 680g classica don passata ravello|602883421394
 680g di la passata pastina pomodoro|7896196059044
@@ -10580,7 +10580,7 @@
 700g amarela hemmer mostarda sqz|7891031405055
 700g amendoas bebida fresca veg vida|7898958161460
 700g apim linguica nbrasa perdigao|7891515644451
-700g asa coxinha empanado pct sadia|7891515546212
+700g asa coxinha empanado sadia|7891515546212
 700g aurora churrasc linguica suina|7891164004637
 700g aurora frango linguica|7891164018764
 700g aurora linguica pernil|7891164004835
@@ -10592,9 +10592,9 @@
 700g choc kids l p sc sustagen|7898941912390
 700g chuchu emb jfc|7898267255416
 700g churrasco linguica nbrasa perdigao|7891515645311
-700g cong fgo figado lar pct|7896419729211
+700g cong fgo figado lar|7896419729211
 700g fgo linguica nbrasa perdigao|7891515644475
-700g fgo nuggets pct sadia trad|7891515486846
+700g fgo nuggets sadia trad|7891515486846
 700g frango linguica sadia|7891515644895
 700g frescal linguica mista perdigao|7891515594206
 700g granola kod tradicional|7896256080971
@@ -10612,7 +10612,7 @@
 700ml acucareiro farinheiro oval|7899809001928
 700ml amac comfort conc cuidado puro sc|7891150106253
 700ml amac comfort conc frescor intenso sc|7891150106239
-700ml amaro aperitivo averna gf|8000400203782
+700ml amaro aperitivo averna|8000400203782
 700ml amburana cabare cachaca|7898939469639
 700ml ang cointreau france licor or|7035542004202
 700ml apple bacardi big rum|7610113026878
@@ -10628,7 +10628,7 @@
 700ml belvedere vodka|5901867818898
 700ml berrycurrant gin royale tanqueray|5000291026548
 700ml black daniel jack s whisky|5099873090473
-700ml blue curacau gf monin xarope|7900314000082
+700ml blue curacau monin xarope|7900314000082
 700ml bossa gin nova tanqueray|5000291027729
 700ml branco bule cuidar sanremo term|7896359028573
 700ml cachaca de galo rabo sagatiba|7896010006414
@@ -10636,24 +10636,24 @@
 700ml cachaca salinas tradicional|7897877000065
 700ml cloro gel original squeeze vim|7891150057517
 700ml cr liso pentear perfeito seda|7891150070332
-700ml cranberry gf monin xarope|7900314000044
+700ml cranberry monin xarope|7900314000044
 700ml daniel honey jack licor s whisky|5099873001370
 700ml fino frangelico licor|8004160660304
-700ml framboesa gf monin xarope|7900314000136
-700ml gengibre gf monin xarope|7900314000174
-700ml gf harmony hibiki japanese whisky|4901777315655
-700ml gf kiwi monin xarope|7900314000112
-700ml gf limao monin siciliano xarope|7900314000013
-700ml gf maca monin verde xarope|7900314000051
-700ml gf maracuja monin xarope|7900314000129
-700ml gf melancia monin xarope|7900314000167
-700ml gf monin morango xarope|7900314000075
-700ml gf monin tangerina xarope|7900314000143
-700ml gf monin toranja xarope|7900314000020
+700ml framboesa monin xarope|7900314000136
+700ml gengibre monin xarope|7900314000174
 700ml gin gordons pink|5000289929424
 700ml gin larios original|8411144101010
 700ml gin sevilla tanqueray|5000291023462
+700ml harmony hibiki japanese whisky|4901777315655
+700ml kiwi monin xarope|7900314000112
 700ml licor limoncello massa villa|8033413430036
+700ml limao monin siciliano xarope|7900314000013
+700ml maca monin verde xarope|7900314000051
+700ml maracuja monin xarope|7900314000129
+700ml melancia monin xarope|7900314000167
+700ml monin morango xarope|7900314000075
+700ml monin tangerina xarope|7900314000143
+700ml monin toranja xarope|7900314000020
 705g crocante helena moleque pe sta|7896336006853
 70cm branca duoplast mesa plastica|7898969973212
 70cm min p17 palmeira raphis|7890291400145
@@ -10830,16 +10830,16 @@
 750ml 9 bco blanc gato lives negro sauvig vinho|7804300139247
 750ml 9 cab gato lives negro rsv sauvi tto vinho|7804300139230
 750ml absolut citron vodka|7312040090754
-750ml absolut gf vanilla vodka|7312040350117
+750ml absolut vanilla vodka|7312040350117
 750ml absolut vodka|7312040017010
 750ml acao clar limpador pisos uau|7891242001114
 750ml adega bco moncao verde vinho|5601531118124
 750ml agnus cabernet carraro lidio sauvi tto vinho|7898413360032
-750ml agua c g gf min pellegrino san|8002270000188
+750ml agua c g min pellegrino san|8002270000188
 750ml agua c gas min perrier|3179730011147
 750ml alamos malbec tto vinho|7794450008084
-750ml alc coquetel doce el gf leite perro|7896588700806
-750ml alc coquetel el gf morango perro|7896588700813
+750ml alc coquetel doce el leite perro|7896588700806
+750ml alc coquetel el morango perro|7896588700813
 750ml alcool c castelo vinagre|7896048200051
 750ml alcool castelo color vinagre|7896048284778
 750ml alcool colorido peixe vinagre|7896089322040
@@ -11268,7 +11268,7 @@
 750ml elegido montes se tannat toscanini tto vinho|7730910250112
 750ml encostas penalva sec tt vinho|5606469000053
 750ml encostas peso sec tto vinho|5601176200758
-750ml espolon gf reposado tequila|721059707510
+750ml espolon reposado tequila|721059707510
 750ml espumante freixenet glera prosecco|8410036806422
 750ml espumante freixenet glera rose|8410036806934
 750ml espumante moscatel terranova|7896756800178
@@ -11493,11 +11493,11 @@
 800g ana doce leite lt tradicional vovo|7898903024659
 800g antibac po sabao tixan ype|7896098902790
 800g aptamil ar leite lt po|7891025112662
-800g asa aurora chili meio pct premium sweet|7891164018504
-800g asa aurora coxinha especiari manj pct premium|7891164018498
+800g asa aurora chili meio premium sweet|7891164018504
+800g asa aurora coxinha especiari manj premium|7891164018498
 800g asa buffalo coxinha seara wing|7894904256563
-800g asa coxinha m mostarda nabrasa pct perdig|7891515486372
-800g assa coxa facil fgo pct seara|7894904727476
+800g asa coxinha m mostarda nabrasa perdig|7891515486372
+800g assa coxa facil fgo seara|7894904727476
 800g assa facil fg file peito seara|7894904727490
 800g assa facil seara sobrecoxa|7894904727483
 800g astra po sabao sc|7897510301276
@@ -11514,7 +11514,7 @@
 800g bifes cg lombo o s sadia suino|7891515558628
 800g bifes copa fat lombo sadia|7891515558611
 800g bifes file mignon sadia suino|7891515558635
-800g bisteca cong pct sadia suina|7891515588243
+800g bisteca cong sadia suina|7891515588243
 800g brilhante cuidado extraor po sabao|7891150091511
 800g brilhante limpeza po sabao total|7891150086524
 800g c castanha granola mae terra|7891150075443
@@ -11531,14 +11531,14 @@
 800g coquet geraldo pao queijo sao|7896074607015
 800g corpus desn iog lact morango zero|7891025124177
 800g coxa erva file gourmet limao o s scoxa seara|7894904278305
-800g coxa facil fgo pct sadia|7893000081581
+800g coxa facil fgo sadia|7893000081581
 800g da expressao mel natureza silvestre vd|7898968023123
 800g danone iog kids liq morango|7891025124504
 800g facil fgo sadia sobrecoxa|7893000081598
 800g farofa pronta trad yoki|7891095911394
 800g fgo file iqf peito perdigao|7891515430115
 800g fgo filezinho iqf perdigao sassami|7891515430122
-800g fgo pct perdigao sobrecoxa|7891515429454
+800g fgo perdigao sobrecoxa|7891515429454
 800g geraldo pao queijo sao trad|7896074606940
 800g green po sabao tixan ype|7896098902806
 800g invicto lavanda po sabao|7898031174035
@@ -11548,7 +11548,7 @@
 800g iog lact liq morango vigor zero|7896625213535
 800g maciez po sabao sc tixan ype|7896098909812
 800g maciez po sabao tixan ype|7896098909751
-800g mostard nabrasa pct perdig shoyu sobrecoxa|7891515549398
+800g mostard nabrasa perdig shoyu sobrecoxa|7891515549398
 800g pao queijo tino|618341689275
 800g po primavera sabao sc tixan ype|7896098909805
 800g po primavera sabao tixan ype|7896098909744
@@ -11801,15 +11801,15 @@
 84g bag bala halls morango|7622210956118
 84g bauducco bisc caramelizado speculoos|7891962076317
 84g bisc cebola creme glut life natural s veg|7896256042870
-850g ameixa frimesa gf iog zero|7896275980061
+850g ameixa frimesa iog zero|7896275980061
 850g ameixa iog liq molico zero|7898755200386
 850g arroz aveia lt mucilon nestle|7891000471036
-850g ban gf iog maca mam neston|7891000260623
+850g ban iog maca mam neston|7891000260623
 850g banana iog liq maca ninho|7891000261002
 850g chambinho iog liq morango|7898755200393
 850g crocante mindy moleque pe pt|7898646331144
 850g elefante extrato lt tomate|7896036096673
-850g frimesa gf iog morango zero|7896275980078
+850g frimesa iog morango zero|7896275980078
 850g iog light molico morango|7891000305775
 850g iog mix morango yuc|7896112320289
 850g iog mix pessego yuc|7896112320234
@@ -12048,7 +12048,7 @@
 900g ad pedigree peq raca racao|7896029082447
 900g ad peixe racao whiskas|7896029092347
 900g almondegas bovina pouch sadia|7891515575533
-900g ameixa gf iog liq milk mix|7897951614867
+900g ameixa iog liq milk mix|7897951614867
 900g anil azul barra razzo sabao|7896023408366
 900g ao essencial leite nut pedigree racao|7896029081112
 900g auroggets aurora crocante|7891164110628
@@ -12059,7 +12059,7 @@
 900g barra coco ruth sabao|7896056407039
 900g barra neutro razzo sabao|7896023408373
 900g batata palha ruback|7898731640380
-900g baunilha gf iog liq milk mix|7897951614898
+900g baunilha iog liq milk mix|7897951614898
 900g bebida coco comevap lactea mix vale|7896112310563
 900g bebida comevap frut lactea mix vale vermelhas|7896112310839
 900g bebida comevap frutas lactea mix vale|7896112310501
@@ -12082,11 +12082,11 @@
 900g cr cresciment mega pentear seda|7891150197800
 900g cr frutilly pentear seda|7891150106727
 900g empanado fgo hamburguer sadia|7891515527617
-900g ferm gf leite serramar|7897951670719
+900g ferm leite serramar|7897951670719
 900g filhotes frango leite racao whiskas|7896029092224
 900g filhotes pedigree racao rpm|7896029083482
 900g gelo jl sabores|609963542093
-900g gf iog liq milk mix morango|7897951614904
+900g iog liq milk mix morango|7897951614904
 900g manchas multi po2 tira uso vanish|7891035040900
 900ml ab campo cap cha largo lim verd|7896931615238
 900ml abc oleo soja|7898247780006
@@ -12143,8 +12143,7 @@
 900ml dry gin intencion london|7898080663771
 900ml e liq protex rf sb vitamina|7509546666792
 900ml e manga misto natural one ref suco tudo|7898553443862
-900ml eight gf old whisky|7896010006346
-900ml gf intencion vodka|7898080662330
+900ml eight old whisky|7896010006346
 900ml gin intencion melancia|7898080664822
 900ml gin intencion strawberry|7898080663900
 900ml gin krone|7896588700363
@@ -12157,6 +12156,7 @@
 900ml ingles marca molho pet sabor|7896269301407
 900ml integ laranja natural one ref suco|7898553442933
 900ml integ maca natural one ref suco|7898553442940
+900ml intencion vodka|7898080662330
 900ml laranja maca misto natural one ref suco|7899916917037
 900ml laranja pet pomaris suco|7898962571705
 900ml lav lava liq omo perfeita roupas sc|7891150064928
@@ -12524,8 +12524,8 @@ aco batedor cinza inox manual softta tramontina|7891112344549
 aco cabo churrasco inox madei tramontina utensilio|7891112237964
 aco grelha mor no02 reta simples|7896020631088
 aco inox pegador tramontina utility|7891116105917
-acoplada bloco campos cx inspira lavanda odd sanit|7896021625376
-acoplada bloco cx inspira marine odd sanit|7896021625390
+acoplada bloco campos inspira lavanda odd sanit|7896021625376
+acoplada bloco inspira marine odd sanit|7896021625390
 acqua agua bco due lorenzetti parede purificador|7896451876607
 acqua bco c filtro lorenzetti torneira|7896451843012
 acqua bco due lorenzetti me purificador|7896451876614
@@ -12898,7 +12898,7 @@ brnlc colorir days livro para sunny|9788557584846
 brocolis und|7898267250053
 bromelia imperial p27|7890291131667
 bromelia imperial p27 vde verm|7890291453462
-broto de feijao pct|7896293801003
+broto de feijao|7896293801003
 brownie kg mp tegral|7898330510015
 c cabo casa e novica rua vassoura|7896001016415
 c cabo colher madeira silicone|7908192541246
@@ -13310,7 +13310,7 @@ p17 zamioculcas|7896553627145
 p20 strickita thuia|7890291312813
 pago parar pos sem sticker|618231632817
 pago parar pre sem sticker|798190097916
-palermo pct pimentao sweet|7898946244199
+palermo pimentao sweet|7898946244199
 pia rodo rossi|7896258902455
 pia rossi vassoura|7896258900901
 pilao santana temp|7896355706437

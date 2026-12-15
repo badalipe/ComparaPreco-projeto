@@ -2086,10 +2086,24 @@ class MainActivity : AppCompatActivity() {
      *  na do mercado (ex.: "lasanha sadia cx 600g 4 queijos" contém
      *  "600g 4 lasanha queijos sadia") — só aceita o maior encaixe
      *  único, para não pegar o sabor/tamanho errado. */
-    private fun eanDoCatalogo(codigoB: String?, vararg normas: String?): String? {
+    /** v2.39: normaliza unidade/embalagem p/ casar com o catálogo:
+     *  "600gr"->"600g", "1lt"->"1l", e some cx/cp/gf/pct (embalagem
+     *  que um mercado escreve e o outro não). */
+    private fun normCatalogo(norma: String): String =
+        norma.split(" ").mapNotNull { t ->
+            when {
+                t in setOf("cx", "cp", "gf", "pct", "un", "unid") -> null
+                t.endsWith("gr") && t.dropLast(2).all { it.isDigit() } -> t.dropLast(1)
+                t.endsWith("lt") && t.dropLast(2).all { it.isDigit() } -> t.dropLast(1)
+                else -> t
+            }
+        }.sorted().joinToString(" ")
+
+    private fun eanDoCatalogo(codigoB: String?, vararg normasBrutas: String?): String? {
         val mapa = carregarCatalogoEan()
         if (mapa.isEmpty()) return null
         codigoB?.let { mapa["#$it"]?.let { ean -> return ean } }
+        val normas = normasBrutas.map { it?.let(::normCatalogo) }.toTypedArray()
         for (norma in normas) {
             if (norma.isNullOrBlank()) continue
             mapa[norma]?.let { return it }

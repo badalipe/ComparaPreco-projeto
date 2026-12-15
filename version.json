@@ -1,1 +1,1 @@
-{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.38/ComparaPreco-debug.apk","force":true,"notes":"Foto: falha antiga pela descrição não bloqueia mais a busca pelo código de barras do catálogo","versionCode":39,"versionName":"2.38"}
+{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.39/ComparaPreco-debug.apk","force":true,"notes":"Foto: normaliza unidade/embalagem no cruzamento com o catálogo (600gr=600g, ignora Cx/Cp)","versionCode":40,"versionName":"2.39"}
