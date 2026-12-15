@@ -1860,6 +1860,10 @@ class MainActivity : AppCompatActivity() {
                 else -> eanCache["E:${if (okA?.product?.code != null) "A" else "B"}:$codProduto"]
                     ?: normA?.let { eanCache["N:$it"] }
                     ?: normB?.let { eanCache["N:$it"] }
+                    // v2.37: catálogo embutido (descrição/código do
+                    // Redemarket -> EAN) — busca escrita sem EAN
+                    // aprendido ainda acha a foto pelo código de barras.
+                    ?: eanDoCatalogo(okB?.product?.code, normA, normB)
                     ?: codigo
             }
             when {
@@ -2056,6 +2060,61 @@ class MainActivity : AppCompatActivity() {
         ed.clear()
         eanCache.forEach { (k, v) -> ed.putString(k, v) }
         ed.apply()
+    }
+
+    // v2.37: mapa descrição normalizada/código Redemarket -> EAN,
+    // gerado do catálogo do App de Ruptura (assets/ean_catalogo.txt).
+    @Volatile private var catalogoEan: Map<String, String>? = null
+
+    private fun carregarCatalogoEan(): Map<String, String> {
+        catalogoEan?.let { return it }
+        val mapa = mutableMapOf<String, String>()
+        runCatching {
+            assets.open("ean_catalogo.txt").bufferedReader().useLines { linhas ->
+                linhas.forEach { linha ->
+                    val i = linha.lastIndexOf('|')
+                    if (i > 0) mapa[linha.substring(0, i)] = linha.substring(i + 1)
+                }
+            }
+        }
+        catalogoEan = mapa
+        return mapa
+    }
+
+    /** EAN pelo catálogo embutido: código do Redemarket direto, ou
+     *  descrição normalizada exata, ou descrição do catálogo contida
+     *  na do mercado (ex.: "lasanha sadia cx 600g 4 queijos" contém
+     *  "600g 4 lasanha queijos sadia") — só aceita o maior encaixe
+     *  único, para não pegar o sabor/tamanho errado. */
+    private fun eanDoCatalogo(codigoB: String?, vararg normas: String?): String? {
+        val mapa = carregarCatalogoEan()
+        if (mapa.isEmpty()) return null
+        codigoB?.let { mapa["#$it"]?.let { ean -> return ean } }
+        for (norma in normas) {
+            if (norma.isNullOrBlank()) continue
+            mapa[norma]?.let { return it }
+        }
+        var melhor: String? = null
+        var melhorTam = 2
+        var empate = false
+        for (norma in normas) {
+            if (norma.isNullOrBlank()) continue
+            val tokens = norma.split(" ").toSet()
+            for ((desc, ean) in mapa) {
+                if (desc.startsWith("#")) continue
+                val dt = desc.split(" ")
+                if (dt.size < 3 || dt.size <= melhorTam && dt.size < tokens.size) {
+                    if (dt.size < 3) continue
+                }
+                if (dt.size > tokens.size) continue
+                if (!tokens.containsAll(dt)) continue
+                when {
+                    dt.size > melhorTam -> { melhor = ean; melhorTam = dt.size; empate = false }
+                    dt.size == melhorTam && ean != melhor -> empate = true
+                }
+            }
+        }
+        return if (empate) null else melhor
     }
 
     /** Busca a foto no Open Food Facts pelo NOME do produto (busca por voz/texto).
