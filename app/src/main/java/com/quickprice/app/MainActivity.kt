@@ -2206,14 +2206,16 @@ class MainActivity : AppCompatActivity() {
     private fun buscarImagemOFF(codigoBarras: String): String? {
         return try {
             val resp = org.jsoup.Jsoup
-                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,status")
+                .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,image_url,status")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
                 .timeout(3000)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
             if (json.optInt("status") == 1) {
-                val img = json.optJSONObject("product")?.optString("image_front_url")
+                val prod = json.optJSONObject("product")
+                val img = prod?.optString("image_front_url")?.takeIf { it.isNotEmpty() }
+                    ?: prod?.optString("image_url")
                 if (!img.isNullOrEmpty()) ImageUrl.otimizar(img, ImageUrl.LARGURA_DETALHE) else null
             } else null
         } catch (_: Exception) {
@@ -2230,14 +2232,16 @@ class MainActivity : AppCompatActivity() {
     private fun buscarImagemOPF(codigoBarras: String): String? {
         return try {
             val resp = org.jsoup.Jsoup
-                .connect("https://world.openproductsfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,status")
+                .connect("https://world.openproductsfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,image_url,status")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
                 .timeout(3000)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
             if (json.optInt("status") == 1) {
-                val img = json.optJSONObject("product")?.optString("image_front_url")
+                val prod = json.optJSONObject("product")
+                val img = prod?.optString("image_front_url")?.takeIf { it.isNotEmpty() }
+                    ?: prod?.optString("image_url")
                 if (!img.isNullOrEmpty()) ImageUrl.otimizar(img, ImageUrl.LARGURA_DETALHE) else null
             } else null
         } catch (_: Exception) {
@@ -2318,8 +2322,10 @@ class MainActivity : AppCompatActivity() {
         val opfFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOPF(codigoBarras) }, offPool)
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Espera até 2.5s pela primeira FOTO real. BeepScan é mais rápido (~0.5s), OFF e OPF são fallback.
-        val deadline = SystemClock.elapsedRealtime() + 2500
+        // Espera até 4s pela primeira FOTO real (OFF/OPF têm timeout de
+        // 3s; o prazo antigo de 2,5s desistia com a foto a caminho e
+        // ainda registrava falha de 24h — Leite Cond Frimesa, 15/12).
+        val deadline = SystemClock.elapsedRealtime() + 4000
         while (SystemClock.elapsedRealtime() < deadline) {
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
             if (!beepResult.isNullOrEmpty()) {
@@ -2347,11 +2353,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Nenhuma fonte entregou foto: memoriza a falha por 24 h, para
-        // o próximo scan (ou a lista) não pagar a busca de novo.
+        // o próximo scan (ou a lista) não pagar a busca de novo. Só se
+        // todas terminaram — fonte pendente não é "sem foto".
         imagemPreEmAndamento = false
-        ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
-        if (norm.isNotEmpty()) {
-            ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
+        if (beepFuture.isDone && offFuture.isDone && opfFuture.isDone) {
+            ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
+            if (norm.isNotEmpty()) {
+                ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
+            }
         }
         runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
     }
@@ -2425,7 +2434,13 @@ class MainActivity : AppCompatActivity() {
             diskCachePolicy(CachePolicy.ENABLED)
             listener(
                 onSuccess = { _, _ -> runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } },
-                onError = { _, _ -> runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } },
+                onError = { _, _ ->
+                    // URL aprendida que não carrega (404) não pode ficar
+                    // no cache envenenando o produto para sempre.
+                    val ruins = eanCache.filterValues { it == model }.keys
+                    if (ruins.isNotEmpty()) { ruins.forEach { eanCache.remove(it) }; salvarEanCache() }
+                    runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) }
+                },
                 onCancel = { runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } }
             )
         }
