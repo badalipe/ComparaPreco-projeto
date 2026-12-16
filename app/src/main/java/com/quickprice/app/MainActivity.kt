@@ -1535,6 +1535,8 @@ class MainActivity : AppCompatActivity() {
         "liq", "liquido" -> "liq"
         "ferm", "fermentado" -> "ferm"
         "prot", "proteina" -> "prot"
+        // v2.43: "Req" (Carlão) x "Requeijao" (Redemarket) — Pedra Selada
+        "req", "requeijao" -> "requeijao"
         else -> token
     }
 
@@ -1591,7 +1593,7 @@ class MainActivity : AppCompatActivity() {
             "milho", "ervilha", "sardinha", "atum", "achocolatado", "cereal", "confeito",
             "deterg", "sabao", "bisc", "achoc", "lava", "roupa", "tomate", "forma",
             "ovo", "ovos", "sobremesa", "verde", "mandioca", "alcool", "tio",
-            "trad", "tradicional"
+            "trad", "tradicional", "req", "requeijao"
         )
         return tokensRelevantes(descricao).firstOrNull { it !in genericos }
     }
