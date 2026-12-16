@@ -11,18 +11,33 @@ import android.content.Context
  * na lista, e 2,5 s no detalhe — para descobrir de novo que não há foto.
  *
  * Solução: grava a falha em SharedPreferences com carimbo de tempo.
- * Enquanto a falha for recente, a busca nem é tentada. O TTL é de 24 h:
- * a foto pode aparecer depois (alguém cadastra o produto no
- * OpenFoodFacts, por exemplo), então não bloqueamos para sempre.
+ * Enquanto a falha for recente, a busca nem é tentada. O TTL é de 2 h
+ * (v2.42; era 24 h): falha pode ser só rede lenta da loja, e 24 h
+ * escondia foto existente o dia todo (Frimesa, 15-16/12). 2 h ainda
+ * evita repagar a busca a cada scan no mesmo turno.
  * Quando a busca passa a dar certo, a falha é apagada.
+ * v2.42: na primeira execução de cada versão nova, todas as marcas
+ * são apagadas — marca gravada por bug de versão antiga (prazo curto
+ * desistindo com a fonte pendente) não pode sobreviver à atualização.
  *
  * As chaves são as mesmas nas duas telas, para a falha aprendida no
  * detalhe valer na lista e vice-versa.
  */
 object ImagemFalha {
 
-    /** Validade da memória de falha: 24 horas. */
-    const val TTL_MS = 24L * 60L * 60L * 1000L
+    /** Validade da memória de falha: 2 horas. */
+    const val TTL_MS = 2L * 60L * 60L * 1000L
+
+    private const val CHAVE_VERSAO = "versao_limpeza"
+
+    /** Apaga todas as marcas uma vez por versão do app. */
+    fun limparSeVersaoMudou(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(CHAVE_VERSAO, 0) != BuildConfig.VERSION_CODE) {
+            prefs.edit().clear()
+                .putInt(CHAVE_VERSAO, BuildConfig.VERSION_CODE).apply()
+        }
+    }
 
     private const val PREFS = "imagem_falha"
 

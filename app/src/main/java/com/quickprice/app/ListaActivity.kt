@@ -348,11 +348,11 @@ class ListaActivity : AppCompatActivity() {
                 return
             }
         }
-        // Falha recente (OFF + Beep não acharam foto há menos de 24 h):
-        // nem tenta de novo. Antes cada abertura da lista pagava a
-        // cadeia inteira outra vez para descobrir o mesmo.
-        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(barcode)) ||
-            (norm.isNotEmpty() && ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveDescricao(norm)))) {
+        // Falha recente (OFF + Beep não acharam foto há menos de 2 h):
+        // nem tenta de novo. Só a falha pelo CÓDIGO bloqueia (igual ao
+        // detalhe desde a v2.38); a da descrição segurava foto boa.
+        ImagemFalha.limparSeVersaoMudou(this)
+        if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(barcode))) {
             return
         }
         // Sem EAN válido, OFF e BeepScan não rodam: o código interno do
@@ -361,14 +361,14 @@ class ListaActivity : AppCompatActivity() {
         // "manteiga" lá). O placeholder fica no lugar da foto errada.
         if (!eanValido(barcode)) return
         imgPool.execute {
-            // ANTES: OFF sequencial (8s) e depois BeepScan 3x (10s + 1,5s
-            // de espera entre tentativas) = até 41s por item, numa fila
-            // de 1 thread só. AGORA: OFF + Beep em paralelo, 1ª foto
-            // vence em até 2,5s, sem repetição.
+            // OFF + Beep em paralelo, 1ª foto vence. v2.42: espera as
+            // fontes terminarem (teto 10s) em vez de desistir aos 2,5s
+            // — a lista ainda registrava falha com fonte pendente,
+            // envenenando o produto igual ao bug do detalhe na v2.40.
             val offFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOffLista(barcode) })
             val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeepLista(barcode) })
             var url = ""
-            val deadline = android.os.SystemClock.elapsedRealtime() + 2500
+            val deadline = android.os.SystemClock.elapsedRealtime() + 10000
             while (android.os.SystemClock.elapsedRealtime() < deadline) {
                 val beepResult = if (beepFuture.isDone) beepFuture.join() else null
                 if (!beepResult.isNullOrEmpty()) { url = beepResult; break }
@@ -395,8 +395,9 @@ class ListaActivity : AppCompatActivity() {
                         diskCachePolicy(CachePolicy.ENABLED)
                     }
                 }
-            } else {
-                // Nenhuma fonte achou foto: memoriza a falha por 24 h.
+            } else if (offFuture.isDone && beepFuture.isDone) {
+                // Todas terminaram vazias: memoriza a falha por 2 h.
+                // Fonte pendente no teto não vira "sem foto".
                 ImagemFalha.registrarFalha(this, ImagemFalha.chaveCodigo(barcode))
                 if (norm.isNotEmpty()) {
                     ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))

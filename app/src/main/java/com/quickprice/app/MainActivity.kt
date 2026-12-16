@@ -2208,7 +2208,7 @@ class MainActivity : AppCompatActivity() {
             val resp = org.jsoup.Jsoup
                 .connect("https://world.openfoodfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,image_url,status")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(3000)
+                .timeout(5000)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
@@ -2234,7 +2234,7 @@ class MainActivity : AppCompatActivity() {
             val resp = org.jsoup.Jsoup
                 .connect("https://world.openproductsfacts.org/api/v2/product/$codigoBarras?fields=image_front_url,image_url,status")
                 .userAgent("ComparaPreco/2.0 (consulta de precos pessoal)")
-                .timeout(3000)
+                .timeout(5000)
                 .ignoreContentType(true)
                 .execute()
             val json = org.json.JSONObject(resp.body())
@@ -2258,7 +2258,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             val document = org.jsoup.Jsoup.connect("https://www.beepscan.com/barcode/$codigoBarras")
                 .userAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                .timeout(2500)
+                .timeout(4000)
                 .get()
             val ogImg = document.selectFirst("meta[property=og:image]")?.attr("abs:content")
             val bruta = if (ogImg?.startsWith("http") == true) ogImg
@@ -2279,6 +2279,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Foto do produto: OFF + OPF + BeepScan em paralelo. A 1ª foto real é exibida na hora. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
+        ImagemFalha.limparSeVersaoMudou(this)
         val token = ++imagemToken
         imagemPreEmAndamento = true
 
@@ -2305,7 +2306,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
             return
         }
-        // Falha recente (OFF + OPF + Beep não acharam foto há menos de 24 h):
+        // Falha recente (OFF + OPF + Beep não acharam foto há menos de 2 h):
         // não re-executa a busca para descobrir o mesmo. Antes cada
         // novo scan do produto pagava os 2,5 s de novo.
         // v2.38: só a falha pelo CÓDIGO bloqueia. A falha pela descrição
@@ -2322,11 +2323,22 @@ class MainActivity : AppCompatActivity() {
         val opfFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemOPF(codigoBarras) }, offPool)
         val beepFuture = CompletableFuture.supplyAsync<String?>({ buscarImagemBeep(codigoBarras) }, beepPool)
 
-        // Espera até 4s pela primeira FOTO real (OFF/OPF têm timeout de
-        // 3s; o prazo antigo de 2,5s desistia com a foto a caminho e
-        // ainda registrava falha de 24h — Leite Cond Frimesa, 15/12).
-        val deadline = SystemClock.elapsedRealtime() + 4000
-        while (SystemClock.elapsedRealtime() < deadline) {
+        // Espera a primeira FOTO real. Aos 4s mostra o placeholder para
+        // a tela não ficar no skeleton, mas NÃO desiste: continua
+        // esperando as fontes terminarem (teto 12s) e, se a foto chegar
+        // atrasada com o usuário ainda neste produto, exibe na hora.
+        // Antes o prazo vencia e a foto que chegava depois era jogada
+        // fora (Leite Ferm Frimesa sem foto na v2.41, 16/12 — OFF tinha
+        // a foto, rede da loja só estava lenta).
+        val inicio = SystemClock.elapsedRealtime()
+        var placeholderMostrado = false
+        while (SystemClock.elapsedRealtime() - inicio < 12000) {
+            if (token != imagemToken) return
+            if (!placeholderMostrado &&
+                SystemClock.elapsedRealtime() - inicio >= 4000) {
+                placeholderMostrado = true
+                runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            }
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
             if (!beepResult.isNullOrEmpty()) {
                 finalizarImagem(token, beepResult, codigoBarras, descricao)
@@ -2352,7 +2364,7 @@ class MainActivity : AppCompatActivity() {
             try { Thread.sleep(50) } catch (_: InterruptedException) {}
         }
 
-        // Nenhuma fonte entregou foto: memoriza a falha por 24 h, para
+        // Nenhuma fonte entregou foto: memoriza a falha por 2 h, para
         // o próximo scan (ou a lista) não pagar a busca de novo. Só se
         // todas terminaram — fonte pendente não é "sem foto".
         imagemPreEmAndamento = false
@@ -2366,7 +2378,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
-        imagemPreEmAndamento = false
+        if (token == imagemToken) imagemPreEmAndamento = false
         // Achou foto: apaga qualquer falha memorizada desse produto.
         ImagemFalha.limparFalha(this, ImagemFalha.chaveCodigo(codigoBarras))
         val normLimpo = normDesc(descricao)
