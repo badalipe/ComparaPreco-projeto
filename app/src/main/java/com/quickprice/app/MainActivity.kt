@@ -1733,13 +1733,21 @@ class MainActivity : AppCompatActivity() {
      *  "FARINHA DONA BENTA TRIGO"; sem isso "dona" virava a marca da
      *  referência e o candidato do Redemarket era rejeitado na porta
      *  da marca. Com a stopword os dois lados viram [farinha, benta,
-     *  trigo] e a marca passa a ser "benta". */
+     *  trigo] e a marca passa a ser "benta".
+     *  v2.52: "comum" também é stopword — é qualificador genérico da
+     *  variedade padrão, não distintivo: o Carlão cadastra "Brocolis
+     *  Comum un" e o Redemarket só "BROCOLIS UND" (cód. 8947). Sem
+     *  isso a referência virava [brocolis, comum], o candidato puro
+     *  batia 0 dos "demais" e era rejeitado; a busca "brocolis comum"
+     *  também devolve 0 linhas lá. Com a stopword os dois lados viram
+     *  [brocolis] e a regra de demais vazio continua barrando o
+     *  "BROCOLIS AMERICANO UND"/orgânico (palavra a mais). */
     private fun tokensRelevantes(descricao: String): List<String> =
         normalizarUnidades(limparDescricao(descricao).lowercase())
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
-                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "dona") &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "dona", "comum") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)"))
             }
             // v2.47: token repetido na descrição ("Cenoura Kg Kg",
