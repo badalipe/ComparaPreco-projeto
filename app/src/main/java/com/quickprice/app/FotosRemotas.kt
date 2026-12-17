@@ -68,17 +68,19 @@ object FotosRemotas {
         }.start()
     }
 
-    private fun parse(json: String): Map<String, String>? = try {
-        val obj = JSONObject(json).optJSONObject("fotos") ?: return null
-        val mapa = mutableMapOf<String, String>()
-        val chaves = obj.keys()
-        while (chaves.hasNext()) {
-            val ean = chaves.next()
-            val url = obj.optString(ean).trim()
-            if (ean.isNotEmpty() && url.startsWith("http")) mapa[ean] = url
+    private fun parse(json: String): Map<String, String>? {
+        return try {
+            val obj = JSONObject(json).optJSONObject("fotos") ?: return null
+            val mapa = mutableMapOf<String, String>()
+            val chaves = obj.keys()
+            while (chaves.hasNext()) {
+                val ean = chaves.next()
+                val url = obj.optString(ean).trim()
+                if (ean.isNotEmpty() && url.startsWith("http")) mapa[ean] = url
+            }
+            if (mapa.isEmpty()) null else mapa
+        } catch (_: Exception) {
+            null
         }
-        if (mapa.isEmpty()) null else mapa
-    } catch (_: Exception) {
-        null
     }
 }
