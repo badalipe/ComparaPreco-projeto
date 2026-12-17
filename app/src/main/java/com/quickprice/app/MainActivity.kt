@@ -1494,6 +1494,12 @@ class MainActivity : AppCompatActivity() {
         // Hortifruti: sem marca, o primeiro token relevante vira a marca.
         val marca = marcaDaDescricao(descricaoReferencia) ?: refTokens[0]
         val refTamanho = tamanhoDe(descricaoReferencia)
+        // v2.51: candidatos já tentados (sem preço) não são repetidos
+        // na etapa seguinte — a etapa "marca kg" pode gastar as
+        // tentativas em cadastros exatos sem preço e a etapa da marca
+        // sozinha repetia os mesmos, nunca chegando ao cadastro com
+        // preço mais abaixo na lista (abacaxi: exato na posição 9).
+        val tentados = mutableSetOf<String>()
         // v2.47 (hortifruti 1 token): "Cenoura Kg Kg" (Carlão) vira só
         // [cenoura] — a frase da etapa 1 nem existia e a etapa 2 buscava
         // "cenoura" sozinha, que devolve centenas de resultados e o
@@ -1502,15 +1508,15 @@ class MainActivity : AppCompatActivity() {
         // exata da plataforma estreita p/ o item por kg) antes da
         // marca sozinha.
         if (refTokens.size == 1) {
-            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$marca kg", descricaoReferencia)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$marca kg", descricaoReferencia, tentados)?.let { return it }
         }
         // Etapa 1: frase com os 3 primeiros termos.
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
-            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia, tentados)?.let { return it }
         }
         // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
         marca?.let {
-            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, it, descricaoReferencia)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, it, descricaoReferencia, tentados)?.let { return it }
         }
         return null
     }
@@ -1530,7 +1536,8 @@ class MainActivity : AppCompatActivity() {
         refTamanho: String?,
         marca: String?,
         termo: String,
-        refDescricao: String
+        refDescricao: String,
+        tentados: MutableSet<String> = mutableSetOf()
     ): PriceLookupResult? {
         val candidatos = buscarComRelogin(client, ehB, termo, timeoutMs = 5000) ?: return null
         val ordenados = candidatos.distinctBy { it.id }
@@ -1540,13 +1547,30 @@ class MainActivity : AppCompatActivity() {
                 val score = pontuarCandidato(refTokens, refTamanho, marca, tokens, tamanhoDe(produto.description), refDescricao, produto.description)
                     ?: return@mapNotNull null
                 val extras = tokens.count { cand -> refTokens.none { tokensIguais(it, cand) } }
-                Triple(produto, score, extras)
-            }.sortedWith(compareByDescending<Triple<CartazProduct, Double, Int>> { it.second }.thenBy { it.third })
-        // v2.47: hortifruti de 1 token (demais vazio) testa até 4
-        // candidatos com preço — o exato pode vir atrás de variantes
-        // sem preço na lista da plataforma; no geral continua 2.
+                // v2.51: candidato exato = mesmos tokens da referência
+                // depois de normalizar unidade (ABACAXI UND x Abacaxi
+                // un). Exato vem antes de qualquer outro aceito.
+                val exato = tokens.size == refTokens.size &&
+                    tokens.all { cand -> refTokens.any { tokensIguais(it, cand) } }
+                Triple(produto, score, extras) to exato
+            }.sortedWith(
+                compareByDescending<Pair<Triple<CartazProduct, Double, Int>, Boolean>> { it.second }
+                    .thenByDescending { it.first.second }
+                    .thenBy { it.first.third }
+            )
+        // v2.47/v2.51: hortifruti de 1 token (demais vazio) testa até
+        // 12 candidatos exatos — a busca "abacaxi" devolve 225 linhas
+        // e o cadastro com preço (ABACAXI UND 1339) estava na posição
+        // 9, atrás de cadastros exatos sem preço que esgotavam o
+        // limite antigo de 4; no geral continua 2. Quem já foi tentado
+        // numa etapa anterior não conta de novo.
         val demaisVazio = refTokens.none { !tokensIguais(it, marca ?: "") }
-        for ((produto, _, _) in ordenados.take(if (demaisVazio) 4 else 2)) {
+        var tentativas = 0
+        for ((triple, _) in ordenados) {
+            if (tentativas >= if (demaisVazio) 12 else 2) break
+            val produto = triple.first
+            if (!tentados.add(produto.id)) continue
+            tentativas++
             // Se a busca relogou (rodízio), o cliente válido é o atual
             // do mercado, não o capturado com a sessão caída.
             val clientePreco = (if (ehB) clientB else clientA) ?: client
