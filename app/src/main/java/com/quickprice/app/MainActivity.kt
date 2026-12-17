@@ -202,6 +202,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         EdgeToEdge.configure(this)
         setContentView(R.layout.activity_main)
+        // v2.47: lista de fotos verificadas por EAN (fotos.json),
+        // baixada em segundo plano ao abrir — penúltimo recurso de foto.
+        FotosRemotas.atualizar(this)
         store = MarketStore(this)
         eanCache = carregarEanCache()
         // v2.28: limpa as fotos aprendidas envenenadas pela colisão de
@@ -1491,6 +1494,16 @@ class MainActivity : AppCompatActivity() {
         // Hortifruti: sem marca, o primeiro token relevante vira a marca.
         val marca = marcaDaDescricao(descricaoReferencia) ?: refTokens[0]
         val refTamanho = tamanhoDe(descricaoReferencia)
+        // v2.47 (hortifruti 1 token): "Cenoura Kg Kg" (Carlão) vira só
+        // [cenoura] — a frase da etapa 1 nem existia e a etapa 2 buscava
+        // "cenoura" sozinha, que devolve centenas de resultados e o
+        // "CENOURA KG" exato do Redemarket ficava fora da lista
+        // retornada. Com 1 token, a etapa 1 busca "marca + kg" (frase
+        // exata da plataforma estreita p/ o item por kg) antes da
+        // marca sozinha.
+        if (refTokens.size == 1) {
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$marca kg", descricaoReferencia)?.let { return it }
+        }
         // Etapa 1: frase com os 3 primeiros termos.
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
             avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia)?.let { return it }
@@ -1529,7 +1542,11 @@ class MainActivity : AppCompatActivity() {
                 val extras = tokens.count { cand -> refTokens.none { tokensIguais(it, cand) } }
                 Triple(produto, score, extras)
             }.sortedWith(compareByDescending<Triple<CartazProduct, Double, Int>> { it.second }.thenBy { it.third })
-        for ((produto, _, _) in ordenados.take(2)) {
+        // v2.47: hortifruti de 1 token (demais vazio) testa até 4
+        // candidatos com preço — o exato pode vir atrás de variantes
+        // sem preço na lista da plataforma; no geral continua 2.
+        val demaisVazio = refTokens.none { !tokensIguais(it, marca ?: "") }
+        for ((produto, _, _) in ordenados.take(if (demaisVazio) 4 else 2)) {
             // Se a busca relogou (rodízio), o cliente válido é o atual
             // do mercado, não o capturado com a sessão caída.
             val clientePreco = (if (ehB) clientB else clientA) ?: client
@@ -1668,6 +1685,10 @@ class MainActivity : AppCompatActivity() {
                     token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "dona") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)"))
             }
+            // v2.47: token repetido na descrição ("Cenoura Kg Kg",
+            // palavra duplicada do cadastro) conta uma vez só — sem
+            // isso o score e os "demais" inflam e o exato perde.
+            .distinct()
 
     /** Marca provável: primeiro token relevante que não seja palavra
      *  genérica de tipo de produto. Ex.: em "iogurte chamyto confeito"
@@ -2375,6 +2396,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** v2.47: foto de reserva — foto verificada da lista remota
+     *  (fotos.json) se houver p/ o EAN, senão a ilustrativa de
+     *  hortifruti. Nenhuma das duas é aprendida como foto do aparelho. */
+    private fun mostrarFotoReserva(token: Int, codigoBarras: String, descricao: String) {
+        val verificada = if (eanValido(codigoBarras)) FotosRemotas.urlPara(codigoBarras) else null
+        if (verificada != null) {
+            val url = ImageUrl.otimizar(verificada, ImageUrl.LARGURA_DETALHE)
+            runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
+            return
+        }
+        val generica = FotoHortifruti.urlPara(descricao)
+        runOnUiThread {
+            if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
+        }
+    }
+
     /** Foto do produto: OFF + OPF + BeepScan em paralelo. A 1ª foto real é exibida na hora. */
     private fun buscarImagemProduto(codigoBarras: String, descricao: String) {
         ImagemFalha.limparSeVersaoMudou(this)
@@ -2419,10 +2456,7 @@ class MainActivity : AppCompatActivity() {
         // descrição segurava o placeholder por 24 h).
         if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras))) {
             imagemPreEmAndamento = false
-            val generica = FotoHortifruti.urlPara(descricao)
-            runOnUiThread {
-                if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
-            }
+            mostrarFotoReserva(token, codigoBarras, descricao)
             return
         }
 
@@ -2444,10 +2478,7 @@ class MainActivity : AppCompatActivity() {
             if (!placeholderMostrado &&
                 SystemClock.elapsedRealtime() - inicio >= 4000) {
                 placeholderMostrado = true
-                val generica = FotoHortifruti.urlPara(descricao)
-                runOnUiThread {
-                    if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
-                }
+                mostrarFotoReserva(token, codigoBarras, descricao)
             }
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
             if (!beepResult.isNullOrEmpty()) {
@@ -2484,10 +2515,7 @@ class MainActivity : AppCompatActivity() {
                 ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
             }
         }
-        val generica = FotoHortifruti.urlPara(descricao)
-        runOnUiThread {
-            if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
-        }
+        mostrarFotoReserva(token, codigoBarras, descricao)
     }
 
     private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
