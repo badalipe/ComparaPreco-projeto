@@ -1674,6 +1674,15 @@ class MainActivity : AppCompatActivity() {
         t = Regex("\\bunidades?\\b").replace(t, "un")
         t = Regex("\\bduzias?\\b").replace(t, "dz")
         t = Regex("\\bpacotes?\\b").replace(t, "pct")
+        // v2.50: unidade abreviada de hortifruti — o Redemarket cadastra
+        // "ABACAXI UND" (cód. 1339) e o Carlão "Abacaxi Kg"; "und"
+        // (3 letras) virava token relevante e, com demais vazio, o
+        // candidato exato era rejeitado por "palavra a mais". Idem
+        // maço/peça (coentro, alface): são unidade de venda, não
+        // parte do nome do produto.
+        t = Regex("\\bund\\b").replace(t, "un")
+        t = Regex("\\bmacos?\\b").replace(t, "un")
+        t = Regex("\\bpecas?\\b").replace(t, "un")
         return t
     }
 
