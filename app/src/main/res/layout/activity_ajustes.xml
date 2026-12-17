@@ -34,6 +34,14 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Fotos ilustrativas de hortifruti: Wikimedia Commons (CC BY/CC BY-SA/domínio público)"
+            android:textColor="#9AA4BF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="Mercados"
             android:textColor="#8FA3FF"

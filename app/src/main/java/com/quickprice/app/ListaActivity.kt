@@ -321,7 +321,10 @@ class ListaActivity : AppCompatActivity() {
             return
         }
         img.setImageResource(R.drawable.ic_placeholder_box)
-        if (barcode.isEmpty()) return
+        if (barcode.isEmpty()) {
+            mostrarGenericaLista(img, descricao)
+            return
+        }
         cacheImg[barcode]?.let {
             if (it.isNotEmpty()) img.load(it) {
                 size(104, 104)
@@ -353,13 +356,18 @@ class ListaActivity : AppCompatActivity() {
         // detalhe desde a v2.38); a da descrição segurava foto boa.
         ImagemFalha.limparSeVersaoMudou(this)
         if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(barcode))) {
+            mostrarGenericaLista(img, descricao)
             return
         }
         // Sem EAN válido, OFF e BeepScan não rodam: o código interno do
         // mercado (ex.: "11215") não é um EAN e o BeepScan devolve a foto
         // de outro produto qualquer para ele (o 28040 da Chandelle vira
         // "manteiga" lá). O placeholder fica no lugar da foto errada.
-        if (!eanValido(barcode)) return
+        if (!eanValido(barcode)) {
+            // v2.45: hortifruti por kg ganha foto ilustrativa genérica.
+            mostrarGenericaLista(img, descricao)
+            return
+        }
         imgPool.execute {
             // OFF + Beep em paralelo, 1ª foto vence. v2.42: espera as
             // fontes terminarem (teto 10s) em vez de desistir aos 2,5s
@@ -402,7 +410,25 @@ class ListaActivity : AppCompatActivity() {
                 if (norm.isNotEmpty()) {
                     ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
                 }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed && img.tag == barcode) {
+                        mostrarGenericaLista(img, descricao)
+                    }
+                }
             }
+        }
+    }
+
+    /** v2.45: foto ilustrativa genérica de hortifruti na thumb —
+     *  último recurso, não é aprendida nem salva no item. */
+    private fun mostrarGenericaLista(img: ImageView, descricao: String) {
+        val generica = FotoHortifruti.urlPara(descricao, ImageUrl.LARGURA_LISTA) ?: return
+        img.load(generica) {
+            size(104, 104)
+            placeholder(R.drawable.ic_placeholder_box)
+            error(R.drawable.ic_placeholder_box)
+            memoryCachePolicy(CachePolicy.ENABLED)
+            diskCachePolicy(CachePolicy.ENABLED)
         }
     }
 

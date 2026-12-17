@@ -1,0 +1,84 @@
+package com.quickprice.app
+
+import java.text.Normalizer
+
+/**
+ * Foto ilustrativa de hortifruti (v2.45, pedido do Felipe 16/12/2026):
+ * fruta/legume por kg (PLU, sem EAN) não tem foto nas fontes por código
+ * de barras e ficava no placeholder. Aqui entra uma foto genérica do
+ * Wikimedia Commons (licenças em docs/creditos-fotos.md), SÓ como
+ * último recurso: foto aprendida/OFF/OPF/BeepScan/EAN do catálogo têm
+ * prioridade, a genérica não é aprendida nem memorizada como falha, e
+ * foto real futura ganha dela. Na tela leva a legenda "foto ilustrativa".
+ */
+object FotoHortifruti {
+
+    private val FOTOS = mapOf(
+        "uva" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Grapes%2C_Rostov-on-Don%2C_Russia.jpg/500px-Grapes%2C_Rostov-on-Don%2C_Russia.jpg",
+        "tomate" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/500px-Tomato_je.jpg",
+        "cebola" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Mixed_onions.jpg/500px-Mixed_onions.jpg",
+        "banana" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Bananavarieties.jpg/500px-Bananavarieties.jpg",
+        "maca" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Red_Apple.jpg/500px-Red_Apple.jpg",
+        "melao" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Cantaloupe_and_canary_melon.jpg/500px-Cantaloupe_and_canary_melon.jpg",
+        "batata" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Patates.jpg/500px-Patates.jpg",
+        "cenoura" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Vegetable-Carrot-Bundle-wStalks.jpg/500px-Vegetable-Carrot-Bundle-wStalks.jpg",
+        "alface" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Iceberg_lettuce_in_SB.jpg/500px-Iceberg_lettuce_in_SB.jpg",
+        "laranja" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Oranges_-_whole-halved-segment.jpg/500px-Oranges_-_whole-halved-segment.jpg",
+        "limao" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/500px-P1030323.JPG",
+        "mamao" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Papaya_-_longitudinal_section_close-up_view.jpg/500px-Papaya_-_longitudinal_section_close-up_view.jpg",
+        "abacaxi" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg/500px-%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+        "morango" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/500px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg",
+        "alho" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Garlic_bulbs_and_cloves.jpg/500px-Garlic_bulbs_and_cloves.jpg",
+        "pimentao" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Green-Yellow-Red-Pepper-2009.jpg/500px-Green-Yellow-Red-Pepper-2009.jpg",
+        "abobrinha" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/CSA-Striped-Zucchini.jpg/500px-CSA-Striped-Zucchini.jpg",
+        "chuchu" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Chayote_1.jpg/500px-Chayote_1.jpg",
+        "beterraba" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Detroitdarkredbeets.png/250px-Detroitdarkredbeets.png",
+        "repolho" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Starr_080103-1276_Brassica_oleracea_var._capitata.jpg/500px-Starr_080103-1276_Brassica_oleracea_var._capitata.jpg"
+    )
+
+    // Produto processado não ganha foto do hortifruti fresco: molho de
+    // tomate com foto de tomate, uva passa com foto de uva etc. seria
+    // foto errada. Token igual, igual ao casamento da foto.
+    private val EXCLUSOES = setOf(
+        "molho", "extrato", "conserva", "lata", "suco", "polpa", "passa",
+        "desidratado", "desidratada", "frito", "frita", "palha", "chips",
+        "farinha", "doce", "geleia", "vinagre", "tempero", "po", "flocos",
+        "congelado", "congelada", "cristalizado", "cristalizada"
+    )
+
+    // Combinações em que a foto genérica seria de outro produto.
+    private val EXCLUSOES_FRASE = listOf(
+        listOf("alho", "poro"),
+        listOf("batata", "doce")
+    )
+
+    /** URL ilustrativa para a descrição, ou null. Casamento por token
+     *  igual (nunca substring: "uva" não casa dentro de outra palavra). */
+    fun urlPara(descricao: String, largura: Int = ImageUrl.LARGURA_DETALHE): String? {
+        val tokens = tokens(descricao)
+        if (tokens.isEmpty()) return null
+        if (tokens.any { it in EXCLUSOES }) return null
+        for (frase in EXCLUSOES_FRASE) {
+            if (tokens.windowed(frase.size).any { it == frase }) return null
+        }
+        val palavra = tokens.firstOrNull { it in FOTOS } ?: return null
+        return ImageUrl.otimizar(FOTOS[palavra], largura)
+    }
+
+    /** Minúsculas, sem acento, singularizando o plural em "s"
+     *  ("uvas"→"uva", "tomates"→"tomate", "melões"→"melao"). */
+    private fun tokens(descricao: String): List<String> {
+        val semAcento = Normalizer.normalize(descricao, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return semAcento.lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.isNotEmpty() }
+            .map { singular(it) }
+    }
+
+    private fun singular(token: String): String = when {
+        token.endsWith("oes") && token.length > 4 -> token.dropLast(3) + "ao"
+        token.endsWith("s") && token.length > 3 -> token.dropLast(1)
+        else -> token
+    }
+}

@@ -178,6 +178,21 @@
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_skeleton"
                     android:visibility="gone" />
+
+                <!-- v2.45: legenda da foto genérica de hortifruti -->
+                <TextView
+                    android:id="@+id/txtFotoIlustrativa"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="8dp"
+                    android:background="#99000000"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:text="foto ilustrativa"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <TextView

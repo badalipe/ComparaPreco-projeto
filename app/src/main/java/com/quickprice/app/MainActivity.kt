@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var imgProduto: ImageView
     private lateinit var imgBackdrop: ImageView
     private lateinit var imgProdutoGlow: ImageView
+    private lateinit var txtFotoIlustrativa: TextView
     private lateinit var edtCodigo: EditText
     // v2.31: sugestões ao digitar na busca por nome (ver agendarSugestoes).
     private lateinit var listaSugestoes: LinearLayout
@@ -288,6 +289,7 @@ class MainActivity : AppCompatActivity() {
         imgProduto = findViewById(R.id.imgProduto)
         imgBackdrop = findViewById(R.id.imgBackdrop)
         imgProdutoGlow = findViewById(R.id.imgProdutoGlow)
+        txtFotoIlustrativa = findViewById(R.id.txtFotoIlustrativa)
         edtCodigo = findViewById(R.id.edtCodigo)
         listaSugestoes = findViewById(R.id.listaSugestoes)
         btnScan = findViewById(R.id.btnScan)
@@ -2398,8 +2400,14 @@ class MainActivity : AppCompatActivity() {
         // o placeholder em vez de uma foto errada; não memoriza falha,
         // para um scan posterior com o EAN de verdade ainda poder buscar.
         if (!eanValido(codigoBarras)) {
+            // v2.45: hortifruti por kg (PLU) ganha foto ilustrativa
+            // genérica em vez do placeholder — último recurso, sem
+            // aprender nem memorizar falha (ver FotoHortifruti).
             imagemPreEmAndamento = false
-            runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            val generica = FotoHortifruti.urlPara(descricao)
+            runOnUiThread {
+                if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
+            }
             return
         }
         // Falha recente (OFF + OPF + Beep não acharam foto há menos de 2 h):
@@ -2411,7 +2419,10 @@ class MainActivity : AppCompatActivity() {
         // descrição segurava o placeholder por 24 h).
         if (ImagemFalha.foiFalhaRecente(this, ImagemFalha.chaveCodigo(codigoBarras))) {
             imagemPreEmAndamento = false
-            runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+            val generica = FotoHortifruti.urlPara(descricao)
+            runOnUiThread {
+                if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
+            }
             return
         }
 
@@ -2433,7 +2444,10 @@ class MainActivity : AppCompatActivity() {
             if (!placeholderMostrado &&
                 SystemClock.elapsedRealtime() - inicio >= 4000) {
                 placeholderMostrado = true
-                runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+                val generica = FotoHortifruti.urlPara(descricao)
+                runOnUiThread {
+                    if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
+                }
             }
             val beepResult = if (beepFuture.isDone) beepFuture.join() else null
             if (!beepResult.isNullOrEmpty()) {
@@ -2470,7 +2484,10 @@ class MainActivity : AppCompatActivity() {
                 ImagemFalha.registrarFalha(this, ImagemFalha.chaveDescricao(norm))
             }
         }
-        runOnUiThread { if (token == imagemToken) mostrarImagem(null) }
+        val generica = FotoHortifruti.urlPara(descricao)
+        runOnUiThread {
+            if (token == imagemToken) mostrarImagem(generica, ilustrativa = generica != null)
+        }
     }
 
     private fun finalizarImagem(token: Int, imageUrl: String, codigoBarras: String, descricao: String) {
@@ -2493,8 +2510,52 @@ class MainActivity : AppCompatActivity() {
         runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
     }
 
-    /** Foto com degradê estilo Netflix + fundo desfocado atrás. */
-    private fun mostrarImagem(model: String?) {
+    /** Foto com degradê estilo Netflix + fundo desfocado atrás.
+     *  v2.45: [ilustrativa] é a foto genérica de hortifruti — leva
+     *  legenda e NÃO vira foto do produto (não entra em ultimaImagem,
+     *  lista nem cache aprendido; foto real futura ganha dela). */
+    private fun mostrarImagem(model: String?, ilustrativa: Boolean = false) {
+        if (::txtFotoIlustrativa.isInitialized) {
+            txtFotoIlustrativa.visibility =
+                if (ilustrativa && !model.isNullOrEmpty()) View.VISIBLE else View.GONE
+        }
+        if (ilustrativa) {
+            if (isFinishing || isDestroyed) return
+            if (model.isNullOrEmpty()) return
+            val token = imagemToken
+            imgProdutoGlow.load(model) {
+                size(96, 96)
+                scale(Scale.FILL)
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
+            }
+            imgProduto.load(model) {
+                size(600, 600)
+                scale(Scale.FIT)
+                transformations(NetflixEdgeTransformation())
+                error(R.drawable.ic_placeholder_box)
+                crossfade(220)
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
+                listener(
+                    onSuccess = { _, _ -> runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } },
+                    onError = { _, _ -> runOnUiThread {
+                        if (token == imagemToken) {
+                            pararSkeleton(imgSkeleton)
+                            txtFotoIlustrativa.visibility = View.GONE
+                        }
+                    } },
+                    onCancel = { runOnUiThread { if (token == imagemToken) pararSkeleton(imgSkeleton) } }
+                )
+            }
+            imgBackdrop.load(model) {
+                size(24, 48)
+                scale(Scale.FILL)
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
+            }
+            return
+        }
         ultimaImagem = model
         // se o item ainda não foi salvo, guarda a foto nele para a lista
         ultimoItem?.let {
