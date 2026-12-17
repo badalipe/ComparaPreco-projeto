@@ -1,1 +1,1 @@
-{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.43/ComparaPreco-debug.apk","force":true,"notes":"Matcher: Req = requeijao — Requeijao Pedra Selada agora acha preco nos dois mercados bipando ou digitando","versionCode":44,"versionName":"2.43"}
+{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.44/ComparaPreco-debug.apk","force":true,"notes":"Rodizio de logins no Redemarket: se a sessao cair, o app pula para o proximo usuario sozinho; busca por nome tambem reloga","versionCode":45,"versionName":"2.44"}

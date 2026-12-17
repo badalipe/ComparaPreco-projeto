@@ -170,6 +170,9 @@ class MainActivity : AppCompatActivity() {
 
     @Volatile private var clientA: CartazFacilClient? = null
     @Volatile private var clientB: CartazFacilClient? = null
+    // v2.44: usuário do rodízio com que o clientB está logado agora —
+    // se a sessão cair, o próximo login pula para o usuário seguinte.
+    @Volatile private var usuarioAtualB: String? = null
     // Última tentativa de reconexão por mercado (ver reconectarMercado):
     // sem o intervalo, cada consulta com o mercado fora custaria
     // segundos tentando logar de novo.
@@ -411,7 +414,7 @@ class MainActivity : AppCompatActivity() {
         val mb = store.mercadoB()
         pool.execute {
             val a = runCatching { CartazFacilClient(userAgent, ma.baseUrl).also { it.login(ma.usuario, ma.senha) } }
-            val b = runCatching { CartazFacilClient(userAgent, mb.baseUrl).also { it.login(mb.usuario, mb.senha) } }
+            val b = loginComRodizio(mb, ehB = true)
             clientA = a.getOrNull()
             clientB = b.getOrNull()
             runOnUiThread {
@@ -818,9 +821,9 @@ class MainActivity : AppCompatActivity() {
             var achados = mutableListOf<Achado>()
             for ((indice, termo) in termos.withIndex()) {
                 if (achados.size >= 40) break
-                ca2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
+                ca2?.let { buscarComRelogin(it, ehB = false, termo) }
                     ?.forEach { p -> achados += Achado(ehB = false, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
-                cb2?.let { runCatching { it.searchProducts(termo) }.getOrNull() }
+                cb2?.let { buscarComRelogin(it, ehB = true, termo) }
                     ?.forEach { p -> achados += Achado(ehB = true, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
                 // Para no primeiro termo que achar produtos: os termos
                 // seguintes são fallback (ex.: a palavra solta de
@@ -1001,9 +1004,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Busca as sugestões nos dois mercados em paralelo, reusando a
-     *  mesma searchProducts da pesquisa por nome. Sem reconexão aqui:
-     *  digitar não pode disparar login — mercado sem cliente só fica de
-     *  fora desta rodada de sugestões.
+     *  mesma searchProducts da pesquisa por nome. v2.44: sessão caída
+     *  reloga (Redemarket pulando para o próximo usuário do rodízio) e
+     *  repete a busca — antes as sugestões vinham vazias de um mercado
+     *  até alguém bipar um código. O seq descarta resultado velho se a
+     *  pessoa continuar digitando durante o relogin.
      *  v2.32: com "dona" no termo, busca também só a palavra seguinte
      *  ("dona benta" -> "benta") nos dois mercados e junta — o
      *  Redemarket cadastra "D BENTA" e não retorna nada para
@@ -1012,18 +1017,17 @@ class MainActivity : AppCompatActivity() {
     private fun buscarSugestoes(termo: String, seq: Int) {
         val ca = clientA
         val cb = clientB
-        if (ca == null && cb == null) return
         val termosBusca = listOfNotNull(termo, termoAposDona(termo))
         pool.execute {
             val futuroA = CompletableFuture.supplyAsync({
                 termosBusca.flatMap { t ->
-                    ca?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                    buscarComRelogin(ca ?: reconectarMercado(store.mercadoA()).getOrNull(), ehB = false, t, SUGESTOES_TIMEOUT_MS)
                         .orEmpty()
                 }.map { p -> Achado(ehB = false, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
             }, pool)
             val futuroB = CompletableFuture.supplyAsync({
                 termosBusca.flatMap { t ->
-                    cb?.let { runCatching { it.searchProducts(t, SUGESTOES_TIMEOUT_MS) }.getOrNull() }
+                    buscarComRelogin(cb ?: reconectarMercado(store.mercadoB()).getOrNull(), ehB = true, t, SUGESTOES_TIMEOUT_MS)
                         .orEmpty()
                 }.map { p -> Achado(ehB = true, codigo = p.code, descricao = p.description, imagem = p.imageUrl) }
             }, pool)
@@ -1157,6 +1161,93 @@ class MainActivity : AppCompatActivity() {
      * login falha, o erro real volta junto (ex.: senha recusada), em vez
      * do genérico "não conectado".
      */
+    /** v2.44: login com rodízio de usuários (só Redemarket). Começa no
+     *  usuário indicado e, em falha de login/sessão, pula para o próximo
+     *  da lista (08, 09, ... voltando ao 01) até conectar — no máximo
+     *  uma volta completa, com pausa curta entre tentativas para não
+     *  martelar o servidor. Erro de rede/transitório não gira a lista:
+     *  trocar de usuário não conserta falta de internet. O usuário que
+     *  funcionou fica guardado para a próxima abertura. Carlão: login
+     *  único, sem rodízio. */
+    private fun loginComRodizio(
+        cfg: MercadoConfig,
+        ehB: Boolean,
+        usuarioInicial: String = cfg.usuario
+    ): Result<CartazFacilClient> {
+        if (!ehB) {
+            return runCatching {
+                CartazFacilClient(userAgent, cfg.baseUrl).also { it.login(cfg.usuario, cfg.senha) }
+            }
+        }
+        var usuario = usuarioInicial.takeIf { it in MarketStore.USUARIOS_REDE }
+            ?: store.usuarioRedeInicial(cfg.usuario)
+        var ultimoErro: Throwable? = null
+        repeat(MarketStore.USUARIOS_REDE.size) { tentativa ->
+            if (tentativa > 0) {
+                try { Thread.sleep(400L) } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return Result.failure(ultimoErro ?: RuntimeException("Login interrompido"))
+                }
+            }
+            val r = runCatching {
+                CartazFacilClient(userAgent, cfg.baseUrl).also { it.login(usuario, cfg.senha) }
+            }
+            r.getOrNull()?.let { novo ->
+                usuarioAtualB = usuario
+                store.registrarUsuarioRedeOk(usuario)
+                return Result.success(novo)
+            }
+            ultimoErro = r.exceptionOrNull()
+            if (ultimoErro !is CartazLoginException) {
+                return Result.failure(ultimoErro ?: RuntimeException("Falha ao conectar"))
+            }
+            usuario = MarketStore.proximoUsuarioRede(usuario)
+        }
+        return Result.failure(ultimoErro ?: RuntimeException("Falha ao conectar"))
+    }
+
+    /** v2.44: relogin após sessão caída. No Redemarket pula para o
+     *  PRÓXIMO usuário do rodízio (não o mesmo): se outro aparelho
+     *  derrubou esta sessão ao entrar com o mesmo login, voltar com o
+     *  mesmo usuário derrubaria o outro de volta. No Carlão, reloga no
+     *  mesmo cliente, como antes. */
+    private fun relogarAposQueda(
+        cliente: CartazFacilClient,
+        cfg: MercadoConfig,
+        ehB: Boolean
+    ): Result<CartazFacilClient> {
+        if (!ehB) {
+            return runCatching { cliente.login(cfg.usuario, cfg.senha) }.map { cliente }
+        }
+        val proximo = MarketStore.proximoUsuarioRede(usuarioAtualB ?: cfg.usuario)
+        return loginComRodizio(cfg, ehB = true, usuarioInicial = proximo)
+            .onSuccess { clientB = it }
+    }
+
+    /** v2.44: busca por nome com relogin — sessão caída reloga (com
+     *  rodízio no Redemarket) e repete a busca uma vez. Vale para
+     *  sugestões, pesquisa por nome e fallback. Qualquer outra falha
+     *  devolve null, como antes. */
+    private fun buscarComRelogin(
+        client: CartazFacilClient?,
+        ehB: Boolean,
+        termo: String,
+        timeoutMs: Int = 0
+    ): List<CartazProduct>? {
+        val cliente = client ?: return null
+        fun buscar(c: CartazFacilClient): List<CartazProduct> =
+            if (timeoutMs > 0) c.searchProducts(termo, timeoutMs) else c.searchProducts(termo)
+        return try {
+            buscar(cliente)
+        } catch (e: CartazLoginException) {
+            val cfg = if (ehB) store.mercadoB() else store.mercadoA()
+            val novo = relogarAposQueda(cliente, cfg, ehB).getOrNull() ?: return null
+            runCatching { buscar(novo) }.getOrNull()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun reconectarMercado(cfg: MercadoConfig): Result<CartazFacilClient> {
         val ehB = cfg.baseUrl.contains("rmarket", ignoreCase = true)
         val atual = if (ehB) clientB else clientA
@@ -1167,9 +1258,7 @@ class MainActivity : AppCompatActivity() {
             return Result.failure(RuntimeException("Mercado não conectado"))
         }
         if (ehB) ultimaReconexaoB = agora else ultimaReconexaoA = agora
-        return runCatching {
-            CartazFacilClient(userAgent, cfg.baseUrl).also { it.login(cfg.usuario, cfg.senha) }
-        }.onSuccess { novo ->
+        return loginComRodizio(cfg, ehB).onSuccess { novo ->
             if (ehB) clientB = novo else clientA = novo
         }
     }
@@ -1198,13 +1287,14 @@ class MainActivity : AppCompatActivity() {
         val r1 = runCatching { cliente.lookupPrice(codigo) }
         val err = r1.exceptionOrNull()
         if (err is CartazLoginException) {
-            val relogin = runCatching { cliente.login(cfg.usuario, cfg.senha) }
+            val ehB = cfg.baseUrl.contains("rmarket", ignoreCase = true)
+            val relogin = relogarAposQueda(cliente, cfg, ehB)
             // Se o relogin falhar, mostra o motivo real (ex.: senha
             // recusada) em vez do erro original da sessão expirada.
-            if (relogin.isFailure) {
+            val novo = relogin.getOrElse {
                 return Result.failure(relogin.exceptionOrNull() ?: err)
             }
-            return runCatching { cliente.lookupPrice(codigo) }
+            return runCatching { novo.lookupPrice(codigo) }
         }
         if (err !is CartazTransientException && err !is java.io.IOException) return r1
         try {
@@ -1237,8 +1327,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 cliente.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
             } catch (e: CartazLoginException) {
-                cliente.login(cfg.usuario, cfg.senha)
-                cliente.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
+                val novo = relogarAposQueda(cliente, cfg, ehB = true).getOrThrow()
+                novo.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
             }
         }.getOrNull() ?: return gertec
         // O ELO já vem no preço do Cartaz (parser anexa quando o registro
@@ -1303,21 +1393,21 @@ class MainActivity : AppCompatActivity() {
         val okA = resA.getOrNull()
         val okB = resB.getOrNull()
         if (falhaPermiteFallback(resA.exceptionOrNull()) && okB != null) {
-            buscarPrecoPorNome(clientA, codigo, okB.product.description)
+            buscarPrecoPorNome(clientA, ehB = false, codigo, okB.product.description)
                 ?.let { return Result.success(it) to resB }
         }
         if (falhaPermiteFallback(resB.exceptionOrNull()) && okA != null) {
-            buscarPrecoPorNome(clientB, codigo, okA.product.description)
+            buscarPrecoPorNome(clientB, ehB = true, codigo, okA.product.description)
                 ?.let { return resA to Result.success(it) }
         }
         // P6: produto achado por EAN mas sem preço — tenta por nome no
         // mesmo mercado, usando a descrição do produto achado.
         (resA.exceptionOrNull() as? PriceNotFoundException)?.product?.description?.let { desc ->
-            buscarPrecoPorNome(clientA, codigo, desc)
+            buscarPrecoPorNome(clientA, ehB = false, codigo, desc)
                 ?.let { return Result.success(it) to resB }
         }
         (resB.exceptionOrNull() as? PriceNotFoundException)?.product?.description?.let { desc ->
-            buscarPrecoPorNome(clientB, codigo, desc)
+            buscarPrecoPorNome(clientB, ehB = true, codigo, desc)
                 ?.let { return resA to Result.success(it) }
         }
         return resA to resB
@@ -1347,7 +1437,7 @@ class MainActivity : AppCompatActivity() {
         val okA = resA.getOrNull() ?: return resA to resB
         val okB = resB.getOrNull() ?: return resA to resB
         if (!descricoesDivergentes(okA.product.description, okB.product.description)) return resA to resB
-        val reResolvido = buscarPrecoPorNome(clientB, codigo, okA.product.description)
+        val reResolvido = buscarPrecoPorNome(clientB, ehB = true, codigo, okA.product.description)
         return resA to (reResolvido?.let { Result.success(it) } ?: Result.failure(ProductNotFoundException()))
     }
 
@@ -1389,6 +1479,7 @@ class MainActivity : AppCompatActivity() {
      *  já é 1.0 no critério atual. */
     private fun buscarPrecoPorNome(
         client: CartazFacilClient?,
+        ehB: Boolean,
         codigo: String,
         descricaoReferencia: String
     ): PriceLookupResult? {
@@ -1400,11 +1491,11 @@ class MainActivity : AppCompatActivity() {
         val refTamanho = tamanhoDe(descricaoReferencia)
         // Etapa 1: frase com os 3 primeiros termos.
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
-            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia)?.let { return it }
         }
         // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
         marca?.let {
-            avaliarCandidatos(client, codigo, refTokens, refTamanho, marca, it, descricaoReferencia)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, it, descricaoReferencia)?.let { return it }
         }
         return null
     }
@@ -1418,6 +1509,7 @@ class MainActivity : AppCompatActivity() {
      *  e a ordem da plataforma decidia (a busca por "tomate" devolve 512). */
     private fun avaliarCandidatos(
         client: CartazFacilClient,
+        ehB: Boolean,
         codigo: String,
         refTokens: List<String>,
         refTamanho: String?,
@@ -1425,8 +1517,7 @@ class MainActivity : AppCompatActivity() {
         termo: String,
         refDescricao: String
     ): PriceLookupResult? {
-        val candidatos = runCatching { client.searchProducts(termo, timeoutMs = 5000) }.getOrNull()
-            ?: return null
+        val candidatos = buscarComRelogin(client, ehB, termo, timeoutMs = 5000) ?: return null
         val ordenados = candidatos.distinctBy { it.id }
             .mapNotNull { produto ->
                 val tokens = tokensRelevantes(produto.description)
@@ -1437,7 +1528,10 @@ class MainActivity : AppCompatActivity() {
                 Triple(produto, score, extras)
             }.sortedWith(compareByDescending<Triple<CartazProduct, Double, Int>> { it.second }.thenBy { it.third })
         for ((produto, _, _) in ordenados.take(2)) {
-            val achado = runCatching { client.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
+            // Se a busca relogou (rodízio), o cliente válido é o atual
+            // do mercado, não o capturado com a sessão caída.
+            val clientePreco = (if (ehB) clientB else clientA) ?: client
+            val achado = runCatching { clientePreco.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
             if (achado != null) return achado
         }
         return null
