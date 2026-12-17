@@ -1,1 +1,1 @@
-{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.44/ComparaPreco-debug.apk","force":true,"notes":"Rodizio de logins no Redemarket: se a sessao cair, o app pula para o proximo usuario sozinho; busca por nome tambem reloga","versionCode":45,"versionName":"2.44"}
+{"apkUrl":"https://github.com/badalipe/ComparaPreco-projeto/releases/download/v2.44/ComparaPreco-debug.apk","force":true,"notes":"Melhorias de conectividade e estabilidade na consulta de preços","versionCode":45,"versionName":"2.44"}
