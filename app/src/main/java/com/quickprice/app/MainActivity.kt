@@ -1653,12 +1653,36 @@ class MainActivity : AppCompatActivity() {
         else -> token
     }
 
+    /** v2.49: unidade por extenso vira abreviação — o Carlão escreve
+     *  "Laranja Pera Kilo" e o Redemarket "LARANJA PERA KG"; sem isso
+     *  "kilo" (4 letras) virava token relevante, entrava nos "demais"
+     *  e o candidato certo era rejeitado (só "pera" batia, mínimo 2).
+     *  Com número grudado ou separado vira tamanho ("5 kilos" -> "5kg",
+     *  "500 gramas" -> "500g"); solta vira a abreviação, que o filtro
+     *  de tokens já descarta ("kilo" -> "kg", "duzia" -> "dz").
+     *  "pacote" -> "pct" pelo mesmo motivo do "pct" já ser stopword:
+     *  é embalagem genérica, um mercado escreve e o outro não. */
+    private fun normalizarUnidades(s: String): String {
+        var t = semAcentos(s)
+        t = Regex("\\b(\\d+)\\s*(?:kilos?|quilos?)\\b").replace(t, "$1kg")
+        t = Regex("\\b(\\d+)\\s*gramas?\\b").replace(t, "$1g")
+        t = Regex("\\b(\\d+)\\s*litros?\\b").replace(t, "$1l")
+        t = Regex("\\b(\\d+)\\s*unidades?\\b").replace(t, "$1un")
+        t = Regex("\\b(?:kilos?|quilos?)\\b").replace(t, "kg")
+        t = Regex("\\bgramas?\\b").replace(t, "g")
+        t = Regex("\\blitros?\\b").replace(t, "l")
+        t = Regex("\\bunidades?\\b").replace(t, "un")
+        t = Regex("\\bduzias?\\b").replace(t, "dz")
+        t = Regex("\\bpacotes?\\b").replace(t, "pct")
+        return t
+    }
+
     /** Tamanho da descrição (130g, 1l, 12un...), normalizado (130gr vira
      *  130g). P5: "12un"/"6un" também é tamanho — protege a quantidade
      *  de unidades (12un x 6un não é o mesmo produto) e tira o "12un"
      *  dos tokens descritivos. */
     private fun tamanhoDe(descricao: String): String? =
-        limparDescricao(descricao).lowercase().split(Regex("[^a-z0-9]+"))
+        normalizarUnidades(limparDescricao(descricao).lowercase()).split(Regex("[^a-z0-9]+"))
             .firstOrNull { it.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)")) }
             ?.replace(Regex("gr$"), "g")
             ?.replace(Regex("lt$"), "l")
@@ -1678,7 +1702,7 @@ class MainActivity : AppCompatActivity() {
      *  da marca. Com a stopword os dois lados viram [farinha, benta,
      *  trigo] e a marca passa a ser "benta". */
     private fun tokensRelevantes(descricao: String): List<String> =
-        limparDescricao(descricao).lowercase()
+        normalizarUnidades(limparDescricao(descricao).lowercase())
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
@@ -2163,7 +2187,7 @@ class MainActivity : AppCompatActivity() {
     /** Descrição normalizada: limpa, tira stopwords e ORDENA os tokens
      *  (assim "Sagu Yoki Uva 250g" = "Sagu Yoki 250g Uva", de mercados diferentes). */
     private fun normDesc(d: String): String =
-        limparDescricao(d).lowercase()
+        normalizarUnidades(limparDescricao(d).lowercase())
             .split(Regex("[^a-z0-9]+"))
             .filter { it.isNotEmpty() && it !in listOf("un", "unid", "familia") }
             .sorted()
