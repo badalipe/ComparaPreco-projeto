@@ -406,7 +406,15 @@
 
   // ---------- Nomes dos aparelhos (só neste painel) ----------
   // Apelidos definidos por Felipe para facilitar a identificação.
-  // A correspondência é pelo modelo que o app grava em installs.model.
+  // A correspondência é pelo código curto do aparelho (8 primeiros
+  // caracteres do installId) ou pelo modelo que o app grava em installs.model.
+  var NICKNAMES_POR_CODIGO = {
+    "f9a0eb00": "Gerente Guilherme"
+  };
+  function nicknameForInstallId(installId){
+    var shortId = String(installId || "").slice(0,8).toLowerCase();
+    return NICKNAMES_POR_CODIGO[shortId] || "";
+  }
   function nicknameForModel(model){
     var raw = String(model || "").trim();
     if (!raw) return "";
@@ -517,7 +525,7 @@
       var last = fmtSeen(doc.lastSeen);
       var isActiveToday = doc.lastSeen && doc.lastSeen >= startToday;
       var pill = doc.lastSeen ? '<span class="pill' + (isActiveToday ? '' : ' idle') + '">' + (isActiveToday ? 'Ativo hoje' : 'Visto há ' + Math.max(1, Math.round((startToday - new Date(doc.lastSeen).setHours(0,0,0,0)) / 86400000)) + 'd') + '</span>' : '';
-      var nickname = nicknameForModel(doc.model);
+      var nickname = nicknameForInstallId(doc.installId) || nicknameForModel(doc.model);
       var modelLabel = displayModel(doc.model);
       var firstCell;
       if (nickname){
