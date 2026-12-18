@@ -68,6 +68,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtStatusIcon: TextView
     private lateinit var statusSpinner: ProgressBar
     private lateinit var statusRow: View
+    // v2.54: tela de abertura bloqueante enquanto a conexão inicial
+    // não termina (pedido do Felipe). Só na abertura: reconexões
+    // depois usam só o indicador do topo, sem travar a tela.
+    private lateinit var splashConexao: View
+    private val splashHandler = Handler(Looper.getMainLooper())
+    private var splashInicialPendente = true
+    private val splashTimeout = Runnable { esconderSplashConexao() }
     private lateinit var btnAjustes: Button
     private lateinit var txtProduto: TextView
     private lateinit var txtCodigo: TextView
@@ -240,6 +247,7 @@ class MainActivity : AppCompatActivity() {
         txtStatusIcon = findViewById(R.id.txtStatusIcon)
         statusSpinner = findViewById(R.id.statusSpinner)
         statusRow = findViewById(R.id.statusRow)
+        splashConexao = findViewById(R.id.splashConexao)
         btnAjustes = findViewById(R.id.btnAjustes)
         // v2.29: a tela de Ajustes existe de verdade — o indicador de
         // conexão abre ela (antes dizia "toque em Ajustes" sem ter para
@@ -413,6 +421,13 @@ class MainActivity : AppCompatActivity() {
     private fun conectarTudo() {
         if (busyLogin) return
         busyLogin = true
+        if (splashInicialPendente) {
+            splashConexao.visibility = View.VISIBLE
+            // Segurança: sem rede a conexão pode demorar; em 15s a
+            // tela some e o app abre normal (indicador mostra o estado).
+            splashHandler.removeCallbacks(splashTimeout)
+            splashHandler.postDelayed(splashTimeout, 15_000L)
+        }
         btnScan.isEnabled = false
         atualizarIndicadorConexao()
         val ma = store.mercadoA()
@@ -425,9 +440,18 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 busyLogin = false
                 btnScan.isEnabled = true
+                esconderSplashConexao()
                 atualizarIndicadorConexao()
             }
         }
+    }
+
+    /** Some com a tela de abertura (conexão terminou, sucesso ou
+     *  falha, ou timeout de segurança). Idempotente. */
+    private fun esconderSplashConexao() {
+        splashInicialPendente = false
+        splashHandler.removeCallbacks(splashTimeout)
+        if (::splashConexao.isInitialized) splashConexao.visibility = View.GONE
     }
 
     /** Indicador de conexão no topo: sem nomes de mercado — só o estado.
@@ -3115,6 +3139,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        splashHandler.removeCallbacks(splashTimeout)
         updateDialog?.dismiss()
         updateDialog = null
         cancelarBuscaImagem()
