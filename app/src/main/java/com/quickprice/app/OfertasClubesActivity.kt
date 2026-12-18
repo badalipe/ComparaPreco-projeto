@@ -50,7 +50,8 @@ class OfertasClubesActivity : AppCompatActivity() {
         val pague: Int?,
         val fotoUrl: String?,
         val ean: String?,
-        val validade: String?
+        val validade: String?,
+        val clube: String = ""
     )
 
     private data class Clube(val nome: String, val ofertas: List<Oferta>)
@@ -77,7 +78,7 @@ class OfertasClubesActivity : AppCompatActivity() {
             setTypeface(typeface, Typeface.BOLD)
         })
         container.addView(TextView(this).apply {
-            text = "Preços de clube do Super Carlão e do Redemarket, sem precisar de conta nos clubes."
+            text = "Carlão e Redemarket juntos, melhores descontos primeiro — sem precisar de conta nos clubes."
             setTextColor(Color.parseColor("#9AA4BF"))
             textSize = 14f
             setPadding(0, dp(4), 0, 0)
@@ -167,7 +168,8 @@ class OfertasClubesActivity : AppCompatActivity() {
                             pague = o.optInt("pague").takeIf { it > 0 },
                             fotoUrl = o.optString("fotoUrl").trim().ifEmpty { null },
                             ean = o.optString("ean").trim().ifEmpty { null },
-                            validade = o.optString("validade").trim().ifEmpty { null }
+                            validade = o.optString("validade").trim().ifEmpty { null },
+                            clube = nomeClube
                         )
                     )
                 }
@@ -188,18 +190,15 @@ class OfertasClubesActivity : AppCompatActivity() {
             return
         }
         txtEstado.visibility = View.GONE
-        for (clube in clubes) {
-            if (clube.ofertas.isEmpty()) continue
-            container.addView(TextView(this).apply {
-                text = clube.nome
-                setTextColor(Color.parseColor("#8FA3FF"))
-                textSize = 17f
-                setTypeface(typeface, Typeface.BOLD)
-                setPadding(0, dp(24), 0, dp(4))
-            })
-            for (oferta in clube.ofertas) {
-                container.addView(cartaoOferta(oferta))
-            }
+        // v2.57 (pedido do Felipe): os dois clubes intercalados numa
+        // lista só, melhores descontos primeiro, selo do clube no card.
+        val todas = clubes.flatMap { it.ofertas }.sortedWith(
+            compareByDescending<Oferta> { descontoEfetivo(it) }
+                .thenBy { it.precoClube ?: Double.MAX_VALUE }
+                .thenBy { it.nome.lowercase() }
+        )
+        for (oferta in todas) {
+            container.addView(cartaoOferta(oferta))
         }
     }
 
@@ -239,6 +238,16 @@ class OfertasClubesActivity : AppCompatActivity() {
             val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             lp.marginStart = dp(12)
             layoutParams = lp
+        }
+        if (oferta.clube.isNotBlank()) {
+            val corClube = if (oferta.clube.contains("Carl")) "#F59E0B" else "#38BDF8"
+            textos.addView(TextView(this).apply {
+                text = oferta.clube
+                setTextColor(Color.parseColor(corClube))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, 0, 0, dp(2))
+            })
         }
         textos.addView(TextView(this).apply {
             text = oferta.nome
@@ -323,6 +332,22 @@ class OfertasClubesActivity : AppCompatActivity() {
             }
         }
         return linha
+    }
+
+    /** Desconto efetivo em % p/ ordenar: preço clube, desconto/cashback
+     *  percentual, cashback em valor sobre o preço, leve/pague. Sem
+     *  desconto conhecido = 0 (vai pro fim). */
+    private fun descontoEfetivo(o: Oferta): Double {
+        val candidatos = mutableListOf<Double>()
+        if (o.preco != null && o.precoClube != null && o.preco > 0 && o.precoClube < o.preco)
+            candidatos.add((o.preco - o.precoClube) / o.preco * 100)
+        o.descontoPercentual?.let { candidatos.add(it) }
+        o.cashbackPercentual?.let { candidatos.add(it) }
+        if (o.cashbackValor != null && o.preco != null && o.preco > 0)
+            candidatos.add(o.cashbackValor / o.preco * 100)
+        if (o.leve != null && o.pague != null && o.leve > o.pague)
+            candidatos.add((o.leve - o.pague).toDouble() / o.leve * 100)
+        return candidatos.maxOrNull() ?: 0.0
     }
 
     private fun formatarPercentual(valor: Double): String =
