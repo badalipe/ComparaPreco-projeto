@@ -32,6 +32,7 @@ object FotoHortifruti {
         "pimentao" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Green-Yellow-Red-Pepper-2009.jpg/500px-Green-Yellow-Red-Pepper-2009.jpg",
         "abobrinha" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/CSA-Striped-Zucchini.jpg/500px-CSA-Striped-Zucchini.jpg",
         "chuchu" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Chayote_1.jpg/500px-Chayote_1.jpg",
+        "xuxu" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Chayote_1.jpg/500px-Chayote_1.jpg",
         "beterraba" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Detroitdarkredbeets.png/250px-Detroitdarkredbeets.png",
         "repolho" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Starr_080103-1276_Brassica_oleracea_var._capitata.jpg/500px-Starr_080103-1276_Brassica_oleracea_var._capitata.jpg",
         "coentro" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Koriander_%28Coriandrum_sativum%29_Frische_B%C3%BCndel%2C_beim_T%C3%BCrken_in_MA--Josef_Schlaghecken.jpg/500px-Koriander_%28Coriandrum_sativum%29_Frische_B%C3%BCndel%2C_beim_T%C3%BCrken_in_MA--Josef_Schlaghecken.jpg",
@@ -46,6 +47,7 @@ object FotoHortifruti {
         "quiabo" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Bucket_of_raw_okra_pods.jpg/500px-Bucket_of_raw_okra_pods.jpg",
         "jilo" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Fruta_Jil%C3%B3.JPG/500px-Fruta_Jil%C3%B3.JPG",
         "berinjela" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Aubergine.jpg/500px-Aubergine.jpg",
+        "beringela" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Aubergine.jpg/500px-Aubergine.jpg",
         "pepino" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/ARS_cucumber.jpg/500px-ARS_cucumber.jpg",
         "abobora" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Pumpkin.jpg/500px-Pumpkin.jpg",
         "mandioca" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/PeeLawPeeNam_Cassava_root_Yuca_Manioc.jpg/500px-PeeLawPeeNam_Cassava_root_Yuca_Manioc.jpg",
@@ -67,7 +69,13 @@ object FotoHortifruti {
         "goiaba" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Goiaba_vermelha.jpg/500px-Goiaba_vermelha.jpg",
         "caqui" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Persimmon-oliv1.jpg/500px-Persimmon-oliv1.jpg",
         "figo" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Fresh_figs.jpg/500px-Fresh_figs.jpg",
-        "coco" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Coconut.jpg/500px-Coconut.jpg"
+        "coco" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Coconut.jpg/500px-Coconut.jpg",
+        // Grafia junta/sem hífen que aparece em cadastro
+        "couveflor" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Bloemkool.jpg/500px-Bloemkool.jpg",
+        "alhoporo" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Leek.jpg/500px-Leek.jpg",
+        "batatadoce" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Batata_doce.jpg/500px-Batata_doce.jpg",
+        "cheiroverde" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Curly_parsley.jpg/500px-Curly_parsley.jpg",
+        "milhoverde" to "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Corn_on_the_cob.jpg/500px-Corn_on_the_cob.jpg"
     )
 
     // Produto processado não ganha foto do hortifruti fresco: molho de
