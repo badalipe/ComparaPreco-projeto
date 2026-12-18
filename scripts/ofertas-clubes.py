@@ -215,7 +215,7 @@ def ler_ofertas(clube):
     dados = graphql(clube["accountid"], LOGIN, {"username": usuario, "password": senha})
     token = dados["login"]["accessToken"]
     unidades = listar_unidades(clube, token)
-    unidade = unidades[0]["_id"]
+    unidade = str(unidades[0]["id_erp"])  # unit espera id_erp, nao _id (com _id volta 0 silencioso)
     fragmento = FRAGMENTO_EAN if clube["com_ean"] else FRAGMENTO_BASE
     ofertas, vistos = [], set()
 
@@ -306,10 +306,10 @@ def ler_ofertas(clube):
             nome_loja = str(u.get("name") or "").strip()
             try:
                 achadas = coletar(f"loja {nome_loja}", False, None,
-                                  unidade_alvo=u["_id"])
+                                  unidade_alvo=str(u["id_erp"]))
                 if not achadas:
                     coletar(f"loja {nome_loja} personalizadas", True, None,
-                            unidade_alvo=u["_id"])
+                            unidade_alvo=str(u["id_erp"]))
             except Exception as exc:
                 print(f"{clube['nome']}: loja {nome_loja} falhou ({exc})")
             if ofertas:
