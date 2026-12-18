@@ -86,8 +86,21 @@ object FotoHortifruti {
         "desidratado", "desidratada", "frito", "frita", "palha", "chips",
         "farinha", "doce", "geleia", "vinagre", "tempero", "po", "flocos",
         "congelado", "congelada", "cristalizado", "cristalizada",
-        "fuba", "canica", "pipoca", "ralado", "ralada", "leite"
+        "fuba", "canica", "pipoca", "ralado", "ralada", "leite",
+        // Sabor de processado não é o hortifruti: iogurte de morango
+        // ganhava foto de morango (print 18/12, Iogurte Nestlé Gar
+        // 1,250g Morango). Categorias em que a fruta é só o sabor:
+        "iogurte", "bebida", "lacteo", "lactea", "fermentado", "sorvete",
+        "bala", "chiclete", "shampoo", "sabonete", "detergente",
+        "amaciante", "perfume", "creme", "achocolatado", "cereal",
+        "biscoito", "bolacha", "bolo", "torta", "pudim", "mousse",
+        "vitamina", "shake", "whey", "nectar", "refresco", "essencia",
+        "aroma", "sabor", "xarope", "cha"
     )
+
+    // Qualificador que pode vir antes do item ("mini cenoura",
+    // "baby alface") sem o produto deixar de ser o hortifruti.
+    private val QUALIFICADORES_ANTES = setOf("mini", "baby", "organico", "organica")
 
     // Frases casam ANTES das exclusões e do token solto: "batata doce"
     // tem foto própria (não a da batata, e "doce" é exclusão), "couve
@@ -116,8 +129,13 @@ object FotoHortifruti {
     fun urlPara(descricao: String, largura: Int = ImageUrl.LARGURA_DETALHE): String? {
         val tokens = tokens(descricao)
         if (tokens.isEmpty()) return null
+        // O hortifruti é o produto, não o sabor: a palavra/frase da
+        // foto tem que abrir a descrição (ou vir logo depois de um
+        // qualificador como "mini"). "Morango Kg" ganha foto;
+        // "Iogurte Nestlé Morango" e "Bolo de Cenoura" não.
+        val inicio = if (tokens.first() in QUALIFICADORES_ANTES) 1 else 0
         for ((frase, url) in FOTOS_FRASE) {
-            if (tokens.windowed(frase.size).any { it == frase }) {
+            if (tokens.drop(inicio).take(frase.size) == frase) {
                 return ImageUrl.otimizar(url, largura)
             }
         }
@@ -125,7 +143,7 @@ object FotoHortifruti {
         for (frase in EXCLUSOES_FRASE) {
             if (tokens.windowed(frase.size).any { it == frase }) return null
         }
-        val palavra = tokens.firstOrNull { it in FOTOS } ?: return null
+        val palavra = tokens.getOrNull(inicio)?.takeIf { it in FOTOS } ?: return null
         return ImageUrl.otimizar(FOTOS[palavra], largura)
     }
 

@@ -1144,7 +1144,19 @@ class MainActivity : AppCompatActivity() {
     private fun precoUnitario(descricao: String, preco: BigDecimal): String? {
         val m = Regex("(\\d+(?:[.,]\\d+)?)\\s*(KG|KGS|G|GR|ML|L|LT|LTS)\\b",
             RegexOption.IGNORE_CASE).find(descricao) ?: return null
-        val qtd = m.groupValues[1].replace(",", ".").toDoubleOrNull() ?: return null
+        // "1,250g" é 1250 gramas (vírgula de milhar), não 1,25g — sem
+        // isso o R$/kg do iogurte de 1,25kg saía R$ 15.192 (print
+        // 18/12). Separador com exatamente 3 dígitos em g/ml é milhar;
+        // em kg/L é decimal ("1,250kg" = 1,25kg, "1,5L" = 1,5L).
+        val bruto = m.groupValues[1]
+        val unidadeBruta = m.groupValues[2].uppercase()
+        val qtd = if (unidadeBruta in listOf("G", "GR", "ML") &&
+            bruto.matches(Regex("\\d+[.,]\\d{3}"))
+        ) {
+            bruto.replace(",", "").replace(".", "").toDoubleOrNull() ?: return null
+        } else {
+            bruto.replace(",", ".").toDoubleOrNull() ?: return null
+        }
         if (qtd <= 0) return null
         val unidade = m.groupValues[2].uppercase()
         val fator = when (unidade) {
@@ -1754,6 +1766,11 @@ class MainActivity : AppCompatActivity() {
      *  é embalagem genérica, um mercado escreve e o outro não. */
     private fun normalizarUnidades(s: String): String {
         var t = semAcentos(s)
+        // "1,250g"/"1.250ml" = 1250 (milhar): sem juntar, o split por
+        // não-alfanumérico virava tamanho "250g" e o matcher rejeitava
+        // o candidato certo do outro mercado ("1250g") na porta do
+        // tamanho — Iogurte Nestlé Gar 1,250g não achava no Redemarket.
+        t = Regex("\\b(\\d+)[.,](\\d{3})\\s*(g|gr|ml)\\b").replace(t, "$1$2$3")
         t = Regex("\\b(\\d+)\\s*(?:kilos?|quilos?)\\b").replace(t, "$1kg")
         t = Regex("\\b(\\d+)\\s*gramas?\\b").replace(t, "$1g")
         t = Regex("\\b(\\d+)\\s*litros?\\b").replace(t, "$1l")
@@ -1813,7 +1830,7 @@ class MainActivity : AppCompatActivity() {
             .split(Regex("[^a-z0-9]+"))
             .filter { token ->
                 token.length >= 3 &&
-                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "dona", "comum") &&
+                    token !in listOf("un", "unid", "familia", "bdj", "bj", "pct", "cx", "pt", "alimen", "alim", "inf", "infantil", "emb", "sache", "gar", "garrafa", "frasco", "dona", "comum") &&
                     !token.matches(Regex("\\d+(g|gr|kg|ml|l|lt|un)"))
             }
             // v2.47: token repetido na descrição ("Cenoura Kg Kg",
