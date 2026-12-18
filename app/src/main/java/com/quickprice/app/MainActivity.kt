@@ -556,7 +556,13 @@ class MainActivity : AppCompatActivity() {
             pararAnimacaoSkeleton(textView)
             textView.background = null
             skeletonColors.remove(textView)?.let(textView::setTextColor)
-            skeletonTexts.remove(textView)?.let { textView.text = it }
+            // v2.58: nunca restaurar o texto anterior — o preço do
+            // produto passado não pode reaparecer no cartão novo
+            // (6231 tomate mostrando o R$ 18,99 do iogurte anterior).
+            // Quem escreve o texto é mostrarResultado, sempre a
+            // partir do resultado da consulta atual.
+            skeletonTexts.remove(textView)
+            textView.text = ""
         }
     }
 
@@ -567,7 +573,9 @@ class MainActivity : AppCompatActivity() {
         pararAnimacaoSkeleton(textView)
         textView.background = null
         skeletonColors.remove(textView)?.let(textView::setTextColor)
-        skeletonTexts.remove(textView)?.let { textView.text = it }
+        // v2.58: idem pararSkeletonDados — sem restaurar texto antigo.
+        skeletonTexts.remove(textView)
+        textView.text = ""
     }
 
     private fun cancelarBuscaImagem() {
@@ -1500,7 +1508,8 @@ class MainActivity : AppCompatActivity() {
      *  de outra busca. Se o fallback também falhar, o erro original é
      *  mantido. */
     private fun falhaPermiteFallback(e: Throwable?) =
-        e is ProductNotFoundException || e is CartazTransientException || e is java.io.IOException
+        e is ProductNotFoundException || e is PriceNotFoundException ||
+            e is CartazTransientException || e is java.io.IOException
 
     /** Busca o preço de um produto pelo nome no mercado que falhou por código.
      *  Em 2 etapas: (1) busca pela frase com os 3 primeiros termos relevantes
