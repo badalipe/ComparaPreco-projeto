@@ -67,11 +67,35 @@ query GetUnits {
 """
 
 APP_SALES = """
-query AppSales($page: Int!, $pageSize: Int!, $unit: String) {
-  appSales(page: $page, pageSize: $pageSize, unit: $unit) {
+query AppSales($page: Int!, $pageSize: Int!, $unit: String,
+               $personalized: Boolean, $activatable: Boolean,
+               $offersScheduleId: ID, $campaignId: ID) {
+  appSales(page: $page, pageSize: $pageSize, unit: $unit,
+           personalized: $personalized, activatable: $activatable,
+           offersScheduleId: $offersScheduleId, campaignId: $campaignId) {
     records
     page
     appSales { ...AppSaleFragment }
+  }
+}
+"""
+
+# Diagnóstico público (sem login): encarte/banners ativos na unidade.
+# Só contagens no log; nunca conteúdo pessoal.
+CURRENT_FLYER = """
+query CurrentFlyer($unit: String!) {
+  currentFlyer(unit: $unit) { _id title flyerPage { image } }
+}
+"""
+CLUB_BANNERS = """
+query ClubBanners($unit: String) {
+  appBanners(unit: $unit) {
+    _id
+    action {
+      __typename
+      ... on ActionViewSales { offersScheduleId }
+      ... on ActionViewCampaignSales { campaignId }
+    }
   }
 }
 """
@@ -159,6 +183,23 @@ def escolher_unidade(clube, token):
     return escolhida["_id"]
 
 
+def ids_de_banners(clube, campo):
+    """IDs de agenda/campanha dos banners públicos (sem login, sem unit:
+    com unit a lista pública volta vazia). Só os IDs, nada pessoal."""
+    try:
+        dados = graphql(clube["accountid"], CLUB_BANNERS, {"unit": None})
+    except Exception as exc:
+        print(f"{clube['nome']}: banners falharam ({exc})", file=sys.stderr)
+        return []
+    ids = []
+    for b in dados.get("appBanners") or []:
+        ident = (b.get("action") or {}).get(campo)
+        if ident and ident not in ids:
+            ids.append(ident)
+    print(f"{clube['nome']}: banners com {campo}: {len(ids)}")
+    return ids
+
+
 def ler_ofertas(clube):
     usuario = os.environ.get(clube["env_user"], "").strip()
     senha = os.environ.get(clube["env_pass"], "")
@@ -169,35 +210,97 @@ def ler_ofertas(clube):
     unidade = escolher_unidade(clube, token)
     fragmento = FRAGMENTO_EAN if clube["com_ean"] else FRAGMENTO_BASE
     ofertas, vistos = [], set()
-    pagina, tamanho = 1, 50
-    while pagina <= 20:  # teto de segurança: 1000 ofertas
-        dados = graphql(
-            clube["accountid"], APP_SALES + fragmento,
-            {"page": pagina, "pageSize": tamanho, "unit": unidade}, token=token,
-        )
-        bloco = dados.get("appSales") or {}
-        lote = bloco.get("appSales") or []
-        for o in lote:
-            nome = str(o.get("name") or "").strip()
-            if not nome:
-                continue
-            chave = (str(o.get("sku") or ""), nome.lower())
-            if chave in vistos:
-                continue
-            vistos.add(chave)
-            ofertas.append({
-                "nome": nome,
-                "preco": numero(o.get("price")),
-                "precoClube": numero(o.get("discounted_price")),
-                "fotoUrl": o.get("image_url") or None,
-                "ean": ean_de(o),
-                "validade": validade_de(o),
-            })
-        total = bloco.get("records") or 0
-        if not lote or pagina * tamanho >= total:
-            break
-        pagina += 1
+
+    def coletar(rotulo, personalized, activatable,
+                offers_schedule_id=None, campaign_id=None):
+        """Uma variante de filtro do AppSales; loga só a contagem.
+
+        O app separa ofertas gerais (personalized=false) das
+        personalizadas (personalized=true) — omitir o parâmetro pode
+        filtrar tudo se o padrão do servidor for personalizadas.
+        """
+        pagina, tamanho, achadas = 1, 50, 0
+        while pagina <= 20:  # teto de segurança: 1000 ofertas/variante
+            dados = graphql(
+                clube["accountid"], APP_SALES + fragmento,
+                {"page": pagina, "pageSize": tamanho, "unit": unidade,
+                 "personalized": personalized, "activatable": activatable,
+                 "offersScheduleId": offers_schedule_id,
+                 "campaignId": campaign_id},
+                token=token,
+            )
+            bloco = dados.get("appSales") or {}
+            lote = bloco.get("appSales") or []
+            for o in lote:
+                nome = str(o.get("name") or "").strip()
+                if not nome:
+                    continue
+                chave = (str(o.get("sku") or ""), nome.lower())
+                if chave in vistos:
+                    continue
+                vistos.add(chave)
+                achadas += 1
+                ofertas.append({
+                    "nome": nome,
+                    "preco": numero(o.get("price")),
+                    "precoClube": numero(o.get("discounted_price")),
+                    "fotoUrl": o.get("image_url") or None,
+                    "ean": ean_de(o),
+                    "validade": validade_de(o),
+                })
+            total = bloco.get("records") or 0
+            if not lote or pagina * tamanho >= total:
+                break
+            pagina += 1
+        print(f"{clube['nome']}: AppSales {rotulo} -> {achadas} novas "
+              f"(total {len(ofertas)})")
+        return achadas
+
+    coletar("gerais (personalized=false)", False, None)
+    coletar("personalizadas (personalized=true)", True, None)
+    if not ofertas:
+        # Banners públicos apontam campanhas/agendas de ofertas; no app,
+        # tocar no banner lista as ofertas com offersScheduleId/campaignId.
+        for rotulo, campo in (("agenda do banner", "offersScheduleId"),
+                              ("campanha do banner", "campaignId")):
+            for ident in ids_de_banners(clube, campo):
+                if campo == "offersScheduleId":
+                    coletar(rotulo, False, None, offers_schedule_id=ident)
+                else:
+                    coletar(rotulo, False, None, campaign_id=ident)
+    if not ofertas:
+        # Último recurso: talvez o padrão exija activatable explícito.
+        coletar("gerais ativáveis (activatable=true)", False, True)
+        coletar("gerais não-ativáveis (activatable=false)", False, False)
+        coletar("sem filtro personalized", None, None)
+    if not ofertas:
+        diagnostico_publico(clube, unidade)
     return ofertas
+
+
+def diagnostico_publico(clube, unidade):
+    """Sem ofertas: encarte/banners ativos ajudam a separar 'clube sem
+    oferta hoje' de 'filtro errado'. Consultas públicas, só contagens."""
+    try:
+        dados = graphql(clube["accountid"], CURRENT_FLYER, {"unit": unidade})
+        encartes = dados.get("currentFlyer") or []
+        if isinstance(encartes, dict):
+            encartes = [encartes]
+        paginas = sum(len(e.get("flyerPage") or []) for e in encartes)
+        print(f"{clube['nome']}: CurrentFlyer -> {len(encartes)} encarte(s), "
+              f"{paginas} página(s)")
+    except Exception as exc:
+        print(f"{clube['nome']}: CurrentFlyer falhou ({exc})", file=sys.stderr)
+    try:
+        dados = graphql(clube["accountid"], CLUB_BANNERS, {"unit": None})
+        banners = dados.get("appBanners") or []
+        tipos = {}
+        for b in banners:
+            tipo = str((b.get("action") or {}).get("__typename") or "?")
+            tipos[tipo] = tipos.get(tipo, 0) + 1
+        print(f"{clube['nome']}: ClubBanners -> {len(banners)} banner(s) {tipos}")
+    except Exception as exc:
+        print(f"{clube['nome']}: ClubBanners falhou ({exc})", file=sys.stderr)
 
 
 def main():
