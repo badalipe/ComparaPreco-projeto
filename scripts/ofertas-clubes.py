@@ -69,9 +69,11 @@ query GetUnits {
 APP_SALES = """
 query AppSales($page: Int!, $pageSize: Int!, $unit: String,
                $personalized: Boolean, $activatable: Boolean,
+               $isFlash: Boolean, $ignoreCache: Boolean,
                $offersScheduleId: ID, $campaignId: ID) {
   appSales(page: $page, pageSize: $pageSize, unit: $unit,
            personalized: $personalized, activatable: $activatable,
+           isFlash: $isFlash, ignoreCache: $ignoreCache,
            offersScheduleId: $offersScheduleId, campaignId: $campaignId) {
     records
     page
@@ -157,7 +159,7 @@ def validade_de(oferta):
     return None
 
 
-def escolher_unidade(clube, token):
+def listar_unidades(clube, token):
     """AppSales exige a unidade (loja): sem ela o servidor responde
     "Invalid unit". GetUnits lista as lojas da rede; preferimos a filial
     do Felipe (id_erp), depois qualquer loja de Paraty, depois a primeira.
@@ -180,7 +182,9 @@ def escolher_unidade(clube, token):
              if "parat" in str((u.get("address_components") or {}).get("city_name") or "").lower()),
             unidades[0])
     print(f"{clube['nome']}: unidade {escolhida.get('name', '').strip()}")
-    return escolhida["_id"]
+    # preferida primeiro; as demais servem de varredura se ela voltar 0
+    # (a loja selecionada no app do Felipe pode ser outra).
+    return [escolhida] + [u for u in unidades if u["_id"] != escolhida["_id"]]
 
 
 def ids_de_banners(clube, campo):
@@ -210,12 +214,14 @@ def ler_ofertas(clube):
         raise RuntimeError(f"segredos {clube['env_user']}/{clube['env_pass']} não definidos")
     dados = graphql(clube["accountid"], LOGIN, {"username": usuario, "password": senha})
     token = dados["login"]["accessToken"]
-    unidade = escolher_unidade(clube, token)
+    unidades = listar_unidades(clube, token)
+    unidade = unidades[0]["_id"]
     fragmento = FRAGMENTO_EAN if clube["com_ean"] else FRAGMENTO_BASE
     ofertas, vistos = [], set()
 
     def coletar(rotulo, personalized, activatable,
-                offers_schedule_id=None, campaign_id=None):
+                offers_schedule_id=None, campaign_id=None,
+                unidade_alvo=None, is_flash=None, ignore_cache=None):
         """Uma variante de filtro do AppSales; loga só a contagem.
 
         O app separa ofertas gerais (personalized=false) das
@@ -226,8 +232,10 @@ def ler_ofertas(clube):
         while pagina <= 20:  # teto de segurança: 1000 ofertas/variante
             dados = graphql(
                 clube["accountid"], APP_SALES + fragmento,
-                {"page": pagina, "pageSize": tamanho, "unit": unidade,
+                {"page": pagina, "pageSize": tamanho,
+                 "unit": unidade if unidade_alvo is None else unidade_alvo,
                  "personalized": personalized, "activatable": activatable,
+                 "isFlash": is_flash, "ignoreCache": ignore_cache,
                  "offersScheduleId": offers_schedule_id,
                  "campaignId": campaign_id},
                 token=token,
@@ -276,6 +284,36 @@ def ler_ofertas(clube):
         coletar("gerais ativáveis (activatable=true)", False, True)
         coletar("gerais não-ativáveis (activatable=false)", False, False)
         coletar("sem filtro personalized", None, None)
+    if not ofertas:
+        # Varredura: sem unidade, flash/cache e todas as lojas da rede
+        # (só nome da loja + contagem no log). A loja do app pode ser
+        # outra; se alguma tiver oferta, coletamos dela.
+        for rotulo, kw in (("sem unidade", {"unidade_alvo": None}),
+                           ("isFlash=false", {"is_flash": False}),
+                           ("isFlash=true", {"is_flash": True}),
+                           ("ignoreCache", {"ignore_cache": True})):
+            try:
+                if rotulo == "sem unidade":
+                    coletar(rotulo, False, None, unidade_alvo="")
+                else:
+                    coletar(rotulo, False, None, **kw)
+            except Exception as exc:
+                print(f"{clube['nome']}: {rotulo} falhou ({exc})")
+            if ofertas:
+                break
+    if not ofertas:
+        for u in unidades[1:]:
+            nome_loja = str(u.get("name") or "").strip()
+            try:
+                achadas = coletar(f"loja {nome_loja}", False, None,
+                                  unidade_alvo=u["_id"])
+                if not achadas:
+                    coletar(f"loja {nome_loja} personalizadas", True, None,
+                            unidade_alvo=u["_id"])
+            except Exception as exc:
+                print(f"{clube['nome']}: loja {nome_loja} falhou ({exc})")
+            if ofertas:
+                break
     if not ofertas:
         diagnostico_publico(clube, unidade)
     return ofertas
