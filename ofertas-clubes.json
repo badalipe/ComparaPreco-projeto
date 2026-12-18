@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-18T16:23:53-03:00",
+  "atualizadoEm": "2026-12-18T20:15:28-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -1860,6 +1860,20 @@
           "validade": "2027-12-18"
         },
         {
+          "nome": "LEITE CONDENSADO MOCA TP 340G",
+          "preco": 5.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 16.69,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/leite_condensado_moca_nestle_340g_caixinha_2af60a1c-8a0a-4184-8a37-6adb07a9d0b4.png",
+          "ean": null,
+          "validade": "2027-12-18"
+        },
+        {
           "nome": "LEITE CONDENSADO MOCA TP 395G",
           "preco": 5.99,
           "precoClube": 4.99,
@@ -2416,20 +2430,6 @@
           "leve": null,
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lava_roupas_tixan_ype_po_primavera_2_2kg_014093e0-4eb0-47c2-ae11-15d2a05fb365.jpg",
-          "ean": null,
-          "validade": "2027-12-18"
-        },
-        {
-          "nome": "CREME FERRERO NUTELLA PT 350G",
-          "preco": 32.99,
-          "precoClube": 29.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 9.09,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_de_avel_nutella_350g_5a55cb74-4202-4d60-801a-11e3623025be.jpg",
           "ean": null,
           "validade": "2027-12-18"
         },
@@ -3340,6 +3340,20 @@
           "leve": null,
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bebida_l_ctea_uht_chocolate_toddynho_caixa_200ml_6abde788-e1f4-4cd6-be5a-a89ffee1cf38.jpg",
+          "ean": null,
+          "validade": "2026-12-31"
+        },
+        {
+          "nome": "CREME FERRERO NUTELLA PT 350G",
+          "preco": 32.99,
+          "precoClube": null,
+          "cashbackPercentual": null,
+          "cashbackValor": 1.0,
+          "descontoPercentual": 0.0,
+          "tipo": "cashback_absolute",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_de_avel_nutella_350g_5a55cb74-4202-4d60-801a-11e3623025be.jpg",
           "ean": null,
           "validade": "2026-12-31"
         },
