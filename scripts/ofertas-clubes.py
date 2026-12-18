@@ -49,12 +49,12 @@ mutation Login($username: String!, $password: String!) {
 
 FRAGMENTO_BASE = """
 fragment AppSaleFragment on AppSale {
-  id name price discounted_price image_url sku end_date
+  id name price discounted_price discount_percentage cashback_percentage cashback_absolute type take pay image_url sku end_date
 }
 """
 FRAGMENTO_EAN = """
 fragment AppSaleFragment on AppSale {
-  id name price discounted_price image_url sku end_date
+  id name price discounted_price discount_percentage cashback_percentage cashback_absolute type take pay image_url sku end_date
   trigger_products { sku ean eans }
   target_products { sku ean eans }
 }
@@ -255,6 +255,15 @@ def ler_ofertas(clube):
                     "nome": nome,
                     "preco": numero(o.get("price")),
                     "precoClube": numero(o.get("discounted_price")),
+                    # Ofertas de cashback/leve-pague vêm sem preço de clube
+                    # (Stella/Spaten/Brahma 18/12): sem estes campos o cartão
+                    # ficava só com nome e validade.
+                    "cashbackPercentual": numero(o.get("cashback_percentage")),
+                    "cashbackValor": numero(o.get("cashback_absolute")),
+                    "descontoPercentual": numero(o.get("discount_percentage")),
+                    "tipo": o.get("type") or None,
+                    "leve": o.get("take"),
+                    "pague": o.get("pay"),
                     "fotoUrl": o.get("image_url") or None,
                     "ean": ean_de(o),
                     "validade": validade_de(o),

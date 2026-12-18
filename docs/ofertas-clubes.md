@@ -52,6 +52,10 @@ novo é necessário para os dados aparecerem.
 - `preco` e `precoClube`: números em reais (ex.: `7.99`), ou `null`/ausente
   quando desconhecido. O app mostra o preço cheio riscado quando há
   `precoClube`, e o preço de clube em destaque.
+- `cashbackPercentual`/`cashbackValor`/`descontoPercentual`: números ou
+  `null`. Ofertas de cashback vêm sem `precoClube` (e às vezes sem `preco`);
+  o app mostra "X% de cashback no clube". `leve`/`pague`: inteiros ou
+  `null` (leve/pague). `tipo`: texto do servidor ou `null`.
 - `fotoUrl`: URL pública da foto, ou `null`/ausente (o app mostra o
   placeholder).
 - `ean`: código de barras como texto, ou `null`/ausente. Com EAN, tocar na

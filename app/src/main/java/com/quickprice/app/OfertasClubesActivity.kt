@@ -43,6 +43,11 @@ class OfertasClubesActivity : AppCompatActivity() {
         val nome: String,
         val preco: Double?,
         val precoClube: Double?,
+        val cashbackPercentual: Double?,
+        val cashbackValor: Double?,
+        val descontoPercentual: Double?,
+        val leve: Int?,
+        val pague: Int?,
         val fotoUrl: String?,
         val ean: String?,
         val validade: String?
@@ -155,6 +160,11 @@ class OfertasClubesActivity : AppCompatActivity() {
                             nome = nome,
                             preco = o.optDouble("preco").takeIf { !it.isNaN() && it > 0 },
                             precoClube = o.optDouble("precoClube").takeIf { !it.isNaN() && it > 0 },
+                            cashbackPercentual = o.optDouble("cashbackPercentual").takeIf { !it.isNaN() && it > 0 },
+                            cashbackValor = o.optDouble("cashbackValor").takeIf { !it.isNaN() && it > 0 },
+                            descontoPercentual = o.optDouble("descontoPercentual").takeIf { !it.isNaN() && it > 0 },
+                            leve = o.optInt("leve").takeIf { it > 0 },
+                            pague = o.optInt("pague").takeIf { it > 0 },
                             fotoUrl = o.optString("fotoUrl").trim().ifEmpty { null },
                             ean = o.optString("ean").trim().ifEmpty { null },
                             validade = o.optString("validade").trim().ifEmpty { null }
@@ -266,6 +276,29 @@ class OfertasClubesActivity : AppCompatActivity() {
                 textSize = 13f
             })
         }
+        // Sem preço de clube, a oferta costuma ser cashback ou leve/pague
+        // (Stella/Spaten/Brahma): mostrar o benefício em vez de cartão vazio.
+        val beneficio = when {
+            oferta.precoClube != null -> null
+            oferta.cashbackPercentual != null ->
+                "${formatarPercentual(oferta.cashbackPercentual)} de cashback no clube"
+            oferta.cashbackValor != null ->
+                "${formatarPreco(oferta.cashbackValor)} de cashback no clube"
+            oferta.leve != null && oferta.pague != null && oferta.leve > oferta.pague ->
+                "Leve ${oferta.leve} pague ${oferta.pague} no clube"
+            oferta.descontoPercentual != null ->
+                "${formatarPercentual(oferta.descontoPercentual)} de desconto no clube"
+            else -> null
+        }
+        if (beneficio != null) {
+            precos.addView(TextView(this).apply {
+                text = beneficio
+                setTextColor(Color.parseColor("#4ADE80"))
+                textSize = 16f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(if (oferta.preco != null) dp(10) else 0, 0, 0, 0)
+            })
+        }
         textos.addView(precos)
 
         if (!oferta.validade.isNullOrBlank()) {
@@ -291,6 +324,10 @@ class OfertasClubesActivity : AppCompatActivity() {
         }
         return linha
     }
+
+    private fun formatarPercentual(valor: Double): String =
+        if (valor == valor.toLong().toDouble()) "${valor.toLong()}%"
+        else String.format(Locale("pt", "BR"), "%.1f%%", valor)
 
     private fun formatarPreco(valor: Double): String =
         String.format(Locale("pt", "BR"), "R$ %.2f", valor)
