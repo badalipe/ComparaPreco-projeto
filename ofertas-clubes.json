@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-18T09:19:19-03:00",
+  "atualizadoEm": "2026-12-18T16:23:53-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -50,7 +50,7 @@
         {
           "nome": "Stella Pure Gold LN 330ml",
           "preco": null,
-          "precoClube": null,
+          "precoClube": 0.0,
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 0.0,
@@ -1014,7 +1014,7 @@
           "validade": "2026-12-18"
         },
         {
-          "nome": "REFRI ANTARCTICA ZERO PET 1L GUARANA",
+          "nome": "Guaraná Antarctica Zero 1L",
           "preco": 5.99,
           "precoClube": 4.25,
           "cashbackPercentual": null,
@@ -1154,6 +1154,20 @@
           "validade": "2026-12-31"
         },
         {
+          "nome": "DETERG PO MINUANO CX 1,6KG MAXIMA LIMPEZA",
+          "preco": 15.99,
+          "precoClube": 12.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 18.76,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lava_roupas_em_p_minuano_maxima_limpeza_1_6kg_5daec14a-42db-48d9-aad3-37a2ff0d871d.png",
+          "ean": null,
+          "validade": "2026-12-18"
+        },
+        {
           "nome": "AMAC DOWNY SACHE 750ML LIRIOS DO CAMPO",
           "preco": 14.99,
           "precoClube": 11.99,
@@ -1234,6 +1248,20 @@
           "leve": null,
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lasanha_sadia_4_queijos_caixa_600_g_ae62c082-081f-4470-8414-3ee49f26e05a.jpg",
+          "ean": null,
+          "validade": "2026-12-18"
+        },
+        {
+          "nome": "DETERG PO MINUANO CX 1,6KG MAXIMA PERFUMACAO",
+          "preco": 15.99,
+          "precoClube": 12.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 18.76,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lava_roupas_em_p_minuano_maxima_perf_roxo_1_6kg_c4ff2957-d91e-463a-938a-3614a7215f3b.png",
           "ean": null,
           "validade": "2026-12-18"
         },
@@ -1588,34 +1616,6 @@
           "validade": "2026-12-18"
         },
         {
-          "nome": "DETERG PO MINUANO CX 1,6KG MAXIMA PERFUMACAO",
-          "preco": 15.99,
-          "precoClube": 12.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 18.76,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lava_roupas_em_p_minuano_maxima_perf_roxo_1_6kg_c4ff2957-d91e-463a-938a-3614a7215f3b.png",
-          "ean": null,
-          "validade": "2026-12-18"
-        },
-        {
-          "nome": "DETERG PO MINUANO CX 1,6KG MAXIMA LIMPEZA",
-          "preco": 15.99,
-          "precoClube": 12.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 18.76,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/lava_roupas_em_p_minuano_maxima_limpeza_1_6kg_5daec14a-42db-48d9-aad3-37a2ff0d871d.png",
-          "ean": null,
-          "validade": "2026-12-18"
-        },
-        {
           "nome": "BISC PARATI MARIA PCT 370GR CHOC",
           "preco": 5.99,
           "precoClube": 4.99,
@@ -1644,9 +1644,9 @@
           "validade": "2026-12-31"
         },
         {
-          "nome": "CERV STELLA ARTOIS LT 269ML PURE GOLD",
+          "nome": "Stella Pure Gold LT 269ml",
           "preco": null,
-          "precoClube": null,
+          "precoClube": 0.0,
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 0.0,
@@ -3924,6 +3924,20 @@
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 11.14,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-18"
+        },
+        {
+          "nome": "LAVA ROUPAS UAU ACTIVE LIQ SC 800ML",
+          "preco": 9.99,
+          "precoClube": 8.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
           "tipo": "general",
           "leve": null,
           "pague": null,
