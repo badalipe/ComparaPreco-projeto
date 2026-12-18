@@ -1538,6 +1538,17 @@ class MainActivity : AppCompatActivity() {
         termoBuscaPorNome(descricaoReferencia)?.let { termo ->
             avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, termo, descricaoReferencia, tentados)?.let { return it }
         }
+        // v2.55: ordem trocada entre mercados ("Oleo Abc Soja" x "Oleo
+        // de Soja ABC"): a frase da etapa 1 é trecho exato e não acha;
+        // marca curta de 3 letras ("abc") sozinha devolve lista enorme
+        // ou nada. Busca marca+token e token+marca estreita sem
+        // afrouxar o critério de aceite.
+        if (marca != null) {
+            for (token in refTokens.filter { !tokensIguais(it, marca) }) {
+                avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$marca $token", descricaoReferencia, tentados)?.let { return it }
+                avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$token $marca", descricaoReferencia, tentados)?.let { return it }
+            }
+        }
         // Etapa 2: só a marca (primeiro token que não seja palavra genérica).
         marca?.let {
             avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, it, descricaoReferencia, tentados)?.let { return it }
