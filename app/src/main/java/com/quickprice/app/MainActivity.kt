@@ -196,8 +196,8 @@ class MainActivity : AppCompatActivity() {
     private var bipId = 0
     private var alertaId = 0
     // Atualização forçada do app (version.json no GitHub)
-    private var verificacaoAtualizacaoFeita = false
-    private var atualizacaoIgnoradaNestaSessao = false
+    private var ultimaVerificacaoAtualizacao = 0L
+    private var atualizacaoIgnoradaAte = 0L
     private var updateDialog: AlertDialog? = null
     // Tentativas de download da atualização nesta sessão (nova tentativa automática).
     private var tentativasDownloadAtualizacao = 0
@@ -2876,13 +2876,40 @@ class MainActivity : AppCompatActivity() {
      *  atualização (obrigatória quando force=true). Roda em background e
      *  nunca trava a abertura: sem rede ou sem resposta, segue normal. */
     private fun verificarAtualizacao() {
-        if (verificacaoAtualizacaoFeita || atualizacaoIgnoradaNestaSessao) return
-        verificacaoAtualizacaoFeita = true
+        // v2.55: recheca também ao voltar ao app (onResume), no máximo a
+        // cada 30 min. Antes só no onCreate: quem nunca fecha o app
+        // (processo vivo por dias) nunca via a atualização — causa dos
+        // aparelhos presos em versão antiga mesmo com force=true.
+        val agora = System.currentTimeMillis()
+        if (agora < atualizacaoIgnoradaAte) return
+        if (agora - ultimaVerificacaoAtualizacao < 30 * 60 * 1000L) return
+        ultimaVerificacaoAtualizacao = agora
         pool.execute {
             val info = UpdateChecker.check() ?: return@execute
             if (info.versionCode <= BuildConfig.VERSION_CODE) return@execute
-            runOnUiThread { mostrarAtualizacao(info) }
+            runOnUiThread { mostrarBannerAtualizacao(info) }
         }
+    }
+
+    /** v2.55: banner moderno (gradiente) no topo, com os benefícios da
+     *  versão nova vindos do version.json (avisoTitulo/avisoTexto).
+     *  Dispensável, mas volta depois de 4 h ou na próxima abertura. */
+    private fun mostrarBannerAtualizacao(info: UpdateInfo) {
+        if (isFinishing || updateDialog?.isShowing == true) return
+        val banner = findViewById<View>(R.id.bannerAtualizacao) ?: return
+        findViewById<TextView>(R.id.txtBannerTitulo).text =
+            info.avisoTitulo.ifBlank { "Nova versão ${info.versionName} disponível!" }
+        findViewById<TextView>(R.id.txtBannerTexto).text =
+            info.avisoTexto.ifBlank { info.notes.ifBlank { "Atualize para ter fotos, busca melhor e preços dos clubes." } }
+        findViewById<Button>(R.id.btnBannerAtualizar).setOnClickListener {
+            banner.visibility = View.GONE
+            mostrarAtualizacao(info)
+        }
+        findViewById<Button>(R.id.btnBannerFechar).setOnClickListener {
+            banner.visibility = View.GONE
+            atualizacaoIgnoradaAte = System.currentTimeMillis() + 4 * 60 * 60 * 1000L
+        }
+        banner.visibility = View.VISIBLE
     }
 
     /** Tela de atualização: quando force=true não há botão de dispensar —
@@ -2946,11 +2973,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         btnDepois.setOnClickListener {
-            atualizacaoIgnoradaNestaSessao = true
+            atualizacaoIgnoradaAte = System.currentTimeMillis() + 4 * 60 * 60 * 1000L
             dialog.dismiss()
         }
         btnContinuar.setOnClickListener {
-            atualizacaoIgnoradaNestaSessao = true
+            atualizacaoIgnoradaAte = System.currentTimeMillis() + 4 * 60 * 60 * 1000L
             dialog.dismiss()
         }
         dialog.show()
@@ -3129,6 +3156,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        verificarAtualizacao()
         if (::listaStore.isInitialized) atualizarBadgeLista()
         // v2.29: a tela de Ajustes pode ter apagado as fotos aprendidas
         // e/ou o histórico — recarrega do disco para a limpeza valer de

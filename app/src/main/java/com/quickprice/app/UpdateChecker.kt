@@ -20,7 +20,9 @@ data class UpdateInfo(
     val versionName: String,
     val apkUrl: String,
     val force: Boolean,
-    val notes: String
+    val notes: String,
+    val avisoTitulo: String = "",
+    val avisoTexto: String = ""
 )
 
 object UpdateChecker {
@@ -48,7 +50,9 @@ object UpdateChecker {
                     versionName = json.optString("versionName", ""),
                     apkUrl = json.optString("apkUrl", ""),
                     force = json.optBoolean("force", false),
-                    notes = json.optString("notes", "")
+                    notes = json.optString("notes", ""),
+                    avisoTitulo = json.optString("avisoTitulo", ""),
+                    avisoTexto = json.optString("avisoTexto", "")
                 ).takeIf { it.versionCode > 0 && it.apkUrl.isNotBlank() }
             }
         } catch (_: Exception) {

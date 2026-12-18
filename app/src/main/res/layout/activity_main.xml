@@ -88,6 +88,24 @@
                 android:text="🏷 Ofertas dos clubes"
                 android:textSize="14sp" />
 
+            <!-- v2.55: banner de nova versão (gradiente moderno) -->
+            <LinearLayout
+                android:id="@+id/bannerAtualizacao"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_banner_atualizacao"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+                <TextView android:id="@+id/txtBannerTitulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" />
+                <TextView android:id="@+id/txtBannerTexto" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#F3E8FF" android:textSize="14sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnBannerAtualizar" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="Atualizar agora" android:textStyle="bold" />
+                    <Button android:id="@+id/btnBannerFechar" android:layout_width="wrap_content" android:layout_height="44dp" android:layout_marginStart="8dp" android:text="Depois" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- Indicador de conexão: sem nomes de mercado — só o estado.
                  Girando enquanto conecta, "✓" verde quando pronto para
                  escanear, "!" âmbar quando um mercado está off-line. -->
