@@ -1,1 +1,15 @@
-{"atualizadoEm":null,"clubes":[{"id":"carlao","nome":"Clube Carlão","ofertas":[]},{"id":"redemarket","nome":"Rede Market Plus","ofertas":[]}]}
+{
+  "atualizadoEm": "2026-12-18T08:39:16-03:00",
+  "clubes": [
+    {
+      "id": "carlao",
+      "nome": "Clube Carlão",
+      "ofertas": []
+    },
+    {
+      "id": "redemarket",
+      "nome": "Rede Market Plus",
+      "ofertas": []
+    }
+  ]
+}
