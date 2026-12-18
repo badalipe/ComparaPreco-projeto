@@ -202,7 +202,10 @@ def ids_de_banners(clube, campo):
 
 def ler_ofertas(clube):
     usuario = os.environ.get(clube["env_user"], "").strip()
-    senha = os.environ.get(clube["env_pass"], "")
+    # strip também na senha: segredo colado com espaço/quebra no fim
+    # (comum ao copiar no celular) gerava "Invalid password" no Plus,
+    # enquanto no app a mesma senha entrava.
+    senha = os.environ.get(clube["env_pass"], "").strip()
     if not usuario or not senha:
         raise RuntimeError(f"segredos {clube['env_user']}/{clube['env_pass']} não definidos")
     dados = graphql(clube["accountid"], LOGIN, {"username": usuario, "password": senha})
