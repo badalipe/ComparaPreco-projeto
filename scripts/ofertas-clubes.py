@@ -28,6 +28,7 @@ CLUBES = [
         "env_user": "CLUBE_CARLAO_USER",
         "env_pass": "CLUBE_CARLAO_PASS",
         "com_ean": True,  # fragmento da build do Carlão traz trigger/target com EAN
+        "unidade_erp": "105",  # Loja 02 - Avenida, Parati (filial do Felipe)
     },
     {
         "id": "redemarket",
@@ -36,6 +37,7 @@ CLUBES = [
         "env_user": "REDE_MARKET_PLUS_USER",
         "env_pass": "REDE_MARKET_PLUS_PASS",
         "com_ean": False,
+        "unidade_erp": "7",  # Rede Market - Patitiba, Parati (filial 07)
     },
 ]
 
@@ -58,9 +60,15 @@ fragment AppSaleFragment on AppSale {
 }
 """
 
+GET_UNITS = """
+query GetUnits {
+  units { _id name id_erp address_components { city_name } }
+}
+"""
+
 APP_SALES = """
-query AppSales($page: Int!, $pageSize: Int!) {
-  appSales(page: $page, pageSize: $pageSize) {
+query AppSales($page: Int!, $pageSize: Int!, $unit: String) {
+  appSales(page: $page, pageSize: $pageSize, unit: $unit) {
     records
     page
     appSales { ...AppSaleFragment }
@@ -79,8 +87,14 @@ def graphql(accountid, query, variables, token=None):
         headers["authorization"] = "Bearer " + token
     body = json.dumps({"query": query, "variables": variables}).encode()
     req = urllib.request.Request(GATEWAY, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            corpo = resp.read()
+    except Exception as exc:  # IncompleteRead traz o corpo parcial
+        corpo = getattr(exc, "partial", None)
+        if not corpo:
+            raise
+    payload = json.loads(corpo.decode())
     if payload.get("errors"):
         # Só a mensagem do servidor; nunca variáveis (contêm a senha no login).
         msgs = "; ".join(str(e.get("message", "erro")) for e in payload["errors"])
@@ -119,6 +133,32 @@ def validade_de(oferta):
     return None
 
 
+def escolher_unidade(clube, token):
+    """AppSales exige a unidade (loja): sem ela o servidor responde
+    "Invalid unit". GetUnits lista as lojas da rede; preferimos a filial
+    do Felipe (id_erp), depois qualquer loja de Paraty, depois a primeira.
+    """
+    dados = graphql(clube["accountid"], GET_UNITS, {}, token=token)
+    unidades = [u for u in (dados.get("units") or []) if u.get("_id")]
+    # fora lojas de teste/e-commerce duplicadas
+    unidades = [u for u in unidades
+                if str(u.get("id_erp") or "").isdigit()
+                and str(u.get("name") or "").strip().lower() != "testes"] or unidades
+    if not unidades:
+        raise RuntimeError("nenhuma unidade retornada por GetUnits")
+    for u in unidades:
+        if str(u.get("id_erp")) == clube.get("unidade_erp"):
+            escolhida = u
+            break
+    else:
+        escolhida = next(
+            (u for u in unidades
+             if "parat" in str((u.get("address_components") or {}).get("city_name") or "").lower()),
+            unidades[0])
+    print(f"{clube['nome']}: unidade {escolhida.get('name', '').strip()}")
+    return escolhida["_id"]
+
+
 def ler_ofertas(clube):
     usuario = os.environ.get(clube["env_user"], "").strip()
     senha = os.environ.get(clube["env_pass"], "")
@@ -126,13 +166,14 @@ def ler_ofertas(clube):
         raise RuntimeError(f"segredos {clube['env_user']}/{clube['env_pass']} não definidos")
     dados = graphql(clube["accountid"], LOGIN, {"username": usuario, "password": senha})
     token = dados["login"]["accessToken"]
+    unidade = escolher_unidade(clube, token)
     fragmento = FRAGMENTO_EAN if clube["com_ean"] else FRAGMENTO_BASE
     ofertas, vistos = [], set()
     pagina, tamanho = 1, 50
     while pagina <= 20:  # teto de segurança: 1000 ofertas
         dados = graphql(
             clube["accountid"], APP_SALES + fragmento,
-            {"page": pagina, "pageSize": tamanho}, token=token,
+            {"page": pagina, "pageSize": tamanho, "unit": unidade}, token=token,
         )
         bloco = dados.get("appSales") or {}
         lote = bloco.get("appSales") or []
