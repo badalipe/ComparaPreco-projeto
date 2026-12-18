@@ -1518,6 +1518,21 @@ class MainActivity : AppCompatActivity() {
         marca?.let {
             avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, it, descricaoReferencia, tentados)?.let { return it }
         }
+        // v2.53: grafia diferente no outro mercado (berinjela x
+        // beringela) — a busca da plataforma é por trecho exato, então
+        // o canonico sozinho não acha o cadastro; busca também pela
+        // variante de grafia da marca.
+        val variante = when (marca) {
+            "berinjela" -> "beringela"
+            "beringela" -> "berinjela"
+            "chuchu" -> "xuxu"
+            "xuxu" -> "chuchu"
+            else -> null
+        }
+        if (variante != null) {
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, "$variante kg", descricaoReferencia, tentados)?.let { return it }
+            avaliarCandidatos(client, ehB, codigo, refTokens, refTamanho, marca, variante, descricaoReferencia, tentados)?.let { return it }
+        }
         return null
     }
 
@@ -1674,6 +1689,10 @@ class MainActivity : AppCompatActivity() {
         "prot", "proteina" -> "prot"
         // v2.43: "Req" (Carlão) x "Requeijao" (Redemarket) — Pedra Selada
         "req", "requeijao" -> "requeijao"
+        // v2.53: grafia diferente do mesmo hortifruti entre mercados
+        // (Carlão "Beringela" com G x Redemarket "Berinjela" com J)
+        "beringela", "berinjela" -> "berinjela"
+        "xuxu", "chuchu" -> "chuchu"
         else -> token
     }
 
