@@ -1631,7 +1631,19 @@ class MainActivity : AppCompatActivity() {
         // candidato não pode ter palavra a mais — senão um molho de
         // tomate pontuaria 1.0 para o tomate. O exato ("TOMATE KG")
         // passa; "MOLHO DE TOMATE" e "TOMATE CEREJA" são rejeitados.
-        if (demais.isEmpty() && candTokens.any { !tokensIguais(it, marca) }) return null
+        // v2.53: qualificador genérico de origem/cor no candidato
+        // ("AMEIXA NACIONAL" x referência "Ameixa Kg") não é outro
+        // produto — mas só quando a referência é a palavra pura; se a
+        // referência traz o qualificador, ele continua distinguindo
+        // (nacional x importada não casa). "seca" NÃO entra: ameixa
+        // seca é outro produto.
+        val qualificadoresGenericos = setOf(
+            "nacional", "importada", "importado", "vermelha", "vermelho",
+            "fresca", "fresco"
+        )
+        if (demais.isEmpty() && candTokens.any {
+                !tokensIguais(it, marca) && it !in qualificadoresGenericos
+            }) return null
         val acertos = demais.count { ref -> candTokens.any { tokensIguais(it, ref) } }
         val minimo = minOf(2, demais.size)
         if (acertos < minimo) return null
