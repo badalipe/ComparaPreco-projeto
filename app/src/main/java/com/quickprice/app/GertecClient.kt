@@ -96,12 +96,17 @@ internal object GertecClient {
                             lastTransportFailureMs = System.currentTimeMillis()
                             null
                         }
+                        GertecOutcome.SemWifi -> null
                     }
                 }
                 GertecOutcome.TransportFailure -> {
                     lastTransportFailureMs = System.currentTimeMillis()
                     null
                 }
+                // Sem Wi-Fi = fora da loja: nao e falha, sem cooldown —
+                // senao testar no 4G bloqueava o terminal por 5 min ao
+                // entrar na loja (caso Chamyto, 20/12/2026).
+                GertecOutcome.SemWifi -> null
             }
         } catch (_: Exception) {
             // Última rede de segurança: nada escapa para o chamador.
@@ -129,7 +134,7 @@ internal object GertecClient {
         System.currentTimeMillis() - lastTransportFailureMs < COOLDOWN_MS
 
     private fun query(context: Context, ean: String): GertecOutcome {
-        val wifi = findWifiNetwork(context) ?: return GertecOutcome.TransportFailure
+        val wifi = findWifiNetwork(context) ?: return GertecOutcome.SemWifi
         var socket: Socket? = null
         return try {
             socket = Socket()
@@ -233,6 +238,7 @@ internal object GertecClient {
         data class Found(val result: PriceLookupResult) : GertecOutcome
         data object NotFound : GertecOutcome
         data object TransportFailure : GertecOutcome
+        data object SemWifi : GertecOutcome
     }
 
     // Constantes do servidor (membros do object — `companion` não
@@ -247,5 +253,5 @@ internal object GertecClient {
     // Após uma falha de transporte (timeout, sem rota, resposta
     // inválida), não tenta de novo por 5 minutos: fora da loja
     // cada consulta pagaria 2 s de timeout à toa.
-    private const val COOLDOWN_MS = 5 * 60 * 1000L
+    private const val COOLDOWN_MS = 30 * 1000L
 }
