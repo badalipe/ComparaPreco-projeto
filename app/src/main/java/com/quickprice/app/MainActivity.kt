@@ -1380,12 +1380,20 @@ class MainActivity : AppCompatActivity() {
                 novo.lookupPrice(codigo, timeoutMs = PLUS_TIMEOUT_MS)
             }
         }.getOrNull() ?: return gertec
-        // O ELO já vem no preço do Cartaz (parser anexa quando o registro
-        // está atualizado); sem Plus e sem ELO, não há nada para anexar.
-        val plus = cartaz.price.plus
-        val elo = cartaz.price.elo
-        if (plus == null && elo == null) return gertec
-        return gertec.copy(price = gertec.price.copy(plus = plus, elo = elo))
+        // Divergência terminal x sistema (decisão do Felipe, 20/12/2026):
+        // quando os dois preços cheios divergem, vale o MENOR. Casos:
+        // Serramar terminal desatualizado (app 10,99 x sistema 14,99) e
+        // Chamyto caixa mais barato que o sistema (6,49 x 8,98). O preço
+        // do terminal continua aparecendo na hora; esta conferência em
+        // background corrige o cartão se o sistema estiver mais barato.
+        // Plus/ELO só ficam se forem menores que o preço cheio escolhido
+        // (registro com base no cheio antigo não pode aparecer acima dele).
+        val escolhido = minOf(gertec.price.amount, cartaz.price.amount)
+        val plus = cartaz.price.plus?.takeIf { it.amount < escolhido }
+        val elo = cartaz.price.elo?.takeIf { it.amount < escolhido }
+        if (escolhido == gertec.price.amount && plus == null && elo == null) return gertec
+        val base = if (cartaz.price.amount < gertec.price.amount) cartaz.price else gertec.price
+        return gertec.copy(price = base.copy(plus = plus, elo = elo))
     }
 
     /** Plus e ELO do Gertec em background: o preço do terminal já foi
@@ -1400,7 +1408,9 @@ class MainActivity : AppCompatActivity() {
         pool.execute {
             val cfg = store.mercadoB()
             val comPlus = anexarPlusDoCartaz(gertec, clientB, cfg, codigo)
-            if (comPlus.price.plus == null && comPlus.price.elo == null) return@execute
+            // Sem Plus/ELO e sem correção do preço cheio: nada mudou.
+            if (comPlus.price.plus == null && comPlus.price.elo == null &&
+                comPlus.price.amount == gertec.price.amount) return@execute
             runOnUiThread {
                 if (requestId != lookupRequestId || isFinishing || isDestroyed) return@runOnUiThread
                 if (codigo != consultaCodigo) return@runOnUiThread
