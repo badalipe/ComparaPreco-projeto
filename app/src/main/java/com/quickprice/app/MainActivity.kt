@@ -1326,6 +1326,7 @@ class MainActivity : AppCompatActivity() {
                 // O preço do Gertec volta na hora — o Plus é buscado em
                 // background e anexado depois (ver buscarPlusGertec), em
                 // vez de segurar o preço esperando o Cartaz (até 5 s).
+                salvarPrecoTerminal(codigo, it.price.amount)
                 return Result.success(it)
             }
         }
@@ -1343,16 +1344,60 @@ class MainActivity : AppCompatActivity() {
             val novo = relogin.getOrElse {
                 return Result.failure(relogin.exceptionOrNull() ?: err)
             }
-            return runCatching { novo.lookupPrice(codigo) }
+            return aplicarCacheTerminal(cfg, codigo, runCatching { novo.lookupPrice(codigo) })
         }
-        if (err !is CartazTransientException && err !is java.io.IOException) return r1
+        if (err !is CartazTransientException && err !is java.io.IOException) return aplicarCacheTerminal(cfg, codigo, r1)
         try {
             Thread.sleep(350L)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
-            return r1
+            return aplicarCacheTerminal(cfg, codigo, r1)
         }
-        return runCatching { cliente.lookupPrice(codigo) }
+        return aplicarCacheTerminal(cfg, codigo, runCatching { cliente.lookupPrice(codigo) })
+    }
+
+
+    /** Preço do terminal guardado no aparelho (v2.60, pedido do Felipe):
+     *  dentro da loja o Gertec devolve o preço do caixa, que às vezes é
+     *  menor que o do sistema (Chamyto 6,49 x 8,98). Fora da loja (4G/5G)
+     *  não há terminal, então o app guarda o último preço do terminal por
+     *  código e, por até 7 dias, mostra o menor entre ele e o sistema —
+     *  mesma regra da v2.59. Cada leitura nova na loja renova o prazo;
+     *  vencido, volta a valer só o sistema. */
+    private fun salvarPrecoTerminal(codigo: String, valor: BigDecimal) {
+        runCatching {
+            getSharedPreferences("preco_terminal", MODE_PRIVATE).edit()
+                .putString(codigo, "$valor|${System.currentTimeMillis()}").apply()
+        }
+    }
+
+    private fun aplicarCacheTerminal(
+        cfg: MercadoConfig,
+        codigo: String,
+        resultado: Result<PriceLookupResult>
+    ): Result<PriceLookupResult> {
+        if (!cfg.baseUrl.contains("rmarket", ignoreCase = true)) return resultado
+        val atual = resultado.getOrNull() ?: return resultado
+        val salvo = runCatching {
+            getSharedPreferences("preco_terminal", MODE_PRIVATE).getString(codigo, null)
+        }.getOrNull() ?: return resultado
+        val partes = salvo.split("|")
+        if (partes.size != 2) return resultado
+        val valor = partes[0].toBigDecimalOrNull() ?: return resultado
+        val quando = partes[1].toLongOrNull() ?: return resultado
+        if (System.currentTimeMillis() - quando > 7L * 24 * 60 * 60 * 1000) return resultado
+        if (valor >= atual.price.amount) return resultado
+        val display = "R$ " + String.format(Locale("pt", "BR"), "%,.2f", valor)
+        return Result.success(
+            atual.copy(
+                price = atual.price.copy(
+                    amount = valor,
+                    display = display,
+                    plus = atual.price.plus?.takeIf { it.amount < valor },
+                    elo = atual.price.elo?.takeIf { it.amount < valor }
+                )
+            )
+        )
     }
 
     /**
