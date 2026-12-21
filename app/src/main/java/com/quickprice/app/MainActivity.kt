@@ -1375,10 +1375,21 @@ class MainActivity : AppCompatActivity() {
      *  código e, por até 7 dias, mostra o menor entre ele e o sistema —
      *  mesma regra da v2.59. Cada leitura nova na loja renova o prazo;
      *  vencido, volta a valer só o sistema. */
-    private fun salvarPrecoTerminal(codigo: String, valor: BigDecimal) {
+    private fun salvarPrecoTerminal(codigo: String, valor: BigDecimal, vararg chavesExtras: String?) {
+        // v2.63: guarda sob TODAS as chaves do produto (EAN bipado,
+        // código interno, variante com/sem zero). Antes guardava só
+        // sob o código consultado na loja: bipar dentro (EAN) e
+        // consultar fora pelo código interno/nome não achava o preço
+        // guardado e voltava o preço maior do sistema (Frimesa
+        // 5,98 na loja x preço normal fora, 21/12).
         runCatching {
-            getSharedPreferences("preco_terminal", MODE_PRIVATE).edit()
-                .putString(codigo, "$valor|${System.currentTimeMillis()}").apply()
+            val editor = getSharedPreferences("preco_terminal", MODE_PRIVATE).edit()
+            val registro = "$valor|${System.currentTimeMillis()}"
+            val chaves = (listOf(codigo) + chavesExtras.filterNotNull())
+                .flatMap { listOf(it, varianteZeroEsquerda(it)) }
+                .filterNotNull().filter { it.isNotBlank() }.distinct()
+            chaves.forEach { editor.putString(it, registro) }
+            editor.apply()
         }
     }
 
@@ -1389,14 +1400,25 @@ class MainActivity : AppCompatActivity() {
     ): Result<PriceLookupResult> {
         if (!cfg.baseUrl.contains("rmarket", ignoreCase = true)) return resultado
         val atual = resultado.getOrNull() ?: return resultado
-        val salvo = runCatching {
-            getSharedPreferences("preco_terminal", MODE_PRIVATE).getString(codigo, null)
+        // v2.63: procura o preço guardado por qualquer chave do
+        // produto (código consultado, código interno do cadastro,
+        // código de barras do resultado, variante com/sem zero) e
+        // vale o menor vigente — a consulta fora da loja pode vir
+        // por bip, código interno ou nome.
+        val prefs = runCatching {
+            getSharedPreferences("preco_terminal", MODE_PRIVATE)
         }.getOrNull() ?: return resultado
-        val partes = salvo.split("|")
-        if (partes.size != 2) return resultado
-        val valor = partes[0].toBigDecimalOrNull() ?: return resultado
-        val quando = partes[1].toLongOrNull() ?: return resultado
-        if (System.currentTimeMillis() - quando > 7L * 24 * 60 * 60 * 1000) return resultado
+        val chaves = listOf(codigo, atual.product.code, atual.barcode)
+            .flatMap { listOf(it, varianteZeroEsquerda(it)) }
+            .filterNotNull().filter { it.isNotBlank() }.distinct()
+        val valor = chaves.mapNotNull { chave ->
+            val salvo = prefs.getString(chave, null) ?: return@mapNotNull null
+            val partes = salvo.split("|")
+            if (partes.size != 2) return@mapNotNull null
+            val v = partes[0].toBigDecimalOrNull() ?: return@mapNotNull null
+            val quando = partes[1].toLongOrNull() ?: return@mapNotNull null
+            if (System.currentTimeMillis() - quando > 7L * 24 * 60 * 60 * 1000) null else v
+        }.minOrNull() ?: return resultado
         if (valor >= atual.price.amount) return resultado
         val display = "R$ " + String.format(Locale("pt", "BR"), "%,.2f", valor)
         return Result.success(
@@ -1445,6 +1467,10 @@ class MainActivity : AppCompatActivity() {
         // Plus/ELO só ficam se forem menores que o preço cheio escolhido
         // (registro com base no cheio antigo não pode aparecer acima dele).
         val escolhido = minOf(gertec.price.amount, cartaz.price.amount)
+        // v2.63: o menor preço da loja fica guardado sob o EAN e o
+        // código interno do cadastro, para valer fora da loja em
+        // qualquer caminho de consulta (bip, código, nome).
+        salvarPrecoTerminal(codigo, escolhido, cartaz.product.code, cartaz.barcode, gertec.barcode)
         val plus = cartaz.price.plus?.takeIf { it.amount < escolhido }
         val elo = cartaz.price.elo?.takeIf { it.amount < escolhido }
         if (escolhido == gertec.price.amount && plus == null && elo == null) return gertec
@@ -1712,7 +1738,16 @@ class MainActivity : AppCompatActivity() {
             // do mercado, não o capturado com a sessão caída.
             val clientePreco = (if (ehB) clientB else clientA) ?: client
             val achado = runCatching { clientePreco.lookupPriceForProduct(produto, codigo, timeoutMs = 5000) }.getOrNull()
-            if (achado != null) return achado
+            if (achado != null) {
+                // v2.63: fallback por nome também respeita o preço da
+                // loja guardado — antes só a consulta direta por
+                // código aplicava, e buscar pelo nome fora da loja
+                // voltava o preço maior do sistema.
+                return if (ehB) {
+                    aplicarCacheTerminal(store.mercadoB(), codigo, Result.success(achado))
+                        .getOrNull() ?: achado
+                } else achado
+            }
         }
         return null
     }
