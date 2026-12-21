@@ -212,6 +212,10 @@ class MainActivity : AppCompatActivity() {
         // v2.47: lista de fotos verificadas por EAN (fotos.json),
         // baixada em segundo plano ao abrir — penúltimo recurso de foto.
         FotosRemotas.atualizar(this)
+        // v2.62: banco de fotos offline (embutidas no APK + baixadas
+        // da internet e guardadas no aparelho) — índice em segundo
+        // plano para o primeiro bip já mostrar a foto na hora.
+        FotosEmbutidas.preparar(this)
         store = MarketStore(this)
         eanCache = carregarEanCache()
         // v2.28: limpa as fotos aprendidas envenenadas pela colisão de
@@ -631,6 +635,13 @@ class MainActivity : AppCompatActivity() {
         // ultimoItem com a ultimaImagem ainda da consulta passada).
         ultimaImagem = null
         txtDiff.text = ""
+        // v2.62: foto offline na hora do bip — se o EAN tem foto
+        // embutida ou já guardada no aparelho, ela aparece antes de
+        // qualquer preço voltar dos mercados. Se nenhum mercado
+        // achar o produto, mostrarResultado limpa a foto.
+        if (eanValido(limpo)) {
+            FotosEmbutidas.caminhoPara(this, limpo)?.let { mostrarImagem(it) }
+        }
 
         val configA = store.mercadoA()
         val configB = store.mercadoB()
@@ -2216,7 +2227,14 @@ class MainActivity : AppCompatActivity() {
                     }
                     mostrarImagem(imagemCartaz)
                 }
-                imgAprendida != null -> mostrarImagem(imgAprendida)
+                imgAprendida != null -> {
+                    mostrarImagem(imgAprendida)
+                    // v2.62: foto aprendida (URL) entra para o banco
+                    // offline do aparelho, se o EAN é conhecido.
+                    if (eanValido(eanImagem)) {
+                        FotosEmbutidas.salvarNoBanco(this, eanImagem, imgAprendida)
+                    }
+                }
                 // v2.35: foto da linha escolhida na busca por nome (a
                 // plataforma já a mostrava; sem EAN não há OFF/OPF).
                 // Aprende sob a descrição de origem p/ repetir depois.
@@ -2227,6 +2245,13 @@ class MainActivity : AppCompatActivity() {
                     }
                     mostrarImagem(fotoOrigemConsulta)
                 }
+                // v2.62: foto offline pelo EAN resolvido — cobre a
+                // busca por nome/código interno, em que o EAN só é
+                // conhecido depois da resposta do mercado/catálogo.
+                // Sem rede e já na renderização parcial.
+                eanValido(eanImagem) &&
+                    FotosEmbutidas.caminhoPara(this, eanImagem) != null ->
+                    mostrarImagem(FotosEmbutidas.caminhoPara(this, eanImagem))
                 // Busca em segundo plano (imagePool): ANTES essa chamada
                 // travava a tela por até 2,5 s, porque o loop de espera
                 // rodava na thread da interface. O preço já aparece na
@@ -2612,9 +2637,19 @@ class MainActivity : AppCompatActivity() {
      *  (fotos.json) se houver p/ o EAN, senão a ilustrativa de
      *  hortifruti. Nenhuma das duas é aprendida como foto do aparelho. */
     private fun mostrarFotoReserva(token: Int, codigoBarras: String, descricao: String) {
+        // v2.62: foto offline (embutida/banco) ganha da remota.
+        val local = if (eanValido(codigoBarras)) {
+            FotosEmbutidas.caminhoPara(this, codigoBarras)
+        } else null
+        if (local != null) {
+            runOnUiThread { if (token == imagemToken) mostrarImagem(local) }
+            return
+        }
         val verificada = if (eanValido(codigoBarras)) FotosRemotas.urlPara(codigoBarras) else null
         if (verificada != null) {
             val url = ImageUrl.otimizar(verificada, ImageUrl.LARGURA_DETALHE)
+            // Foto nova da lista remota entra para o banco offline.
+            FotosEmbutidas.salvarNoBanco(this, codigoBarras, verificada)
             runOnUiThread { if (token == imagemToken) mostrarImagem(url) }
             return
         }
@@ -2637,6 +2672,16 @@ class MainActivity : AppCompatActivity() {
         if (norm.isNotEmpty()) {
             eanCache["I:$norm"]?.let {
                 finalizarImagem(token, it, codigoBarras, descricao)
+                return
+            }
+        }
+        // v2.62: foto offline (embutida no APK ou guardada no
+        // aparelho) — sem rede, sem esperar OFF/OPF/BeepScan e sem
+        // ser barrada por falha recente das fontes.
+        if (eanValido(codigoBarras)) {
+            FotosEmbutidas.caminhoPara(this, codigoBarras)?.let { local ->
+                imagemPreEmAndamento = false
+                runOnUiThread { if (token == imagemToken) mostrarImagem(local) }
                 return
             }
         }
@@ -2746,6 +2791,11 @@ class MainActivity : AppCompatActivity() {
                 eanCache["I:$norm"] = imageUrl
                 salvarEanCache()
             }
+        }
+        // v2.62: foto achada na internet fica guardada no aparelho
+        // (banco offline) para as próximas consultas.
+        if (eanValido(codigoBarras)) {
+            FotosEmbutidas.salvarNoBanco(this, codigoBarras, imageUrl)
         }
         runOnUiThread { if (token == imagemToken) mostrarImagem(imageUrl) }
     }

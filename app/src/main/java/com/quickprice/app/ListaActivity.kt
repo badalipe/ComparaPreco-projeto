@@ -309,7 +309,10 @@ class ListaActivity : AppCompatActivity() {
         img.tag = barcode
         // URL já salva: otimiza (wsrv.nl, 200px, WebP) e pede só 104px,
         // que é o dobro dos 52dp da thumb — antes carregava o original.
-        val otimizadaSalva = ImageUrl.otimizar(urlSalva, ImageUrl.LARGURA_LISTA)
+        // v2.62: foto salva como arquivo local (banco offline) carrega
+        // direto — ImageUrl.otimizar só trata URL http(s).
+        val otimizadaSalva = if (urlSalva.startsWith("file://")) urlSalva
+            else ImageUrl.otimizar(urlSalva, ImageUrl.LARGURA_LISTA)
         if (!otimizadaSalva.isNullOrEmpty()) {
             img.load(otimizadaSalva) {
                 size(104, 104)
@@ -342,6 +345,21 @@ class ListaActivity : AppCompatActivity() {
             imagemAprendida(norm)?.let {
                 cacheImg[barcode] = it
                 img.load(it) {
+                    size(104, 104)
+                    placeholder(R.drawable.ic_placeholder_box)
+                    error(R.drawable.ic_placeholder_box)
+                    memoryCachePolicy(CachePolicy.ENABLED)
+                    diskCachePolicy(CachePolicy.ENABLED)
+                }
+                return
+            }
+        }
+        // v2.62: foto offline (embutida/banco do aparelho) direto,
+        // sem rede e sem ser barrada por falha recente das fontes.
+        if (eanValido(barcode)) {
+            FotosEmbutidas.caminhoPara(this, barcode)?.let { local ->
+                cacheImg[barcode] = local
+                img.load(local) {
                     size(104, 104)
                     placeholder(R.drawable.ic_placeholder_box)
                     error(R.drawable.ic_placeholder_box)
@@ -387,6 +405,8 @@ class ListaActivity : AppCompatActivity() {
             }
             if (url.isNotEmpty()) {
                 cacheImg[barcode] = url
+                // v2.62: guarda no banco offline do aparelho.
+                FotosEmbutidas.salvarNoBanco(this, barcode, url)
                 ImagemFalha.limparFalha(this, ImagemFalha.chaveCodigo(barcode))
                 if (norm.isNotEmpty()) {
                     ImagemFalha.limparFalha(this, ImagemFalha.chaveDescricao(norm))
@@ -423,7 +443,20 @@ class ListaActivity : AppCompatActivity() {
      *  remota (fotos.json) se houver p/ o EAN, senão a ilustrativa de
      *  hortifruti. Nenhuma é aprendida nem salva no item. */
     private fun mostrarGenericaLista(img: ImageView, barcode: String, descricao: String) {
+        // v2.62: foto offline ganha da remota e da ilustrativa.
+        val local = if (eanValido(barcode)) FotosEmbutidas.caminhoPara(this, barcode) else null
+        if (local != null) {
+            img.load(local) {
+                size(104, 104)
+                placeholder(R.drawable.ic_placeholder_box)
+                error(R.drawable.ic_placeholder_box)
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
+            }
+            return
+        }
         val verificada = if (eanValido(barcode)) FotosRemotas.urlPara(barcode) else null
+        if (verificada != null) FotosEmbutidas.salvarNoBanco(this, barcode, verificada)
         val generica = verificada?.let { ImageUrl.otimizar(it, ImageUrl.LARGURA_LISTA) }
             ?: FotoHortifruti.urlPara(descricao, ImageUrl.LARGURA_LISTA) ?: return
         img.load(generica) {
