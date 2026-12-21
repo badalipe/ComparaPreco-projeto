@@ -1408,8 +1408,14 @@ class MainActivity : AppCompatActivity() {
         val prefs = runCatching {
             getSharedPreferences("preco_terminal", MODE_PRIVATE)
         }.getOrNull() ?: return resultado
-        val chaves = listOf(codigo, atual.product.code, atual.barcode)
-            .flatMap { listOf(it, varianteZeroEsquerda(it)) }
+        // v2.64: resgata também o preço guardado em versões anteriores
+        // só sob o EAN — o mapa aprendido código interno -> EAN
+        // ("E:B:4212") e a descrição do cadastro apontam para ele.
+        val chaves = (listOf(
+            codigo, atual.product.code, atual.barcode,
+            eanCache["E:B:$codigo"], eanCache["E:B:${atual.product.code}"],
+            "desc:" + normDesc(atual.product.description)
+        )).flatMap { listOf(it, it?.let { c -> varianteZeroEsquerda(c) }) }
             .filterNotNull().filter { it.isNotBlank() }.distinct()
         val valor = chaves.mapNotNull { chave ->
             val salvo = prefs.getString(chave, null) ?: return@mapNotNull null
@@ -1470,7 +1476,10 @@ class MainActivity : AppCompatActivity() {
         // v2.63: o menor preço da loja fica guardado sob o EAN e o
         // código interno do cadastro, para valer fora da loja em
         // qualquer caminho de consulta (bip, código, nome).
-        salvarPrecoTerminal(codigo, escolhido, cartaz.product.code, cartaz.barcode, gertec.barcode)
+        salvarPrecoTerminal(
+            codigo, escolhido, cartaz.product.code, cartaz.barcode, gertec.barcode,
+            "desc:" + normDesc(cartaz.product.description)
+        )
         val plus = cartaz.price.plus?.takeIf { it.amount < escolhido }
         val elo = cartaz.price.elo?.takeIf { it.amount < escolhido }
         if (escolhido == gertec.price.amount && plus == null && elo == null) return gertec
