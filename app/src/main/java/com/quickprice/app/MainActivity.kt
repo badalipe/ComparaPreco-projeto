@@ -1430,7 +1430,8 @@ class MainActivity : AppCompatActivity() {
             if (System.currentTimeMillis() - quando > 7L * 24 * 60 * 60 * 1000) null else v
         }.minOrNull() ?: return resultado
         if (valor >= atual.price.amount) return resultado
-        val display = "R$ " + String.format(Locale("pt", "BR"), "%,.2f", valor)
+        // display sem "R$": a UI prefixa (senão "R$ R$ 5,98", print 21/12)
+        val display = String.format(Locale("pt", "BR"), "%,.2f", valor)
         return Result.success(
             atual.copy(
                 price = atual.price.copy(
