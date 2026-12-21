@@ -201,6 +201,10 @@ class MainActivity : AppCompatActivity() {
     private var updateDialog: AlertDialog? = null
     // Tentativas de download da atualização nesta sessão (nova tentativa automática).
     private var tentativasDownloadAtualizacao = 0
+    // v2.65: download da atualização em segundo plano enquanto o
+    // banner está na tela — clicar em atualizar já abre o instalador.
+    @Volatile private var baixandoAtualizacaoCodigo = 0
+    @Volatile private var atualizacaoProntaCodigo = 0
     private var cestaA = 0.0
     private var cestaB = 0.0
     private lateinit var txtCesta: TextView
@@ -3087,15 +3091,92 @@ class MainActivity : AppCompatActivity() {
             info.avisoTitulo.ifBlank { "Nova versão ${info.versionName} disponível!" }
         findViewById<TextView>(R.id.txtBannerTexto).text =
             info.avisoTexto.ifBlank { info.notes.ifBlank { "Atualize para ter fotos, busca melhor e preços dos clubes." } }
-        findViewById<Button>(R.id.btnBannerAtualizar).setOnClickListener {
+        val btnBanner = findViewById<Button>(R.id.btnBannerAtualizar)
+        btnBanner.setOnClickListener {
             banner.visibility = View.GONE
-            mostrarAtualizacao(info)
+            // v2.65: já baixado em segundo plano = instalador direto,
+            // sem tela de download no meio.
+            if (atualizacaoProntaCodigo == info.versionCode &&
+                UpdateChecker.apkValido(this, arquivoApk(info), info)) {
+                instalarApkDireto(info)
+            } else {
+                mostrarAtualizacao(info)
+            }
         }
+        baixarAtualizacaoEmSegundoPlano(info)
         findViewById<Button>(R.id.btnBannerFechar).setOnClickListener {
             banner.visibility = View.GONE
             atualizacaoIgnoradaAte = System.currentTimeMillis() + 4 * 60 * 60 * 1000L
         }
         banner.visibility = View.VISIBLE
+    }
+
+    /** v2.65 (pedido do Felipe): ao mostrar o banner, já baixa o APK
+     *  em segundo plano. O banner avisa o progresso e, quando termina,
+     *  o botão vira "Instalar agora" — clicar abre direto o
+     *  instalador do sistema, sem esperar download. Se o download em
+     *  segundo plano falhar, o banner volta ao normal e o clique cai
+     *  na tela de atualização com retry, como antes. */
+    private fun baixarAtualizacaoEmSegundoPlano(info: UpdateInfo) {
+        if (atualizacaoProntaCodigo == info.versionCode) {
+            atualizarBannerPronto(info)
+            return
+        }
+        if (baixandoAtualizacaoCodigo == info.versionCode) return
+        if (UpdateChecker.apkValido(this, arquivoApk(info), info)) {
+            atualizacaoProntaCodigo = info.versionCode
+            atualizarBannerPronto(info)
+            return
+        }
+        baixandoAtualizacaoCodigo = info.versionCode
+        val btnBanner = findViewById<Button>(R.id.btnBannerAtualizar)
+        btnBanner.text = "Baixando..."
+        pool.execute {
+            val erro = UpdateChecker.baixarApk(info, arquivoApk(info)) { baixado, total ->
+                if (total > 0) {
+                    val pct = (baixado * 100 / total).toInt()
+                    runOnUiThread {
+                        if (!isFinishing && baixandoAtualizacaoCodigo == info.versionCode) {
+                            btnBanner.text = "Baixando... $pct%"
+                        }
+                    }
+                }
+            }
+            val pronto = erro == null &&
+                UpdateChecker.apkValido(this, arquivoApk(info), info)
+            baixandoAtualizacaoCodigo = 0
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                if (pronto) {
+                    atualizacaoProntaCodigo = info.versionCode
+                    atualizarBannerPronto(info)
+                } else {
+                    btnBanner.text = "Atualizar agora"
+                }
+            }
+        }
+    }
+
+    /** Banner com a atualização já baixada: botão vira "Instalar agora". */
+    private fun atualizarBannerPronto(info: UpdateInfo) {
+        val banner = findViewById<View>(R.id.bannerAtualizacao) ?: return
+        if (banner.visibility != View.VISIBLE) return
+        findViewById<TextView>(R.id.txtBannerTexto).text =
+            "Atualização ${info.versionName} já baixada — toque para instalar."
+        findViewById<Button>(R.id.btnBannerAtualizar).text = "Instalar agora"
+    }
+
+    /** Abre o instalador direto com o APK já baixado (sem diálogo de
+     *  download). Sem permissão de instalar desta fonte, cai na tela
+     *  de atualização, que guia o usuário pelas configurações. */
+    private fun instalarApkDireto(info: UpdateInfo) {
+        val podeInstalar = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+        if (!podeInstalar) {
+            mostrarAtualizacao(info)
+            return
+        }
+        startActivity(UpdateChecker.intentInstalar(this, arquivoApk(info)))
     }
 
     /** Tela de atualização: quando force=true não há botão de dispensar —
@@ -3130,7 +3211,11 @@ class MainActivity : AppCompatActivity() {
             params.topMargin = (16 * densidade).toInt()
             layoutParams = params
         }
-        val btnAcao = Button(this).apply { text = "Baixar e instalar" }
+        val btnAcao = Button(this).apply {
+            text = if (UpdateChecker.apkValido(this@MainActivity, arquivoApk(info), info)) {
+                "Instalar agora"
+            } else "Baixar e instalar"
+        }
         val btnDepois = Button(this).apply {
             text = "Depois"
             visibility = if (info.force) View.GONE else View.VISIBLE
@@ -3152,7 +3237,7 @@ class MainActivity : AppCompatActivity() {
         updateDialog = dialog
         btnAcao.setOnClickListener {
             val arquivo = arquivoApk(info)
-            if (arquivo.exists() && arquivo.length() > 0) {
+            if (UpdateChecker.apkValido(this, arquivo, info)) {
                 instalarApk(info, txtStatus, progresso, btnAcao, btnContinuar)
             } else {
                 iniciarDownloadAtualizacao(info, txtStatus, progresso, btnAcao, btnContinuar)

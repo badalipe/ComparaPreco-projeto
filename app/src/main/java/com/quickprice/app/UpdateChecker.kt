@@ -68,6 +68,21 @@ object UpdateChecker {
         return File(dir, "ComparaPreco-${info.versionName}.apk")
     }
 
+    /** APK baixado é mesmo a versão anunciada? Confere o versionCode
+     *  dentro do arquivo — download parcial/corrompido ou APK de outra
+     *  versão não pode ir para o instalador (v2.65). */
+    fun apkValido(context: Context, arquivo: File, info: UpdateInfo): Boolean {
+        if (!arquivo.isFile || arquivo.length() == 0L) return false
+        val pkg = context.packageManager.getPackageArchiveInfo(arquivo.absolutePath, 0)
+            ?: return false
+        val codigo = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            pkg.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION") pkg.versionCode
+        }
+        return codigo == info.versionCode
+    }
+
     /** Intent que abre o instalador do sistema com o APK baixado. */
     fun intentInstalar(context: Context, arquivo: File): Intent {
         val uri = FileProvider.getUriForFile(
