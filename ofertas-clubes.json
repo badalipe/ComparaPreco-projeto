@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-21T16:37:56-03:00",
+  "atualizadoEm": "2026-12-21T22:56:19-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -3056,20 +3056,6 @@
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 20.08,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-21"
-        },
-        {
-          "nome": "ABACAXI UND",
-          "preco": 11.99,
-          "precoClube": 9.98,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 16.76,
           "tipo": "general",
           "leve": null,
           "pague": null,
