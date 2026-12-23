@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-22T14:20:30-03:00",
+  "atualizadoEm": "2026-12-22T21:05:39-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -2056,20 +2056,6 @@
           "validade": "2027-12-22"
         },
         {
-          "nome": "CR LEITE ITALAC TP 200G",
-          "preco": 4.99,
-          "precoClube": 4.59,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 8.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_de_leite_uht_leve_homogeneizado_italac_200g_569e28db-65a4-4e69-aa4d-f82e65ad6723.jpg",
-          "ean": null,
-          "validade": "2027-12-22"
-        },
-        {
           "nome": "BOMBOM GAROTO SORTIDOS 220G 10%GRTS",
           "preco": 12.99,
           "precoClube": 11.99,
@@ -3518,20 +3504,6 @@
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 8.36,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-22"
-        },
-        {
-          "nome": "VINHO RICHELIEU TTO SUAVE 750ML",
-          "preco": 12.99,
-          "precoClube": 11.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 7.7,
           "tipo": "general",
           "leve": null,
           "pague": null,
