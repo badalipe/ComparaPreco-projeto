@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-23T20:55:37-03:00",
+  "atualizadoEm": "2026-12-24T13:57:14-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -258,20 +258,6 @@
           "validade": "2027-01-01"
         },
         {
-          "nome": "ENERGETICO MONSTER LT 473ML MANGO LOCO",
-          "preco": 9.99,
-          "precoClube": 8.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/energ_tico_juice_monster_mango_loco_lata_473ml_1f119ef3-7dc4-466f-b7fa-e3b32c073299.png",
-          "ean": null,
-          "validade": "2027-01-01"
-        },
-        {
           "nome": "ERVILHA QUERO LT 170G",
           "preco": 4.89,
           "precoClube": 3.99,
@@ -284,6 +270,20 @@
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ervilha_quero_lt_170g_086d67c3-8b1d-4336-a66a-b681d8f75940.jpg",
           "ean": null,
           "validade": "2026-12-24"
+        },
+        {
+          "nome": "ENERGETICO MONSTER LT 473ML MANGO LOCO",
+          "preco": 9.99,
+          "precoClube": 8.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/energ_tico_juice_monster_mango_loco_lata_473ml_1f119ef3-7dc4-466f-b7fa-e3b32c073299.png",
+          "ean": null,
+          "validade": "2027-01-01"
         },
         {
           "nome": "ENERGETICO MONSTER ENERGY LT 473ML ULTRA",
@@ -398,20 +398,6 @@
           "validade": "2027-01-01"
         },
         {
-          "nome": "REFRI COCA COLA + COCA COLA 2L",
-          "preco": 21.99,
-          "precoClube": 19.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 9.1,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/37662c30-ee60-11f1-8bf2-3721e8c11c75-coca-cola-2unidades.jpg",
-          "ean": null,
-          "validade": "2027-01-01"
-        },
-        {
           "nome": "BAT PALHA ELMA CHIPS PCT 190G TRAD",
           "preco": 18.99,
           "precoClube": 16.99,
@@ -426,18 +412,32 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "ENERGETICO MONSTER ENERGY LT 473ML ULTRA VIOLET",
-          "preco": 9.99,
-          "precoClube": 8.99,
+          "nome": "REFRI COCA COLA + COCA COLA 2L",
+          "preco": 21.99,
+          "precoClube": 19.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 10.01,
+          "descontoPercentual": 9.1,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/energ_tico_ultra_violet_zero_a_car_monster_lata_473ml_9e84aa37-f2db-400d-83dd-f8361542ad6e.png",
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/37662c30-ee60-11f1-8bf2-3721e8c11c75-coca-cola-2unidades.jpg",
           "ean": null,
           "validade": "2027-01-01"
+        },
+        {
+          "nome": "MELANCIA COM SEMENTE UN",
+          "preco": 29.99,
+          "precoClube": 19.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 33.34,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/e1974f30-fa55-11f1-b55e-111fd6c66812-Capturadetela2026-12-17170952.png",
+          "ean": null,
+          "validade": "2026-12-24"
         },
         {
           "nome": "LAGARTO BOVINO kg.",
@@ -454,18 +454,18 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "MELANCIA COM SEMENTE UN",
-          "preco": 29.99,
-          "precoClube": 19.99,
+          "nome": "ENERGETICO MONSTER ENERGY LT 473ML ULTRA VIOLET",
+          "preco": 9.99,
+          "precoClube": 8.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 33.34,
+          "descontoPercentual": 10.01,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/e1974f30-fa55-11f1-b55e-111fd6c66812-Capturadetela2026-12-17170952.png",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/energ_tico_ultra_violet_zero_a_car_monster_lata_473ml_9e84aa37-f2db-400d-83dd-f8361542ad6e.png",
           "ean": null,
-          "validade": "2026-12-24"
+          "validade": "2027-01-01"
         },
         {
           "nome": "ENERGETICO MONSTER LT 473ML ABSOLUTELY",
@@ -510,20 +510,6 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "ENERGETICO MONSTER JUICE PIPELINE PUNCH LT 473ML",
-          "preco": 9.99,
-          "precoClube": 8.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bebida_energ_tica_monster_energy_473ml_bbbcda8b-40c0-45d4-a7ab-b45bd681de02.jpg",
-          "ean": null,
-          "validade": "2027-01-01"
-        },
-        {
           "nome": "CHOC NESTLE DOIS FRADE EM PO 50% CACAU CX 200G",
           "preco": 32.99,
           "precoClube": 29.99,
@@ -536,6 +522,20 @@
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/chocolate_em_p_nestl_dois_frades_200g_9e798357-824c-41b2-b9c6-4e01c4c9042a.jpg",
           "ean": null,
           "validade": "2026-12-24"
+        },
+        {
+          "nome": "ENERGETICO MONSTER JUICE PIPELINE PUNCH LT 473ML",
+          "preco": 9.99,
+          "precoClube": 8.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bebida_energ_tica_monster_energy_473ml_bbbcda8b-40c0-45d4-a7ab-b45bd681de02.jpg",
+          "ean": null,
+          "validade": "2027-01-01"
         },
         {
           "nome": "NECTAR TIAL TP 1L PESSEGO",
@@ -566,20 +566,6 @@
           "validade": "2026-12-31"
         },
         {
-          "nome": "LOMBO SUINO SADIA CONG kg",
-          "preco": 26.99,
-          "precoClube": 24.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 7.41,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/8e5e66d0-f88b-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102922.png",
-          "ean": null,
-          "validade": "2026-12-24"
-        },
-        {
           "nome": "BISC BAUDUCCO CHAMPANHE 150G COM ACUCAR",
           "preco": 14.99,
           "precoClube": 13.99,
@@ -590,6 +576,20 @@
           "leve": null,
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/biscoito_champanhe_bauducco_com_a_car_cristal_150g_c5b3d0c2-5bba-49b9-a009-0c1fc4889584.jpg",
+          "ean": null,
+          "validade": "2026-12-24"
+        },
+        {
+          "nome": "LOMBO SUINO SADIA CONG kg",
+          "preco": 26.99,
+          "precoClube": 24.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 7.41,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/8e5e66d0-f88b-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102922.png",
           "ean": null,
           "validade": "2026-12-24"
         },
@@ -692,6 +692,20 @@
           "validade": "2027-01-01"
         },
         {
+          "nome": "AVE NATALLIZ KG",
+          "preco": 12.69,
+          "precoClube": 11.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.52,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/bf527300-f7bc-11f1-b574-e3a74855ab13-ave_temp_natalliz_kg_36bb66b5-3c5b-4b16-a1b1-bfa7a918776e.jpeg",
+          "ean": null,
+          "validade": "2026-12-24"
+        },
+        {
           "nome": "NECTAR TIAL TP 1L GOIABA",
           "preco": 6.99,
           "precoClube": 5.99,
@@ -734,16 +748,16 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "AVE NATALLIZ KG",
-          "preco": 12.69,
-          "precoClube": 11.99,
+          "nome": "ESPUMANTE CHANDON BRUT GAR 750ML",
+          "preco": 119.99,
+          "precoClube": 99.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 5.52,
+          "descontoPercentual": 16.67,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/bf527300-f7bc-11f1-b574-e3a74855ab13-ave_temp_natalliz_kg_36bb66b5-3c5b-4b16-a1b1-bfa7a918776e.jpeg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/4d1d1450-f88b-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102554.png",
           "ean": null,
           "validade": "2026-12-24"
         },
@@ -762,16 +776,30 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "ESPUMANTE CHANDON BRUT GAR 750ML",
-          "preco": 119.99,
-          "precoClube": 99.99,
+          "nome": "TENDER FRIMESA S OSSO kg",
+          "preco": 49.99,
+          "precoClube": 46.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 16.67,
+          "descontoPercentual": 6.0,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/4d1d1450-f88b-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102554.png",
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/84225d30-fae7-11f1-8ba5-4145bd8e16ce-images(11).jpg",
+          "ean": null,
+          "validade": "2026-12-24"
+        },
+        {
+          "nome": "BACALHAU SAITHE 7 9 kg",
+          "preco": 99.0,
+          "precoClube": 89.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 9.1,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/8b9f5d00-f7be-11f1-b574-e3a74855ab13-peixe_salgado_seco_saithe_tp_bacalhau_7_9_kg_f2871b98-b4cf-4b8c-b140-d8686ad31c66.jpg",
           "ean": null,
           "validade": "2026-12-24"
         },
@@ -804,30 +832,16 @@
           "validade": "2027-01-01"
         },
         {
-          "nome": "TENDER FRIMESA S OSSO kg",
-          "preco": 49.99,
-          "precoClube": 46.99,
+          "nome": "BACALHAU PORTO MORHUA 4.6 kg",
+          "preco": 249.99,
+          "precoClube": 219.0,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 6.0,
+          "descontoPercentual": 12.4,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/84225d30-fae7-11f1-8ba5-4145bd8e16ce-images(11).jpg",
-          "ean": null,
-          "validade": "2026-12-24"
-        },
-        {
-          "nome": "BACALHAU SAITHE 7 9 kg",
-          "preco": 99.0,
-          "precoClube": 89.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 9.1,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/8b9f5d00-f7be-11f1-b574-e3a74855ab13-peixe_salgado_seco_saithe_tp_bacalhau_7_9_kg_f2871b98-b4cf-4b8c-b140-d8686ad31c66.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/7106bd30-f7be-11f1-b574-e3a74855ab13-images(8).jpg",
           "ean": null,
           "validade": "2026-12-24"
         },
@@ -846,34 +860,6 @@
           "validade": "2026-12-24"
         },
         {
-          "nome": "LOMBO AURORA CONG kg",
-          "preco": 26.99,
-          "precoClube": 24.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 7.41,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/0c813420-f88c-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102820.png",
-          "ean": null,
-          "validade": "2026-12-24"
-        },
-        {
-          "nome": "BACALHAU PORTO MORHUA 4.6 kg",
-          "preco": 249.99,
-          "precoClube": 219.0,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 12.4,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/7106bd30-f7be-11f1-b574-e3a74855ab13-images(8).jpg",
-          "ean": null,
-          "validade": "2026-12-24"
-        },
-        {
           "nome": "BOLIN BACA RIBERALVES PCT 300G",
           "preco": 39.99,
           "precoClube": 36.99,
@@ -884,6 +870,20 @@
           "leve": null,
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bolinho_com_bacalhau_riberalves_congelado_360g_e89e7d9d-9966-41f3-8f92-f5a1eae459ba.jpg",
+          "ean": null,
+          "validade": "2026-12-24"
+        },
+        {
+          "nome": "LOMBO AURORA CONG kg",
+          "preco": 26.99,
+          "precoClube": 24.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 7.41,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/0c813420-f88c-11f1-b574-e3a74855ab13-Capturadetela2026-12-15102820.png",
           "ean": null,
           "validade": "2026-12-24"
         },
@@ -1132,18 +1132,18 @@
       "nome": "Rede Market Plus",
       "ofertas": [
         {
-          "nome": "VINHO MARQUES CASA CONCHA TTO 750ML CARMENERE",
-          "preco": 89.9,
-          "precoClube": 21.9,
+          "nome": "VINHO DIABLO BLACK TTO 750ML CAB SAUVIG",
+          "preco": 59.9,
+          "precoClube": 34.9,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 75.64,
+          "descontoPercentual": 41.74,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_marques_de_casa_concha_carmenere_750ml_ac05d938-03f6-4fdd-a787-20f75753d4ad.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_tinto_diablo_black_cabernet_sauvignon_750ml_a3c551f9-3bbd-4377-abe4-25a4ca28d9a6.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO DIABLO DARK RED TTO 750ML DEMI SEC",
@@ -1157,21 +1157,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_chileno_tinto_diablo_dark_red_valle_del_maule_750ml_0295b565-afe7-433c-9191-e9a321667d8d.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "VINHO DIABLO BLACK TTO 750ML CAB SAUVIG",
-          "preco": 59.9,
-          "precoClube": 34.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 41.74,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_tinto_diablo_black_cabernet_sauvignon_750ml_a3c551f9-3bbd-4377-abe4-25a4ca28d9a6.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO CASILLERO D DIABLO BCO 750ML P JIMENEZ",
@@ -1185,7 +1171,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_chileno_casillero_pedro_jimenez_garrafa_750ml_ef0129f7-7353-42b2-bf18-4c3eaa3553eb.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO MARQUES CASA CONCHA RSE 750ML CINSAULT",
@@ -1199,7 +1185,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_chileno_ros_seco_marques_de_casa_concha_cinsault_valle_del_itata_garrafa_750ml_d16a8545-ffcb-492a-99e7-05b1c4c3d1f9.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN MAIZENA C/FARIN LACTEA 300G",
@@ -1213,21 +1199,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bisc_maizena_c_far_lactea_marilan_300g_de84533c-683a-46d0-839e-9bf077f5f1e6.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "AMPOLA SKAFE 10ML CRESCIMENTO FOR",
-          "preco": 1.29,
-          "precoClube": 0.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 23.26,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ampola_skafe_cresc_fortalecido_10ml_e352bfd1-6195-4549-850c-f58d4baf301c.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "AMPOLA SKAFE 10ML ANTICASPA",
@@ -1241,7 +1213,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/6391d43fcf121d45e309c3fb/uploads/produto/83e36920-a7c9-11f1-932c-551a4173cc92-AMPOLASKAFE10MLANTICASPA.jpeg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "AMPOLA SKAFE 10ML ANTIQUEDA",
@@ -1255,7 +1227,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ampola_skafe_antiqueda_10ml_cb48ce90-c1ad-40db-90ff-2fb17d7cc67f.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "AMPOLA SKAFE 10ML CRESCIMENTO FOR",
+          "preco": 1.29,
+          "precoClube": 0.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 23.26,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ampola_skafe_cresc_fortalecido_10ml_e352bfd1-6195-4549-850c-f58d4baf301c.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "AMPOLA SKAFE 10ML RECONST CAPILAR",
@@ -1269,7 +1255,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ampola_skafe_reconst_10_6c833051-e7ea-4869-9ec7-04297205eaf3.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "WHISKY JACK DANIELS BLACK 1L",
@@ -1283,7 +1269,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/whisky_americano_old_no_7_jack_daniel_s_garrafa_1l_e6225575-fb65-452e-abd3-fbfb7edaaec4.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO LATITUD 33 CHARDONNAY 750ML",
@@ -1297,7 +1283,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_argentino_latitud_33_chardonnay_branco_seco_750ml_6de7d95e-4d15-479c-a2b9-00396fe18128.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO LATITUD 33 CABER SAUV 750ML",
@@ -1311,7 +1297,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_argentino_latitud_33_tinto_cabernet_sauvignon_750ml_ea446507-6369-4078-849c-6ad0fbb77a1b.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO LATITUD 33 MALBEC 750ML",
@@ -1325,7 +1311,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vinho_arg_latitud_33_750ml_malbec_sec_tt_03fee595-349f-42a3-946c-2e0c77c0bd18.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA KOVAK 1L",
@@ -1339,7 +1325,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/_kovak_garrafa_1l__d811a2af-f2e0-4bbf-83e5-942c5854c596.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "HAMB BOV FRISA GRAN FILE 56G",
@@ -1353,21 +1339,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_gra_file_56g_bovino_5b8e01e8-118a-403e-aad5-6169de3f9999.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "SABAO PASTOSO ULTRALIMP 400G",
-          "preco": 5.99,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 16.69,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabao_pastoso_ultra_limp_400g_eac16f09-6131-4fd9-8806-53a7b7a1351a.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA SMIRNOFF ICE TRAD LT 269ML",
@@ -1381,7 +1353,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vodka_ice_smirnoff_original_lata_269_ml_4622fca4-bcd1-4972-b759-3ff39d154535.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CD COLGATE MPA 90G",
@@ -1395,7 +1367,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_dental_colgate_m_xima_prote_o_antic_ries_90g_1886235b-865d-4ce4-9274-a13b51b0527c.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "SABAO PASTOSO ULTRALIMP 400G",
+          "preco": 5.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 16.69,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabao_pastoso_ultra_limp_400g_eac16f09-6131-4fd9-8806-53a7b7a1351a.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "SAMBIQUIRA BIG FRANGO PCT 1KG",
@@ -1409,7 +1395,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/_sambiquira_big_frango_1kg_597c10a8-8bc8-475e-a013-453fccaf83e8.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "WHISKY JOHNN WALKER BLUE LABEL750ML",
@@ -1423,7 +1409,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/whisky_escoc_s_blended_blue_label_johnnie_walker_garrafa_750ml_e6220779-26cb-4dae-baf3-12e8ef2f7d02.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "LEITE COCO MENINA VD 500ML",
@@ -1437,21 +1423,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/leite_de_coco_menina_vd_500ml_fa826b69-e09f-4d86-8347-d6ec3fb757d5.JPG",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "GRANULADO DORI 120G CHOCOLATE",
-          "preco": 7.99,
-          "precoClube": 6.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 12.52,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/confeito_granulado_chocolate_dori_pacote_120g_9570cad8-bed8-4a74-bcf7-312472628a7c.png",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "GRANULADO DORI 120G CHOC MESCLADO",
@@ -1465,35 +1437,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/confeito_granulado_mesclado_chocolate_e_baunilha_dori_pacote_120g_d3647d4e-fedc-461b-bdbc-2b7264dc2d4e.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "HAMBURGUER PERDIGAO FRANGO 672G",
-          "preco": 15.99,
-          "precoClube": 13.99,
+          "nome": "GRANULADO DORI 120G CHOCOLATE",
+          "preco": 7.99,
+          "precoClube": 6.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 12.51,
+          "descontoPercentual": 12.52,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_rguer_de_frango_perdig_o_672g_3c6934c6-b16a-4491-bead-72b043a1d573.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/confeito_granulado_chocolate_dori_pacote_120g_9570cad8-bed8-4a74-bcf7-312472628a7c.png",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "HAMBURGUER PERDIGAO 672G DEFUMADO",
-          "preco": 15.99,
-          "precoClube": 13.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 12.51,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_rguer_de_carne_bovina_perdig_o_defumado_672g_1b5cd30e-bd8e-4cd2-9eff-c9e74c45b0a2.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "HAMBURGUER PERDIGAO 672G BOVINO",
@@ -1507,7 +1465,35 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_rguer_bovino_perdig_o_672g_a801649f-8b63-4ead-b55c-e33f08011f5e.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "HAMBURGUER PERDIGAO FRANGO 672G",
+          "preco": 15.99,
+          "precoClube": 13.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 12.51,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_rguer_de_frango_perdig_o_672g_3c6934c6-b16a-4491-bead-72b043a1d573.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "HAMBURGUER PERDIGAO 672G DEFUMADO",
+          "preco": 15.99,
+          "precoClube": 13.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 12.51,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/hamb_rguer_de_carne_bovina_perdig_o_defumado_672g_1b5cd30e-bd8e-4cd2-9eff-c9e74c45b0a2.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC PIRAQUE MAIZENA 175G",
@@ -1521,77 +1507,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bisct_piraque_maizena_175g_6b1244c9-3ab1-41e4-94df-a56614f7fed6.png",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE AURORA ROSE 0%ALC 750ML",
-          "preco": 33.9,
-          "precoClube": 29.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.8,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_aurora_750ml_rose_zero_alcool_04b227db-9b82-4166-b053-e7990f70bd4e.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE AURORA BCO 0%ALC 750ML",
-          "preco": 33.9,
-          "precoClube": 29.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.8,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_zero_lcool_aurora_serra_ga_cha_garrafa_750ml_344dbf19-240a-4335-9579-8d0388f7818f.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE AURORA MOSCATEL 0%ALC 750ML",
-          "preco": 33.9,
-          "precoClube": 29.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.8,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_zero_lcool_aurora_serra_ga_cha_garrafa_750ml_344dbf19-240a-4335-9579-8d0388f7818f.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE AURORA MOSCATEL ROSE 750ML",
-          "preco": 33.9,
-          "precoClube": 29.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.8,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_aurora_moscatel_garrafa_750ml_d5b1abe8-4713-4cf0-b45d-23d980e63cb7.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE AURORA BRUT ROSE 750ML",
-          "preco": 33.9,
-          "precoClube": 29.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.8,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_brut_aurora_serra_ga_cha_garrafa_750ml_f5b9e5cb-951a-4f40-93a0-b13a44292a02.png",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE AURORA PROSECCO 750ML",
@@ -1605,7 +1521,77 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_prosecco_aurora_750ml_fadcf849-58b9-4e42-b3e1-92bf81972490.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE AURORA ROSE 0%ALC 750ML",
+          "preco": 33.9,
+          "precoClube": 29.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.8,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_aurora_750ml_rose_zero_alcool_04b227db-9b82-4166-b053-e7990f70bd4e.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE AURORA BCO 0%ALC 750ML",
+          "preco": 33.9,
+          "precoClube": 29.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.8,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_zero_lcool_aurora_serra_ga_cha_garrafa_750ml_344dbf19-240a-4335-9579-8d0388f7818f.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE AURORA BRUT ROSE 750ML",
+          "preco": 33.9,
+          "precoClube": 29.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.8,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_brut_aurora_serra_ga_cha_garrafa_750ml_f5b9e5cb-951a-4f40-93a0-b13a44292a02.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE AURORA MOSCATEL ROSE 750ML",
+          "preco": 33.9,
+          "precoClube": 29.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.8,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_aurora_moscatel_garrafa_750ml_d5b1abe8-4713-4cf0-b45d-23d980e63cb7.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE AURORA MOSCATEL 0%ALC 750ML",
+          "preco": 33.9,
+          "precoClube": 29.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.8,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_zero_lcool_aurora_serra_ga_cha_garrafa_750ml_344dbf19-240a-4335-9579-8d0388f7818f.png",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "VASSOURA BETTANIN JEITOSA",
@@ -1619,21 +1605,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vassoura_jeitosa_multiuso_1un_5398a842-b251-4740-96cb-65d7bd5d319e.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPONJA SCOTCH BRITE LIMP EXTREMA L4P3",
-          "preco": 8.99,
-          "precoClube": 7.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.12,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/esponja_scooth_brite_extrema_l4p3_und_83f3d8ec-4d45-4a2f-b9f5-5ff139f657e8.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G INTEGRAL",
@@ -1647,35 +1619,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/torrada_marilan_lev_magic_toast_integral_9ebcedd6-719c-4aef-8419-a6162ab06965.PNG",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G MULTICEREAIS",
-          "preco": 8.99,
-          "precoClube": 7.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.12,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/torrada_marilan_magic_toast_110g_multicereais_8f28c5b0-2d81-487a-8f1f-f139694e4d5e.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G LIGHT",
-          "preco": 8.99,
-          "precoClube": 7.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.12,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/torrada_marlian_magic_toast_light_110g_b6ed2361-9dc6-4a09-9a4a-2b3d56d2ad68.png",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G P PERU",
@@ -1689,7 +1633,49 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/biscoito_marilan_magic_toast_110g_peito_de_peru_21004c17-e16f-41af-ae8a-f7ec899e6940.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G MULTICEREAIS",
+          "preco": 8.99,
+          "precoClube": 7.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.12,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/torrada_marilan_magic_toast_110g_multicereais_8f28c5b0-2d81-487a-8f1f-f139694e4d5e.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G LIGHT",
+          "preco": 8.99,
+          "precoClube": 7.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.12,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/torrada_marlian_magic_toast_light_110g_b6ed2361-9dc6-4a09-9a4a-2b3d56d2ad68.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPONJA SCOTCH BRITE LIMP EXTREMA L4P3",
+          "preco": 8.99,
+          "precoClube": 7.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.12,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/esponja_scooth_brite_extrema_l4p3_und_83f3d8ec-4d45-4a2f-b9f5-5ff139f657e8.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "ASA SADIA FRANGO BDJ 1KG",
@@ -1703,7 +1689,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/asa_de_fgo_cong_inteira_sadia_bdj_1kg_2782fb18-18b3-42b8-92ae-ef63b772342e.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "WHISKY BUCHANANS DELUXE 12 ANOS 1L",
@@ -1717,77 +1703,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/whisky_buchanans_1l_12_anos_bf6734a4-3c19-463c-9d07-d0799722f830.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CASA PERINI BRUT ROSE 750ML",
-          "preco": 49.9,
-          "precoClube": 44.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_brut_ros_750ml_7de19fa9-65bd-419b-a0b2-7e5db5efdb5e.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CASA PERINI DEMISEC 750ML",
-          "preco": 49.9,
-          "precoClube": 44.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_casa_perini_demi_sec_branco_750ml_dc9de20f-3657-4f8b-8113-f2cb36b88256.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "VODKA KOVAK ICE 275ML MARACUJÁ",
-          "preco": 4.99,
-          "precoClube": 4.49,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bebida_alco_lica_mista_gaseificada_sabor_maracuj_garrafa_ice_kovak_275ml_ba885199-0146-4229-8347-1af6bf847284.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CASA PERINI ROSE 750ML MOSCATEL AQUARE",
-          "preco": 49.9,
-          "precoClube": 44.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_aquarela_moscatel_750ml_9b3149c1-9d15-4d29-93fc-9d446df53ab6.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CASA PERINI BRUT 750ML",
-          "preco": 49.9,
-          "precoClube": 44.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_brut_750ml_a0679ad7-77cb-44e8-b9d8-53b047aa791a.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE CASA PERINI BRUT PROSECCO 750ML",
@@ -1801,21 +1717,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_casa_perini_charmat_prosecco_750ml_347b816d-62de-40b0-b95d-fc4780462fcd.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CASA PERINI MOSCATEL 750ML",
-          "preco": 49.9,
-          "precoClube": 44.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.02,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_moscatel_750ml_418c8a51-80ad-45a2-809d-635b7b97c012.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA KOVAK ICE 275ML LIMAO",
@@ -1829,7 +1731,77 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vodka_kovak_ice_275ml_d023c70a-3dbe-4283-aff1-2d202441168d.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE CASA PERINI MOSCATEL 750ML",
+          "preco": 49.9,
+          "precoClube": 44.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.02,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_moscatel_750ml_418c8a51-80ad-45a2-809d-635b7b97c012.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE CASA PERINI DEMISEC 750ML",
+          "preco": 49.9,
+          "precoClube": 44.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.02,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_casa_perini_demi_sec_branco_750ml_dc9de20f-3657-4f8b-8113-f2cb36b88256.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "VODKA KOVAK ICE 275ML MARACUJA",
+          "preco": 4.99,
+          "precoClube": 4.49,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.02,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/bebida_alco_lica_mista_gaseificada_sabor_maracuj_garrafa_ice_kovak_275ml_ba885199-0146-4229-8347-1af6bf847284.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE CASA PERINI BRUT ROSE 750ML",
+          "preco": 49.9,
+          "precoClube": 44.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.02,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_brut_ros_750ml_7de19fa9-65bd-419b-a0b2-7e5db5efdb5e.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE CASA PERINI BRUT 750ML",
+          "preco": 49.9,
+          "precoClube": 44.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.02,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_brut_750ml_a0679ad7-77cb-44e8-b9d8-53b047aa791a.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA KOVAK ICE 275ML GREEN APPLE",
@@ -1843,63 +1815,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/vodka_kovak_ice_green_apple_275ml_0bd249b1-d351-4d08-be2a-93a9f420754f.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "SB PALMOLIVE LIQ 250ML OLEO NUTRITIVO",
-          "preco": 9.99,
-          "precoClube": 8.99,
+          "nome": "ESPUMANTE CASA PERINI ROSE 750ML MOSCATEL AQUARE",
+          "preco": 49.9,
+          "precoClube": 44.9,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 10.01,
+          "descontoPercentual": 10.02,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabonete_l_quido_corporal_palmolive_naturals_leo_nutritivo_250ml_3600c232-86ae-4c0b-b1a1-b504d979acfd.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_casa_perini_aquarela_moscatel_750ml_9b3149c1-9d15-4d29-93fc-9d446df53ab6.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "SB PALMOLIVE LIQ 250ML FIGO/ORQ BCA",
-          "preco": 9.99,
-          "precoClube": 8.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabonete_l_quido_corporal_palmolive_figo_e_orqu_dea_luminous_oils_250ml_a492511b-5c9d-4bd2-89ee-bfab8a4cf80b.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE CHANDON RESERVE BRU 750ML",
-          "preco": 99.9,
-          "precoClube": 89.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_brut_reserve_chandon_chardonnay_pinot_noir_riesling_it_lico_serra_ga_cha_garrafa_750ml_fb3b0e66-6919-475c-8d8b-3d0422c787b5.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "BATATA PALHA YOKI TRAD LV105G PG90G",
-          "preco": 9.99,
-          "precoClube": 8.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/batata_palha_tradicional_yoki_sach_leve_105g_pague_90g_93d48d2d-50fc-4031-b881-340a3e2778dc.png",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE CHANDON PASSION 750ML ROSE",
@@ -1913,7 +1843,35 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_chandon_passion_750ml_b105cdea-21b4-43cd-b140-693ca44794bb.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "BATATA PALHA YOKI TRAD LV105G PG90G",
+          "preco": 9.99,
+          "precoClube": 8.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/batata_palha_tradicional_yoki_sach_leve_105g_pague_90g_93d48d2d-50fc-4031-b881-340a3e2778dc.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE CHANDON RESERVE BRU 750ML",
+          "preco": 99.9,
+          "precoClube": 89.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_brut_reserve_chandon_chardonnay_pinot_noir_riesling_it_lico_serra_ga_cha_garrafa_750ml_fb3b0e66-6919-475c-8d8b-3d0422c787b5.png",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "SB PALMOLIVE LIQ 250ML TURMALINA",
@@ -1927,35 +1885,35 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabonete_l_quido_segredo_sedutor_palmolive_naturals_frasco_250ml_3da9c9d2-c006-412a-ad5d-e738fa8087b8.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "CR PANTENE PENTEAR 240ML HIDRATACAO",
-          "preco": 19.99,
-          "precoClube": 17.99,
+          "nome": "SB PALMOLIVE LIQ 250ML OLEO NUTRITIVO",
+          "preco": 9.99,
+          "precoClube": 8.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 10.01,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_para_pentear_pantene_hidrata_240gr_2c49e913-2777-4db4-8ec0-5bf953caf336.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabonete_l_quido_corporal_palmolive_naturals_leo_nutritivo_250ml_3600c232-86ae-4c0b-b1a1-b504d979acfd.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "CR PANTENE PENTEAR 240ML BAMBU",
-          "preco": 19.99,
-          "precoClube": 17.99,
+          "nome": "SB PALMOLIVE LIQ 250ML FIGO/ORQ BCA",
+          "preco": 9.99,
+          "precoClube": 8.99,
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 10.01,
           "tipo": "general",
           "leve": null,
           "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_de_pentear_pantene_bambu_nutre_e_cresce_240gr_a1b23a87-533b-4572-b065-db8ef5d833a4.jpg",
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/sabonete_l_quido_corporal_palmolive_figo_e_orqu_dea_luminous_oils_250ml_a492511b-5c9d-4bd2-89ee-bfab8a4cf80b.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CR PANTENE PENTEAR 240ML HIDRO CAUT",
@@ -1969,7 +1927,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_para_pentear_pantene_hidro_cauteriza_o_240g_394ff08e-eb3a-4859-9898-ec47042a26e1.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CR PANTENE PENTEAR 240ML LISO EXTREMO",
@@ -1983,7 +1941,35 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_para_pentear_pantene_liso_extremo_240gr_4585ff35-31e7-4d78-8d60-ed7f76a2f008.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "CR PANTENE PENTEAR 240ML HIDRATACAO",
+          "preco": 19.99,
+          "precoClube": 17.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_para_pentear_pantene_hidrata_240gr_2c49e913-2777-4db4-8ec0-5bf953caf336.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "CR PANTENE PENTEAR 240ML BAMBU",
+          "preco": 19.99,
+          "precoClube": 17.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/creme_de_pentear_pantene_bambu_nutre_e_cresce_240gr_a1b23a87-533b-4572-b065-db8ef5d833a4.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "WHISKY JOHNN WALKER GREEN L 750ML",
@@ -1997,7 +1983,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/whisky_escoc_s_blended_green_label_johnnie_walker_garrafa_750ml_c31d35e3-7bc2-472b-a1dd-221e9196d2d1.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CACHACA PRAIANINHA 970ML",
@@ -2011,7 +1997,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/cachaca_praianinha_970ml_37ce5bfc-6178-4565-8731-f3e51b8b2538.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "MAIONESE HELLMANNS TRAD PT 500G",
@@ -2025,7 +2011,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/maionese_hellmann_s_tradicional_500g_1e0cff53-49d4-489a-8bcc-75eb4fd18b17.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BOMBOM GAROTO SORTIDOS 220G 10%GRTS",
@@ -2039,21 +2025,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/6391d43fcf121d45e309c3fb/uploads/produto/5fb855a0-ad24-11f1-8950-3747141ad313-BOMBOMGAROTOSORTIDOS220G10%GRTS.jpeg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "COPO DESCARTAVEL TRANSP 200ML C/100",
-          "preco": 6.98,
-          "precoClube": 6.48,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 7.16,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/copo_descartavel_total_plast_transparente_200ml_8aba6ffd-3859-48ef-9f77-443b51c6714b.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "COPO DESCARTAVEL BCO 200ML C/100",
@@ -2067,7 +2039,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/copo_descart_vel_copobras_pp_branco_200_ml_dcd5096f-ec9a-4c55-85c7-75e8acf75fbe.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "COPO DESCARTAVEL TRANSP 200ML C/100",
+          "preco": 6.98,
+          "precoClube": 6.48,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 7.16,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/copo_descartavel_total_plast_transparente_200ml_8aba6ffd-3859-48ef-9f77-443b51c6714b.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "PASSATA FUGINI RUSTICA SC 300G",
@@ -2081,7 +2067,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/molho_de_tomate_passata_r_stica_zero_a_car_fugini_sach_340g_b2389aa2-59d6-4c71-bec7-2548405d5e56.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "COXINHA ASA SEARA FGO CONG PCT 1KG",
@@ -2095,77 +2081,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/6391d43fcf121d45e309c3fb/uploads/produto/758e2960-bd8f-11f1-a66f-b7102a95f650-COXINHAASASEARAFGOCONGPCT1KG.jfif",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "INSET AERO RAID 420ML LV+PG- MULTI CITRONELA",
-          "preco": 16.99,
-          "precoClube": 15.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerosol_raid_multi_insetos_citronela_leve_420ml_gr_tis_150ml_16aba75d-5e26-4d11-9201-a3d68362dc07.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "INSET AERO RAID 420ML LV+PG- MATA BARATAS",
-          "preco": 16.99,
-          "precoClube": 15.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_mata_baratas_e_formigas_leve_420ml_gr_tis_150ml_a2910181-a093-4bd9-aa29-ff4e3abf0e68.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "INSET AERO RAID 420ML LV+PG- ACQUA PROTECTIO",
-          "preco": 16.99,
-          "precoClube": 15.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_raid_spray_aqua_protection_420ml_leve_mais_pague_menos_inseticida_raid_spray_aqua_protection_420ml_leve_mais_pague_menos_ac0a87ac-9952-4323-8344-2b1e6a988cc8.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "INSET AERO RAID 420ML LV+PG- EUCALIPTO",
-          "preco": 16.99,
-          "precoClube": 15.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_multi_insetos_eucalipto_leve_mais_e_pague_menos_420ml_a6ca5a7a-564d-465d-a3be-611863ab1fdc.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "INSET AERO RAID 420ML LV+PG- MULTI BASE AGUA",
-          "preco": 16.99,
-          "precoClube": 15.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_multi_insetos_base_gua_leve_mais_pague_e_menos_420ml_5606e005-204d-441d-a1b2-2bbc86adb1af.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CATCHUP HEMMER TRAD SQZ 1KG",
@@ -2179,7 +2095,77 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/ketchup_hemmer_tradicional_1kg_e1105ca9-239b-4f57-a2aa-d7bcc7ca2c52.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "INSET AERO RAID 420ML LV+PG- ACQUA PROTECTIO",
+          "preco": 16.99,
+          "precoClube": 15.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_raid_spray_aqua_protection_420ml_leve_mais_pague_menos_inseticida_raid_spray_aqua_protection_420ml_leve_mais_pague_menos_ac0a87ac-9952-4323-8344-2b1e6a988cc8.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "INSET AERO RAID 420ML LV+PG- MATA BARATAS",
+          "preco": 16.99,
+          "precoClube": 15.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_mata_baratas_e_formigas_leve_420ml_gr_tis_150ml_a2910181-a093-4bd9-aa29-ff4e3abf0e68.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "INSET AERO RAID 420ML LV+PG- MULTI CITRONELA",
+          "preco": 16.99,
+          "precoClube": 15.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerosol_raid_multi_insetos_citronela_leve_420ml_gr_tis_150ml_16aba75d-5e26-4d11-9201-a3d68362dc07.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "INSET AERO RAID 420ML LV+PG- EUCALIPTO",
+          "preco": 16.99,
+          "precoClube": 15.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_multi_insetos_eucalipto_leve_mais_e_pague_menos_420ml_a6ca5a7a-564d-465d-a3be-611863ab1fdc.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "INSET AERO RAID 420ML LV+PG- MULTI BASE AGUA",
+          "preco": 16.99,
+          "precoClube": 15.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/inseticida_aerossol_raid_multi_insetos_base_gua_leve_mais_pague_e_menos_420ml_5606e005-204d-441d-a1b2-2bbc86adb1af.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "PAPEL TOALHA BELI POP C/2 50FLS",
@@ -2193,7 +2179,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/6391d43fcf121d45e309c3fb/uploads/produto/c2050cb0-b83e-11f1-b9f6-3531bcb97374-PAPELTOALHABELIPOPC250FLS.jpeg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "WHISKY ROYAL SALUTE 700ML 21 ANOS",
@@ -2207,35 +2193,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/whisky_escoc_s_blended_royal_salute_the_signature_blend_garrafa_750ml_8143c035-c9a8-47ca-b3b8-37e1faa4dd8b.png",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE SALTON MOSCATO ROSE 750ML",
-          "preco": 36.9,
-          "precoClube": 34.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.42,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_doce_salton_moscato_serra_ga_cha_garrafa_750ml_12961a34-4c30-4c1f-9afb-5a9d1d684482.png",
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE SALTON ROSE BRUT 750ML",
-          "preco": 36.9,
-          "precoClube": 34.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.42,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_brut_salton_po_tica_chardonnay_pinot_noir_serra_ga_cha_garrafa_750ml_aea6ae8a-e1fb-4ba6-b9c9-91097ee8d9cf.png",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON PROSEC ROSE 750ML",
@@ -2249,21 +2207,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_salton_750ml_prosecco_brut_ros_08668eb3-ad46-4f4e-838a-baf81efab62d.jpg",
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "ESPUMANTE SALTON PROSEC BRUT 750ML",
-          "preco": 36.9,
-          "precoClube": 34.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 5.42,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_brut_salton_prosecco_serra_ga_cha_garrafa_750ml_cfb010f7-911e-48e1-a907-670b1cff2153.jpg",
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON MOSC BRANCO 750ML",
@@ -2277,7 +2221,35 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_salton_moscatel_serra_ga_cha_garrafa_750ml_3a5e54fc-55fa-4e4c-bc2c-2e66590932e8.png",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE SALTON MOSCATO ROSE 750ML",
+          "preco": 36.9,
+          "precoClube": 34.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.42,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_doce_salton_moscato_serra_ga_cha_garrafa_750ml_12961a34-4c30-4c1f-9afb-5a9d1d684482.png",
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE SALTON ROSE BRUT 750ML",
+          "preco": 36.9,
+          "precoClube": 34.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.42,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_ros_brut_salton_po_tica_chardonnay_pinot_noir_serra_ga_cha_garrafa_750ml_aea6ae8a-e1fb-4ba6-b9c9-91097ee8d9cf.png",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON DEMI SEC 750ML",
@@ -2291,7 +2263,21 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_nacional_salton_demi_seco_750ml_c0d7aa26-c71d-4479-90ce-251d44e56401.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "ESPUMANTE SALTON PROSEC BRUT 750ML",
+          "preco": 36.9,
+          "precoClube": 34.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 5.42,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/espumante_brasileiro_branco_brut_salton_prosecco_serra_ga_cha_garrafa_750ml_cfb010f7-911e-48e1-a907-670b1cff2153.jpg",
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC BAUDUCCO CHAMPANHE 150G ACUCAR CRISTAL",
@@ -2305,7 +2291,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/biscoito_champanhe_bauducco_com_a_car_cristal_150g_c5b3d0c2-5bba-49b9-a009-0c1fc4889584.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "LEITE PO PIRACANJUBA INT INST SC 400G",
@@ -2319,7 +2305,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/leite_po_inst_piracanjuba_400g_int_10f52b2e-59f7-49b0-9a0b-aa32c196e7b7.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "KIT ESPUMANTE CHANDON BRUTC/6 750ML + 1GTS 1,5L",
@@ -2333,7 +2319,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/caixa_com_7und_de_espumante_reserve_brut_chandon_1_garrafa_1_5lt_e_6_garrafas_de_750ml_cada_81b67129-60b4-4704-8be7-0e52a846dfdd.webp",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "MILHO VERDE FUGINI SC 170G",
@@ -2347,7 +2333,7 @@
           "pague": null,
           "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/milho_verde_cons_fugini_170g_sache_3d31be42-8b6b-4dec-80f2-3144806664f0.jpg",
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "Beats Sabores LT 269ml - Leve 8 Pague 6",
@@ -2868,20 +2854,6 @@
           "validade": "2026-12-31"
         },
         {
-          "nome": "VINHO DIABLO CRYSTAL BCO 750ML SAUVIG BLANC",
-          "preco": 59.9,
-          "precoClube": 34.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 41.74,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
           "nome": "VINHO DIABLO VELVET MERLOT TT 750ML",
           "preco": 59.9,
           "precoClube": 34.9,
@@ -2893,7 +2865,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "VINHO DIABLO CRYSTAL BCO 750ML SAUVIG BLANC",
+          "preco": 59.9,
+          "precoClube": 34.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 41.74,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO DIABLO DEEP TTO 750ML CARMENERE",
@@ -2907,7 +2893,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN MAIZENA CHOCOLATE 300G",
@@ -2921,35 +2907,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "BISC MARILAN MAIZENA MANTEIGA 300G",
-          "preco": 6.99,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 28.61,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "BISC MARILAN COCO 300G",
-          "preco": 6.99,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 28.61,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN CREAM CRACKER 300G",
@@ -2963,7 +2921,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN MARIA 300G",
@@ -2977,7 +2935,35 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "BISC MARILAN COCO 300G",
+          "preco": 6.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 28.61,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "BISC MARILAN MAIZENA MANTEIGA 300G",
+          "preco": 6.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 28.61,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE OMNIUM BCO DEMI SEC 750ML",
@@ -2991,21 +2977,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "BISC MARILAN CRACKER MANTEIGA 300G",
-          "preco": 6.49,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 23.11,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN LEITE 300G",
@@ -3019,7 +2991,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "BISC MARILAN CRACKER MANTEIGA 300G",
+          "preco": 6.49,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 23.11,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO QUARA BLANCO DULCE 750ML",
@@ -3033,35 +3019,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "VODKA SMIRNOFF ICE LT 269ML RASPBERRY",
-          "preco": 5.99,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 16.69,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "BISC MARILAN MAIZENA 300G",
-          "preco": 5.99,
-          "precoClube": 4.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 16.69,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "BISC MARILAN AGUA E SAL 300G",
@@ -3075,7 +3033,35 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "VODKA SMIRNOFF ICE LT 269ML RASPBERRY",
+          "preco": 5.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 16.69,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "BISC MARILAN MAIZENA 300G",
+          "preco": 5.99,
+          "precoClube": 4.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 16.69,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA SMIRNOFF ICE LT 269ML GREEN APPLE",
@@ -3089,7 +3075,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VODKA SMIRNOFF ICE LT 269ML TROPICAL",
@@ -3103,35 +3089,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "VINHO CASA DE ORO RSVA TTO 750ML CARMENERE",
-          "preco": 25.9,
-          "precoClube": 21.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 15.44,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "VINHO CASA DE ORO RSVA TTO 750ML CAB SAUVIG",
-          "preco": 25.9,
-          "precoClube": 21.9,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 15.44,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO CASA DE ORO RSVA TTO 750ML MERLOT",
@@ -3145,7 +3103,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO CASA DE ORO RSVD ROSE 750ML",
@@ -3159,21 +3117,35 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "ESPUMANTE SALTON POETICA BCO 750ML FLEUR BRUT",
-          "preco": 39.9,
-          "precoClube": 33.9,
+          "nome": "VINHO CASA DE ORO RSVA TTO 750ML CARMENERE",
+          "preco": 25.9,
+          "precoClube": 21.9,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 15.04,
+          "descontoPercentual": 15.44,
           "tipo": "general",
           "leve": null,
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "VINHO CASA DE ORO RSVA TTO 750ML CAB SAUVIG",
+          "preco": 25.9,
+          "precoClube": 21.9,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 15.44,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON POETICA BCO 750ML DOUCE MOSCATEL",
@@ -3187,7 +3159,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON POETICA ROSE 750ML",
@@ -3201,21 +3173,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
-          "nome": "KIT ANTISSEP CEPACOL S/A 500+250ML CITRUS FUSION",
-          "preco": 22.99,
-          "precoClube": 19.99,
+          "nome": "ESPUMANTE SALTON POETICA BCO 750ML FLEUR BRUT",
+          "preco": 39.9,
+          "precoClube": 33.9,
           "cashbackPercentual": null,
           "cashbackValor": null,
-          "descontoPercentual": 13.05,
+          "descontoPercentual": 15.04,
           "tipo": "general",
           "leve": null,
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "KIT ANTISSEP CEPACOL S/A 500+250ML MENTA ICE",
@@ -3229,7 +3201,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "KIT ANTISSEP CEPACOL S/A 500+250ML CITRUS FUSION",
+          "preco": 22.99,
+          "precoClube": 19.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 13.05,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "BATATA THE FRIES TEMP 10MM CONG 2KG",
@@ -3243,7 +3229,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "KIT ESPUM CASA PERINI AQUARELA C/7 750ML",
@@ -3257,21 +3243,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "SALGADINHO FRITOP 170G CEBOLA E SALSA",
-          "preco": 8.99,
-          "precoClube": 7.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.12,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G ORIGINAL",
@@ -3285,21 +3257,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "SALGADINHO FRITOP 170G MIX QUEIJOS",
-          "preco": 8.99,
-          "precoClube": 7.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 11.12,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "SALGADINHO FRITOP 170G QUEIJO",
@@ -3313,7 +3271,35 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "SALGADINHO FRITOP 170G CEBOLA E SALSA",
+          "preco": 8.99,
+          "precoClube": 7.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.12,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "SALGADINHO FRITOP 170G MIX QUEIJOS",
+          "preco": 8.99,
+          "precoClube": 7.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 11.12,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "SALGADINHO FRITOP 170G CHURRASCO",
@@ -3327,7 +3313,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "SALGADINHO FRITOP 170G REQUEIJAO",
@@ -3341,7 +3327,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO ROSE PISCINE 750ML",
@@ -3355,7 +3341,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "TORRADA MARILAN MAGIC TOASTLEV 110G CACAU",
@@ -3369,7 +3355,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "SB PALMOLIVE LIQ 250ML MELANCIA",
@@ -3383,21 +3369,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "CR PANTENE PENTEAR 240ML DIAMOND GLOW",
-          "preco": 19.99,
-          "precoClube": 17.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.01,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CR PANTENE PENTEAR 240ML BIOTINAMINA B3",
@@ -3411,7 +3383,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "CR PANTENE PENTEAR 240ML DIAMOND GLOW",
+          "preco": 19.99,
+          "precoClube": 17.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.01,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "CR PANTENE PENTEAR 240ML MOL BOND REPAIR",
@@ -3425,7 +3411,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "CHURRASQUEIRA QUEIROZ GALVANIZ N-0",
@@ -3439,7 +3425,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VINHO CHABLIS DOMAINE COLOMB BCO 750ML",
@@ -3453,7 +3439,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "LENCO UMED PIQUITUCHO HIDRATE C/140 UND",
@@ -3467,7 +3453,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "GELATINA SEM SABOR SOL 12G INCOLOR",
@@ -3481,7 +3467,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "COND PANTENE PRO V 510ML BAMBU",
@@ -3495,7 +3481,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "ESPUMANTE SALTON ROSE 0%ALC 750ML",
@@ -3509,21 +3495,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "PIZZA PANEM RECH PREMIUM MARGUERITA",
-          "preco": 25.99,
-          "precoClube": 24.98,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 3.89,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH PREMIUM LOMBO CANADENSE",
@@ -3537,7 +3509,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH PREMIUM PORTUGUESA",
@@ -3551,7 +3523,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "PIZZA PANEM RECH PREMIUM MARGUERITA",
+          "preco": 25.99,
+          "precoClube": 24.98,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 3.89,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH PREMIUM CALABRESA",
@@ -3565,7 +3551,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH PREMIUM CALABR/CEBOLA",
@@ -3579,21 +3565,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
-        },
-        {
-          "nome": "PIZZA PANEM RECH DOCE PREMIUM BANOFFEE",
-          "preco": 25.98,
-          "precoClube": 24.98,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 3.85,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH DOCE PREMIUM NUTELLA",
@@ -3607,7 +3579,21 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
+        },
+        {
+          "nome": "PIZZA PANEM RECH DOCE PREMIUM BANOFFEE",
+          "preco": 25.98,
+          "precoClube": 24.98,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 3.85,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": null,
+          "ean": null,
+          "validade": "2027-12-24"
         },
         {
           "nome": "PIZZA PANEM RECH DOCE PREMIUM BANANA NEVADA",
@@ -3621,7 +3607,7 @@
           "pague": null,
           "fotoUrl": null,
           "ean": null,
-          "validade": "2027-12-23"
+          "validade": "2027-12-24"
         },
         {
           "nome": "VELA SOLMAR Nº4 136G",
