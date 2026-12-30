@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-29T14:38:40-03:00",
+  "atualizadoEm": "2026-12-29T22:03:40-03:00",
   "clubes": [
     {
       "id": "carlao",
@@ -706,6 +706,20 @@
           "validade": "2027-01-03"
         },
         {
+          "nome": "COSTELA SADIA SUINA TIRA KG CONG",
+          "preco": 29.99,
+          "precoClube": 26.99,
+          "cashbackPercentual": null,
+          "cashbackValor": null,
+          "descontoPercentual": 10.0,
+          "tipo": "general",
+          "leve": null,
+          "pague": null,
+          "fotoUrl": "https://phygital-files.mercafacil.com/6aa1974fe25116aeb5fbb702/uploads/produto/0a5af540-03af-11f2-8588-e9ff79bc0825-Capturadetela2026-12-29144046.png",
+          "ean": null,
+          "validade": "2027-01-03"
+        },
+        {
           "nome": "CERV THEREZOPOLIS LT 473ML SEM GLUTEN",
           "preco": 5.99,
           "precoClube": 4.99,
@@ -1188,20 +1202,6 @@
           "cashbackPercentual": null,
           "cashbackValor": null,
           "descontoPercentual": 6.25,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": null,
-          "ean": null,
-          "validade": "2027-01-03"
-        },
-        {
-          "nome": "COSTELA SADIA SUINA TIRA KG CONG",
-          "preco": 29.99,
-          "precoClube": 26.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 10.0,
           "tipo": "general",
           "leve": null,
           "pague": null,
