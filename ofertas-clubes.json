@@ -1,24 +1,10 @@
 {
-  "atualizadoEm": "2026-12-31T14:39:05-03:00",
+  "atualizadoEm": "2026-12-31T22:03:58-03:00",
   "clubes": [
     {
       "id": "carlao",
       "nome": "Clube Carlão",
       "ofertas": [
-        {
-          "nome": "REFRI COCA COLA PET 2L",
-          "preco": 12.99,
-          "precoClube": 10.99,
-          "cashbackPercentual": null,
-          "cashbackValor": null,
-          "descontoPercentual": 15.4,
-          "tipo": "general",
-          "leve": null,
-          "pague": null,
-          "fotoUrl": "https://phygital-files.mercafacil.com/catalogo/uploads/produto/refrigerante_coca_cola_2_litros_7b87f21e-fd0c-4b4e-bc75-7cfa83aecb9e.jpg",
-          "ean": null,
-          "validade": "2027-01-01"
-        },
         {
           "nome": "CERV HEINEKEN LT 473ML",
           "preco": 5.99,
